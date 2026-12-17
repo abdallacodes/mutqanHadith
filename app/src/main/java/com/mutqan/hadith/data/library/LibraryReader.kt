@@ -104,7 +104,7 @@ class LibraryReader(private val dao: LibraryDao) {
         collection: LibraryCollectionEntity?,
     ): HadithEntity {
         val matnParts = sections.filter { it.kind == "matn" }.ifEmpty { sections.filter { it.kind == "text" } }
-        val matn = matnParts.joinToString(" ") { it.text.trim() }
+        val matn = matnParts.joinToString(" ") { it.text.trim() }.trim(*EDGE_QUOTES).trim()
         val title = collection?.title ?: h.collectionId
         return HadithEntity(
             id = h.id,
@@ -112,7 +112,7 @@ class LibraryReader(private val dao: LibraryDao) {
             matnClean = ArabicNormalizer.normalize(matn),
             sourceBook = title,
             hadithNumber = h.hadithNumber,
-            chapter = chapter?.title?.takeUnless { it.isBlank() }.orEmpty(),
+            chapter = chapter?.title?.let(::chapterName).orEmpty(),
             grade = grades.joinToString("، ") { g -> g.gradedBy?.let { "${g.grade} ($it)" } ?: g.grade },
             collector = title,
             takhrij = "$title ${h.hadithNumber}",
@@ -120,6 +120,13 @@ class LibraryReader(private val dao: LibraryDao) {
             groupId = h.bookId,
             position = (collection?.position ?: 0) * SHELF_STRIDE + h.position,
         )
+    }
+
+    /** A chapter's title without its leading «باب», which the screens say themselves; blank for «باب» alone. */
+    private fun chapterName(title: String): String {
+        val words = title.trim().split(' ')
+        val named = if (ArabicNormalizer.normalize(words.first()) == "باب") words.drop(1) else words
+        return named.joinToString(" ").trim(' ', ':', '،', '-')
     }
 
     private fun LibraryNarratorEntity.inChain(link: LibraryChainLinkEntity) = NarratorEntity(
@@ -137,6 +144,12 @@ class LibraryReader(private val dao: LibraryDao) {
     companion object {
         /** SQLite takes at most 999 arguments in one statement. */
         private const val CHUNK = 500
+
+        /**
+         * The quotation marks the matn sections often keep at their edges: the Prophet's words open in the chain's
+         * section, so the matn ends on a lone closing mark.
+         */
+        private val EDGE_QUOTES = charArrayOf('"', '\u201c', '\u201d', '«', '»', ' ')
 
         /** More than any collection holds. */
         private const val SHELF_STRIDE = 1_000_000L
