@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
@@ -38,6 +39,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -254,8 +256,14 @@ private fun LibraryBody(
     newFrom: NewHadithsChoice = NewHadithsChoice(null, null),
 ) {
     val atShelf = page.open == null
+    // Each group keeps its own place in the list: a book opens at its top, and going back up finds the list where it
+    // was left. A search's results open at their top.
+    val places = remember { mutableMapOf<Long?, LazyListState>() }
+    val searchPlace = remember(page.open?.id, page.searched) { LazyListState() }
+    val place = if (page.isSearch) searchPlace else places.getOrPut(page.open?.id) { LazyListState() }
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
+        state = place,
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
