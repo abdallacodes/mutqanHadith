@@ -134,14 +134,28 @@ class LibraryReader(private val dao: LibraryDao) {
         return balanced(listOf(lead, matn).filter { it.isNotBlank() }.joinToString(" "))
     }
 
-    /** What [isnad] says after its last narrator, without a blessing on him; blank when no narrator is found in it. */
+    /**
+     * What [isnad] says after its last narrator, without a blessing on him; blank when no narrator is found in it. When
+     * the words that lead to the last narrator are already the story («قال رقيت مع أبي هريرة على ظهر المسجد»), it starts
+     * with them, his name and all.
+     */
     private fun narrativeAfterChain(isnad: String, links: List<LibraryChainLinkEntity>): String {
         var end = -1
+        var last: LibraryChainLinkEntity? = null
+        var lastAt = -1
         for (link in links) {
             val at = isnad.indexOf(link.shownName, (end).coerceAtLeast(0))
-            if (link.shownName.isNotBlank() && at >= 0) end = at + link.shownName.length
+            if (link.shownName.isNotBlank() && at >= 0) {
+                end = at + link.shownName.length
+                last = link
+                lastAt = at
+            }
         }
         if (end < 0) return ""
+        if (last != null && isStory(last.gapText)) {
+            val gapAt = isnad.lastIndexOf(last.gapText, lastAt)
+            if (gapAt >= 0) return isnad.substring(gapAt).trim(*LEADING_JUNK)
+        }
         // A name found inside a longer word ends at the end of that word.
         while (end < isnad.length && !isnad[end].isWhitespace() && isnad[end] !in LEADING_JUNK) end++
         var words = isnad.substring(end).trim(*LEADING_JUNK).split(' ').filter { it.isNotBlank() }
@@ -150,6 +164,17 @@ class LibraryReader(private val dao: LibraryDao) {
             words = words.drop(3)
         }
         return words.joinToString(" ").trim(*LEADING_JUNK)
+    }
+
+    /**
+     * Whether the words before a narrator tell a story rather than how the hadith was passed on: three words or more,
+     * the last of them no transmission word («قال رقيت مع», not «قال سمعت» or «مولى ابن عباس عن»).
+     */
+    private fun isStory(gap: String): Boolean {
+        val words = ArabicNormalizer.stripDiacritics(gap).split(' ').map { it.trim(*LEADING_JUNK) }.filter { it.isNotEmpty() }
+        if (words.size < 3) return false
+        val lastWord = words.last().let { if (it.startsWith('و') && it.drop(1) in TRANSMISSION_WORDS) it.drop(1) else it }
+        return lastWord !in TRANSMISSION_WORDS
     }
 
     /** [text] without the quotation mark left alone at an edge, when its marks do not pair up. */
@@ -183,6 +208,13 @@ class LibraryReader(private val dao: LibraryDao) {
         private const val CHUNK = 500
 
         /** What may stand between the last narrator and the story: punctuation and the dashes around a blessing. */
+        /** Words that end the lead-in to a narrator when it only says how the hadith reached the one after. */
+        private val TRANSMISSION_WORDS = setOf(
+            "عن", "أن", "أنه", "أنها", "سمع", "سمعت", "سمعنا", "سمعا", "حدثنا", "حدثني", "حدثه", "حدثهم", "حدثتني",
+            "أخبرنا", "أخبرني", "أخبره", "أخبرهم", "أخبرتني", "أنبأنا", "أنبأني", "يحدث", "يقول", "يخبر", "يذكر", "ذكر",
+            "قال", "قالت", "كلاهما", "كلهم", "جميعا", "رفعه", "يرفعه", "يبلغ", "به", "عنه", "جده", "أباه", "أبيه", "أمه",
+        )
+
         private val LEADING_JUNK = charArrayOf(' ', '،', ',', '.', ':', 'ـ', '-', '\u2013')
 
         /** More than any collection holds. */
