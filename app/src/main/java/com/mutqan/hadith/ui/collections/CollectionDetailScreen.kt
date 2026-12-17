@@ -19,6 +19,7 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.Button
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -42,11 +43,13 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.mutqan.hadith.R
 import com.mutqan.hadith.domain.usecase.CollectionDetail
 import com.mutqan.hadith.ui.common.BookmarkIcon
+import com.mutqan.hadith.ui.common.MarginNote
 import com.mutqan.hadith.ui.common.MutqanTopBar
 import com.mutqan.hadith.ui.common.UiState
 import com.mutqan.hadith.ui.common.UiStateHost
 import com.mutqan.hadith.ui.common.contentWidth
 import com.mutqan.hadith.ui.library.LibraryHadithCard
+import com.mutqan.hadith.ui.theme.MutqanTheme
 
 @Composable
 fun CollectionDetailRoute(
@@ -152,8 +155,8 @@ private fun CollectionDetailContent(
     val remove = stringResource(R.string.collection_remove_hadith)
     LazyColumn(
         modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(0.dp),
     ) {
         item(key = "header") { CollectionHeader(detail, onReview) }
         items(detail.hadiths, key = { it.hadith.id }) { item ->
@@ -174,8 +177,9 @@ private fun CollectionDetailContent(
 @Composable
 private fun CollectionHeader(detail: CollectionDetail, onReview: () -> Unit) {
     val accent = collectionAccentColor(detail.collection.accent)
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+    // Redesign: the header is plain page content over a hairline; the hadiths below are the shared list entries.
+    Column(Modifier.padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(12.dp).clip(CircleShape).background(accent))
             Text(
                 hadithCountText(detail.hadiths.size),
@@ -187,11 +191,8 @@ private fun CollectionHeader(detail: CollectionDetail, onReview: () -> Unit) {
             Icon(Icons.Filled.PlayArrow, contentDescription = null, modifier = Modifier.size(20.dp))
             Text(stringResource(R.string.collection_review), modifier = Modifier.padding(start = 8.dp))
         }
-        Text(
-            stringResource(R.string.collection_review_hint),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+        MarginNote(listOf(stringResource(R.string.collection_review_hint)))
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
     }
 }
 
@@ -204,7 +205,12 @@ private fun EmptyCollection(detail: CollectionDetail, onBrowseLibrary: () -> Uni
         verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
     ) {
         BookmarkIcon(filled = false, tint = collectionAccentColor(detail.collection.accent), size = 56.dp)
-        Text(stringResource(R.string.collection_empty_title), style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
+        Text(
+            stringResource(R.string.collection_empty_title),
+            style = MaterialTheme.typography.titleLarge,
+            color = MutqanTheme.colors.rubric,
+            textAlign = TextAlign.Center,
+        )
         Text(
             stringResource(R.string.collection_empty_body),
             style = MaterialTheme.typography.bodyMedium,

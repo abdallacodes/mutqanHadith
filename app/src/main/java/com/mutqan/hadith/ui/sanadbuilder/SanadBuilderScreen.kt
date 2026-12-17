@@ -24,8 +24,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -42,6 +41,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
@@ -104,8 +104,8 @@ fun SanadBuilderContent(ui: SanadBuilderUi, onEvent: (SanadBuilderEvent) -> Unit
     val builder = ui.builder
     val frozen = ui.result != null
     Column(
-        modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
+        modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         MatnAnchorCard(ui.sourceBook, ui.hadithNumber, ui.matn, label = stringResource(R.string.builder_matn_anchor))
 
@@ -166,7 +166,7 @@ private fun SlotRow(
         chip != null && correct -> colors.correctContainer.copy(alpha = 0.55f)
         chip != null -> colors.wrongContainer.copy(alpha = 0.55f)
         selected -> scheme.primaryContainer.copy(alpha = 0.45f)
-        else -> scheme.surfaceContainerLowest
+        else -> Color.Transparent
     }
     val stateDesc = when {
         chip == null -> null
@@ -261,19 +261,17 @@ private fun ResultCard(result: BuilderResult) {
         ReviewRating.HARD -> MaterialTheme.colorScheme.secondaryContainer to R.string.builder_result_hard
         ReviewRating.AGAIN -> colors.wrongContainer to R.string.builder_result_again
     }
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = container, contentColor = MaterialTheme.colorScheme.onSurface),
+    // Redesign: the verdict is drill feedback, so it keeps its tint, but as a block on the page, not a card.
+    Column(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(container).padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(stringResource(titleRes), style = MaterialTheme.typography.titleLarge)
-            if (result.misplacedNames.isNotEmpty()) {
-                Text(
-                    stringResource(R.string.builder_misplaced, result.misplacedNames.joinToString(stringResource(R.string.list_separator))),
-                    style = MaterialTheme.typography.bodyMedium,
-                )
-            }
+        Text(stringResource(titleRes), style = MaterialTheme.typography.titleLarge)
+        if (result.misplacedNames.isNotEmpty()) {
+            Text(
+                stringResource(R.string.builder_misplaced, result.misplacedNames.joinToString(stringResource(R.string.list_separator))),
+                style = MaterialTheme.typography.bodyMedium,
+            )
         }
     }
 }
@@ -282,13 +280,15 @@ private fun ResultCard(result: BuilderResult) {
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun BuilderBottomPanel(ui: SanadBuilderUi, onEvent: (SanadBuilderEvent) -> Unit, onClose: () -> Unit) {
-    Surface(tonalElevation = 3.dp, shadowElevation = 8.dp, color = MaterialTheme.colorScheme.surfaceContainerLow) {
+    // Redesign: a hairline over the paper colour, no raised panel.
+    Column(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.background)) {
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
         Column(
-            Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 16.dp, vertical = 12.dp),
+            Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 20.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             if (ui.result == null) {
-                Text(stringResource(R.string.builder_tray_title), style = MaterialTheme.typography.titleMedium)
+                Text(stringResource(R.string.builder_tray_title), style = MaterialTheme.typography.titleMedium, color = MutqanTheme.colors.rubric)
                 if (ui.builder.tray.isEmpty()) {
                     Text(
                         stringResource(R.string.builder_tray_empty),

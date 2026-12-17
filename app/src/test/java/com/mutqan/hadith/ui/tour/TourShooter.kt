@@ -15,9 +15,7 @@ import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.unit.Density
 import com.mutqan.hadith.ui.common.LocalOpenCompanion
 import com.mutqan.hadith.ui.common.LocalOpenNarrator
-import com.mutqan.hadith.ui.theme.Accent
 import com.mutqan.hadith.ui.theme.MutqanHadithTheme
-import com.mutqan.hadith.ui.theme.appAccent
 import org.junit.rules.TestWatcher
 import org.junit.runner.Description
 import java.io.File
@@ -41,8 +39,6 @@ enum class TourMode(val folder: String, val dark: Boolean, val fontScale: Float 
 /** The folder the tour writes to, or null when the tour is not asked for (an ordinary test run). */
 val tourOut: File? = System.getenv("MUTQAN_TOUR_OUT")?.takeIf { it.isNotBlank() }?.let(::File)
 
-/** Redesign prototype: MUTQAN_ACCENT=emerald draws the tour in the emerald accent; red ink otherwise. */
-val tourAccent: Accent = if (System.getenv("MUTQAN_ACCENT").equals("emerald", ignoreCase = true)) Accent.Emerald else Accent.RedInk
 
 /**
  * Shows content in a [TourMode] and saves what is on screen as `<out>/<mode folder>/<name>.png`.
@@ -66,8 +62,7 @@ class TourShooter(private val compose: ComposeContentTestRule, private val mode:
                 LocalOpenNarrator provides {},
                 LocalOpenCompanion provides {},
             ) {
-                appAccent = tourAccent
-                MutqanHadithTheme(darkTheme = mode.dark, accent = tourAccent, content = content)
+                MutqanHadithTheme(darkTheme = mode.dark, content = content)
             }
         }
         settle()

@@ -24,8 +24,7 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -43,6 +42,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
@@ -119,8 +119,8 @@ fun OrderChainContent(ui: OrderChainUi, onEvent: (OrderChainEvent) -> Unit, modi
     val chain = ui.chain
     val frozen = chain.isSolved || ui.isSubmitting
     Column(
-        modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
+        modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         MatnAnchorCard(ui.sourceBook, ui.hadithNumber, ui.matn, label = stringResource(R.string.builder_matn_anchor))
 
@@ -192,7 +192,7 @@ private fun OrderRow(
         judged == true -> colors.correctContainer.copy(alpha = 0.55f)
         judged == false -> colors.wrongContainer.copy(alpha = 0.55f)
         selected -> scheme.primaryContainer.copy(alpha = 0.45f)
-        else -> scheme.surfaceContainerLowest
+        else -> Color.Transparent
     }
     val stateDesc = when {
         judged == true -> stringResource(R.string.builder_correct_desc)
@@ -262,29 +262,27 @@ private fun ResultCard(result: OrderChainResult) {
         else -> colors.correctContainer
     }
     val titleRes = if (result.revealed) R.string.order_result_revealed else R.string.order_result_correct
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = container, contentColor = MaterialTheme.colorScheme.onSurface),
+    // Redesign: the verdict is drill feedback, so it keeps its tint, but as a block on the page, not a card.
+    Column(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(container).padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(stringResource(titleRes), style = MaterialTheme.typography.titleLarge)
+        Text(stringResource(titleRes), style = MaterialTheme.typography.titleLarge)
+        Text(
+            stringResource(
+                when (result.rating) {
+                    ReviewRating.GOOD, ReviewRating.EASY -> R.string.builder_result_good
+                    ReviewRating.HARD -> R.string.builder_result_hard
+                    ReviewRating.AGAIN -> R.string.builder_result_again
+                },
+            ),
+            style = MaterialTheme.typography.bodyMedium,
+        )
+        if (result.missedNames.isNotEmpty()) {
             Text(
-                stringResource(
-                    when (result.rating) {
-                        ReviewRating.GOOD, ReviewRating.EASY -> R.string.builder_result_good
-                        ReviewRating.HARD -> R.string.builder_result_hard
-                        ReviewRating.AGAIN -> R.string.builder_result_again
-                    },
-                ),
+                stringResource(R.string.order_misplaced, result.missedNames.joinToString(stringResource(R.string.list_separator))),
                 style = MaterialTheme.typography.bodyMedium,
             )
-            if (result.missedNames.isNotEmpty()) {
-                Text(
-                    stringResource(R.string.order_misplaced, result.missedNames.joinToString(stringResource(R.string.list_separator))),
-                    style = MaterialTheme.typography.bodyMedium,
-                )
-            }
         }
     }
 }
@@ -293,9 +291,11 @@ private fun ResultCard(result: OrderChainResult) {
 @Composable
 private fun OrderBottomPanel(ui: OrderChainUi, onEvent: (OrderChainEvent) -> Unit, onClose: () -> Unit) {
     val verdict = ui.chain.verdict
-    Surface(tonalElevation = 3.dp, shadowElevation = 8.dp, color = MaterialTheme.colorScheme.surfaceContainerLow) {
+    // Redesign: a hairline over the paper colour, no raised panel.
+    Column(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.background)) {
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
         Column(
-            Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 16.dp, vertical = 12.dp),
+            Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 20.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             if (ui.result != null) {

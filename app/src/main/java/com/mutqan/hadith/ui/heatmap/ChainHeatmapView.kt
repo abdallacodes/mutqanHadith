@@ -46,7 +46,7 @@ import com.mutqan.hadith.R
 import com.mutqan.hadith.domain.usecase.ChainHealth
 import com.mutqan.hadith.domain.usecase.ChainHeatmap
 import com.mutqan.hadith.domain.usecase.NarratorHeat
-import com.mutqan.hadith.ui.common.InfoChip
+import com.mutqan.hadith.ui.common.MarginNote
 import com.mutqan.hadith.ui.common.StatTile
 import com.mutqan.hadith.ui.common.tierLabel
 import com.mutqan.hadith.ui.theme.MutqanTheme
@@ -136,13 +136,7 @@ private fun LegendItem(health: ChainHealth, text: String) {
 private fun FullChain(heatmap: ChainHeatmap, onNodeClick: (NarratorHeat) -> Unit) {
     Column {
         if (heatmap.collector.isNotBlank()) {
-            Row(Modifier.padding(start = 2.dp), verticalAlignment = Alignment.CenterVertically) {
-                InfoChip(
-                    stringResource(R.string.heatmap_collector, heatmap.collector),
-                    container = MaterialTheme.colorScheme.primaryContainer,
-                    content = MaterialTheme.colorScheme.onPrimaryContainer,
-                )
-            }
+            MarginNote(listOf(stringResource(R.string.heatmap_collector, heatmap.collector)), Modifier.padding(start = 2.dp))
         }
         heatmap.nodes.forEachIndexed { i, node ->
             // The term on a node says how the narrator before him in the list received from him.
@@ -158,16 +152,16 @@ private fun TermConnector(term: String) {
         Box(Modifier.width(32.dp).fillMaxHeight(), contentAlignment = Alignment.Center) {
             Box(Modifier.width(2.dp).fillMaxHeight().background(MaterialTheme.colorScheme.outlineVariant))
         }
-        if (term.isNotBlank()) InfoChip(term)
+        if (term.isNotBlank()) MarginNote(listOf(term))
     }
 }
 
+// Redesign: a link is a plain entry on the page; its heat is the stripe at its start and the bar below, not a tinted box.
 @Composable
 private fun HeatNodeCard(position: Int, node: NarratorHeat, onClick: () -> Unit) {
     val scheme = MaterialTheme.colorScheme
     val health = node.health
     val accent = health.color()
-    val shape = RoundedCornerShape(14.dp)
     val description = stringResource(R.string.heat_node_cd, node.performance.narratorName, health.label())
 
     Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -179,17 +173,21 @@ private fun HeatNodeCard(position: Int, node: NarratorHeat, onClick: () -> Unit)
                 Text(position.toString(), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = scheme.onPrimary)
             }
         }
-        Surface(
-            modifier = Modifier
+        Row(
+            Modifier
                 .weight(1f)
-                .clip(shape)
+                .height(IntrinsicSize.Min)
                 .clickable(role = Role.Button, onClick = onClick)
                 .semantics(mergeDescendants = true) { contentDescription = description },
-            shape = shape,
-            color = if (health == ChainHealth.UNTESTED) scheme.surfaceContainerLowest else accent.copy(alpha = 0.10f),
-            border = BorderStroke(if (health == ChainHealth.FRAGILE) 2.dp else 1.dp, accent.copy(alpha = if (health == ChainHealth.UNTESTED) 0.5f else 0.9f)),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Box(
+                Modifier
+                    .width(if (health == ChainHealth.FRAGILE) 4.dp else 3.dp)
+                    .fillMaxHeight()
+                    .background(accent.copy(alpha = if (health == ChainHealth.UNTESTED) 0.5f else 1f)),
+            )
+            Column(Modifier.weight(1f).padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     NarratorNameText(
                         node.performance.narratorName, NarratorTextStyle, scheme.onSurface, Modifier.weight(1f, fill = false),
@@ -197,19 +195,17 @@ private fun HeatNodeCard(position: Int, node: NarratorHeat, onClick: () -> Unit)
                     )
                     if (node.isWeakestLink) WeakestBadge()
                 }
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    InfoChip(tierLabel(node.tier), container = scheme.surfaceVariant, content = scheme.onSurfaceVariant)
-                    InfoChip(health.label(), container = accent.copy(alpha = 0.18f), content = scheme.onSurface)
-                    Text(
+                MarginNote(
+                    listOf(
+                        tierLabel(node.tier),
+                        health.label(),
                         if (node.attempts == 0) {
                             stringResource(R.string.heatmap_untested_record)
                         } else {
                             stringResource(R.string.heatmap_record, node.performance.errorCount, node.attempts)
                         },
-                        style = MaterialTheme.typography.bodySmall,
-                        color = scheme.onSurfaceVariant,
-                    )
-                }
+                    ),
+                )
                 RetentionBar(node.performance.retentionRate, accent, enabled = node.attempts > 0)
             }
         }
@@ -218,14 +214,12 @@ private fun HeatNodeCard(position: Int, node: NarratorHeat, onClick: () -> Unit)
 
 @Composable
 private fun WeakestBadge() {
-    Surface(shape = RoundedCornerShape(50), color = MutqanTheme.colors.heatFragile.copy(alpha = 0.18f), contentColor = MaterialTheme.colorScheme.onSurface) {
-        Text(
-            stringResource(R.string.heatmap_weakest),
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 3.dp),
-            style = MaterialTheme.typography.labelMedium,
-            fontWeight = FontWeight.Bold,
-        )
-    }
+    Text(
+        stringResource(R.string.heatmap_weakest),
+        style = MaterialTheme.typography.labelMedium,
+        fontWeight = FontWeight.Bold,
+        color = MaterialTheme.colorScheme.onSurface,
+    )
 }
 
 @Composable
@@ -325,23 +319,18 @@ internal fun NarratorHeatBody(node: NarratorHeat, chainLength: Int) {
                     Text(node.fullName, style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant)
                 }
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                InfoChip(tierLabel(node.tier), container = scheme.surfaceVariant, content = scheme.onSurfaceVariant)
-                InfoChip(stringResource(R.string.heatmap_node_position, node.orderIndex + 1, chainLength))
-                InfoChip(health.label(), container = accent.copy(alpha = 0.18f), content = scheme.onSurface)
-            }
+            MarginNote(listOf(tierLabel(node.tier), stringResource(R.string.heatmap_node_position, node.orderIndex + 1, chainLength), health.label()))
             if (node.isWeakestLink) {
-                Text(
-                    stringResource(R.string.heatmap_weakest_note),
-                    style = MaterialTheme.typography.bodyMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = scheme.onSurface,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(MutqanTheme.colors.heatFragile.copy(alpha = 0.16f))
-                        .padding(12.dp),
-                )
+                Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Box(Modifier.width(3.dp).fillMaxHeight().background(MutqanTheme.colors.heatFragile))
+                    Text(
+                        stringResource(R.string.heatmap_weakest_note),
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = scheme.onSurface,
+                        modifier = Modifier.weight(1f).padding(vertical = 4.dp),
+                    )
+                }
             }
             if (node.attempts == 0) {
                 Text(stringResource(R.string.heatmap_untested_record), style = MaterialTheme.typography.bodyLarge, color = scheme.onSurfaceVariant)

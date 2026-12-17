@@ -12,15 +12,12 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -34,8 +31,11 @@ import com.mutqan.hadith.domain.usecase.ChainHeatmap
 import com.mutqan.hadith.domain.usecase.GetLayerStatusesUseCase
 import com.mutqan.hadith.domain.usecase.GetNarratorChainHeatmapUseCase
 import com.mutqan.hadith.domain.usecase.StartMemorizingUseCase
-import com.mutqan.hadith.ui.common.InfoChip
+import com.mutqan.hadith.ui.common.MarginNote
+import com.mutqan.hadith.ui.common.MatnFrame
 import com.mutqan.hadith.ui.common.PacingDialog
+import com.mutqan.hadith.ui.common.PageSection
+import com.mutqan.hadith.ui.common.RubricHeading
 import com.mutqan.hadith.ui.common.UiState
 import com.mutqan.hadith.ui.common.UiStateHost
 import com.mutqan.hadith.ui.heatmap.ChainHeatmapView
@@ -165,15 +165,15 @@ fun HadithDetailsContent(
     if (loaded?.pacingPrompt == true) PacingDialog(onConfirmPacing, onDismissPacing)
     Surface(
         modifier = modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 24.dp),
-        shape = RoundedCornerShape(28.dp),
+        shape = RoundedCornerShape(12.dp),
         color = MaterialTheme.colorScheme.surface,
-        tonalElevation = 6.dp,
+        // Redesign: a flat sheet of paper with a hairline edge, no tonal elevation.
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
     ) {
         Column(Modifier.heightIn(max = 720.dp)) {
-            Text(
+            RubricHeading(
                 stringResource(R.string.details_title),
-                style = MaterialTheme.typography.headlineSmall,
-                modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 8.dp),
+                Modifier.padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 8.dp),
             )
             Box(Modifier.weight(1f, fill = false)) {
                 UiStateHost(state, onRetry, Modifier.heightIn(min = 160.dp)) { ui ->
@@ -181,32 +181,12 @@ fun HadithDetailsContent(
                         Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 4.dp),
                         verticalArrangement = Arrangement.spacedBy(14.dp),
                     ) {
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                            InfoChip(ui.sourceBook, container = MaterialTheme.colorScheme.surfaceVariant, content = MaterialTheme.colorScheme.onSurfaceVariant)
-                            InfoChip(
-                                stringResource(R.string.hadith_number, ui.hadithNumber),
-                                container = MaterialTheme.colorScheme.primaryContainer,
-                                content = MaterialTheme.colorScheme.onPrimaryContainer,
-                            )
-                            if (ui.grade.isNotBlank()) {
-                                InfoChip(ui.grade, container = MaterialTheme.colorScheme.surfaceVariant, content = MaterialTheme.colorScheme.onSurfaceVariant)
-                            }
+                        MarginNote(listOf(ui.sourceBook, stringResource(R.string.hadith_number, ui.hadithNumber), ui.grade))
+                        MatnFrame { Text(ui.matn, style = MatnCompactTextStyle) }
+                        PageSection(stringResource(R.string.heatmap_title)) {
+                            MarginNote(listOf(stringResource(R.string.heatmap_hint)))
+                            ChainHeatmapView(ui.heatmap)
                         }
-                        Card(
-                            modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(20.dp),
-                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest),
-                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                        ) {
-                            Text(ui.matn, style = MatnCompactTextStyle, modifier = Modifier.padding(16.dp))
-                        }
-                        Text(stringResource(R.string.heatmap_title), style = MaterialTheme.typography.titleLarge)
-                        Text(
-                            stringResource(R.string.heatmap_hint),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                        ChainHeatmapView(ui.heatmap)
                     }
                 }
             }

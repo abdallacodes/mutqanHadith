@@ -6,24 +6,24 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -39,8 +39,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.mutqan.hadith.R
-import com.mutqan.hadith.ui.common.InfoChip
 import com.mutqan.hadith.ui.common.LayerLockSheet
+import com.mutqan.hadith.ui.common.MarginNote
 import com.mutqan.hadith.ui.common.MutqanTopBar
 import com.mutqan.hadith.ui.common.UiState
 import com.mutqan.hadith.ui.common.UiStateHost
@@ -48,6 +48,8 @@ import com.mutqan.hadith.ui.common.contentWidth
 import com.mutqan.hadith.ui.review.CardFrame
 import com.mutqan.hadith.ui.review.CardPane
 import com.mutqan.hadith.ui.review.CardStage
+import com.mutqan.hadith.ui.theme.MarginNoteStyle
+import com.mutqan.hadith.ui.theme.MutqanTheme
 
 @Composable
 fun CollectionPracticeRoute(viewModel: CollectionPracticeViewModel, onClose: () -> Unit) {
@@ -103,20 +105,23 @@ private fun PracticeContent(session: PracticeSession, onEvent: (PracticeEvent) -
     var explainingLock by rememberSaveable { mutableStateOf(false) }
     if (explainingLock) LayerLockSheet(onDismiss = { explainingLock = false })
     Column(modifier.fillMaxSize()) {
+        // Redesign: as the review's session bar: a margin line over a 2dp hairline of progress.
         Text(
             if (session.round > 1) {
                 stringResource(R.string.practice_round, session.round) + " · " + session.title
             } else {
                 session.title
             },
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
-            style = MaterialTheme.typography.labelLarge,
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp),
+            style = MarginNoteStyle,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         LinearProgressIndicator(
             progress = { session.index.toFloat() / session.deck.size },
-            modifier = Modifier.fillMaxWidth(),
-            trackColor = MaterialTheme.colorScheme.surfaceVariant,
+            modifier = Modifier.fillMaxWidth().height(2.dp),
+            trackColor = MaterialTheme.colorScheme.outlineVariant,
+            gapSize = 0.dp,
+            drawStopIndicator = {},
         )
         Box(Modifier.weight(1f)) {
             AnimatedContent(
@@ -152,10 +157,12 @@ private fun PracticeContent(session: PracticeSession, onEvent: (PracticeEvent) -
 /** Under the card: a button to turn it over, then the two answers; and, always, that nothing here is recorded. */
 @Composable
 private fun PracticePanel(session: PracticeSession, onEvent: (PracticeEvent) -> Unit) {
-    Surface(tonalElevation = 3.dp, shadowElevation = 8.dp, color = MaterialTheme.colorScheme.surfaceContainerLow) {
+    // Redesign: a hairline over the paper colour, no raised panel.
+    Column(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.background)) {
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
         Column(
-            Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 16.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+            Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 20.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             if (session.canJudge) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -183,7 +190,6 @@ private fun PracticePanel(session: PracticeSession, onEvent: (PracticeEvent) -> 
 }
 
 /** The round is over: how it went, the ones worth another look, and a calm word that the schedule is as it was. */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun PracticeDone(session: PracticeSession, onEvent: (PracticeEvent) -> Unit, onClose: () -> Unit, modifier: Modifier = Modifier) {
     val total = session.deck.size
@@ -192,7 +198,12 @@ private fun PracticeDone(session: PracticeSession, onEvent: (PracticeEvent) -> U
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
     ) {
-        Text(stringResource(R.string.practice_done_title), style = MaterialTheme.typography.headlineMedium, textAlign = TextAlign.Center)
+        Text(
+            stringResource(R.string.practice_done_title),
+            style = MaterialTheme.typography.headlineMedium,
+            color = MutqanTheme.colors.rubric,
+            textAlign = TextAlign.Center,
+        )
         Text(
             stringResource(R.string.practice_done_body, pluralStringResource(R.plurals.hadith_count, total, total), session.title),
             style = MaterialTheme.typography.titleMedium,
@@ -208,9 +219,10 @@ private fun PracticeDone(session: PracticeSession, onEvent: (PracticeEvent) -> U
             textAlign = TextAlign.Center,
         )
         if (session.needsLook.isNotEmpty()) {
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            // Redesign: the hadiths to look at again are lines of margin text, not chips.
+            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 session.deck.filter { it.hadithId in session.needsLook }.forEach {
-                    InfoChip("${it.sourceBook} · ${stringResource(R.string.hadith_number, it.hadithNumber)}")
+                    MarginNote(listOf(it.sourceBook, stringResource(R.string.hadith_number, it.hadithNumber)))
                 }
             }
             Button(onClick = { onEvent(PracticeEvent.PracticeAgain) }, modifier = Modifier.fillMaxWidth()) {

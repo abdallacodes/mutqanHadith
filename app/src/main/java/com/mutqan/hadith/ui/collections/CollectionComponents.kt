@@ -1,21 +1,17 @@
 package com.mutqan.hadith.ui.collections
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
@@ -26,10 +22,9 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
@@ -65,6 +60,7 @@ import com.mutqan.hadith.domain.model.CollectionSummary
 import com.mutqan.hadith.domain.model.CollectionTitle
 import com.mutqan.hadith.domain.model.TitleProblem
 import com.mutqan.hadith.ui.common.BookmarkIcon
+import com.mutqan.hadith.ui.common.RubricHeading
 
 /** Why a name was not accepted, in the user's language. */
 @Composable
@@ -117,10 +113,7 @@ fun CollectionEditorSheet(
             Modifier.fillMaxWidth().imePadding().padding(horizontal = 24.dp).padding(bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            Text(
-                stringResource(if (editing) R.string.collection_editor_edit_title else R.string.collection_editor_new_title),
-                style = MaterialTheme.typography.titleLarge,
-            )
+            RubricHeading(stringResource(if (editing) R.string.collection_editor_edit_title else R.string.collection_editor_new_title))
             OutlinedTextField(
                 value = title,
                 onValueChange = { title = it.take(MAX_TYPED); onEdited() },
@@ -193,31 +186,24 @@ fun DeleteCollectionDialog(title: String, onConfirm: () -> Unit, onDismiss: () -
 @Composable
 fun CollectionCard(collection: CollectionSummary, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val accent = collectionAccentColor(collection.accent)
-    Card(
-        onClick = onClick,
-        modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(18.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-    ) {
-        Row(Modifier.height(IntrinsicSize.Min)) {
-            Box(Modifier.width(6.dp).fillMaxHeight().background(accent))
-            Row(
-                Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(collection.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                    Text(
-                        hadithCountText(collection.hadithCount),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-                BookmarkIcon(filled = collection.hadithCount > 0, tint = accent)
+    // Redesign: an entry on the page, divided by a hairline; the collection's color is only the bookmark's tint.
+    Column(modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick)) {
+        Row(
+            Modifier.fillMaxWidth().padding(vertical = 12.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(collection.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                Text(
+                    hadithCountText(collection.hadithCount),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
+            BookmarkIcon(filled = collection.hadithCount > 0, tint = accent)
         }
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
     }
 }
 
@@ -246,7 +232,7 @@ fun AddToCollectionSheet(
             Modifier.fillMaxWidth().imePadding().padding(horizontal = 24.dp).padding(bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Text(stringResource(R.string.collect_action), style = MaterialTheme.typography.titleLarge)
+            RubricHeading(stringResource(R.string.collect_action))
             Text(
                 stringResource(if (choices.isEmpty()) R.string.add_to_collection_none else R.string.add_to_collection_hint),
                 style = MaterialTheme.typography.bodyMedium,

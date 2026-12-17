@@ -1,6 +1,5 @@
 package com.mutqan.hadith.ui.narrator
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -11,10 +10,8 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -23,6 +20,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -31,10 +29,11 @@ import com.mutqan.hadith.R
 import com.mutqan.hadith.domain.usecase.ChainHealth
 import com.mutqan.hadith.domain.usecase.NarratorHadith
 import com.mutqan.hadith.domain.usecase.NarratorPage
+import com.mutqan.hadith.ui.common.MarginNote
 import com.mutqan.hadith.ui.common.MutqanTopBar
+import com.mutqan.hadith.ui.common.PageSection
 import com.mutqan.hadith.ui.common.UiState
 import com.mutqan.hadith.ui.common.UiStateHost
-import com.mutqan.hadith.ui.common.InfoChip
 import com.mutqan.hadith.ui.common.StatTile
 import com.mutqan.hadith.ui.common.tierLabel
 import com.mutqan.hadith.ui.heatmap.color
@@ -90,10 +89,11 @@ internal fun NarratorPageBody(
             LazyColumn(
                 modifier = Modifier.weight(1f, fill = false),
                 contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 20.dp, vertical = 4.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
+                verticalArrangement = Arrangement.spacedBy(0.dp),
             ) {
+                // Redesign: plain sections on the page; the hadith list below is ruled entries, so spacing sits on the blocks above it.
                 item {
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Column(Modifier.padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(node.name, style = MaterialTheme.typography.headlineSmall)
                         if (node.fullName.isNotBlank() && node.fullName != node.name) {
                             Text(node.fullName, style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant)
@@ -105,39 +105,33 @@ internal fun NarratorPageBody(
                                 color = scheme.onSurfaceVariant,
                             )
                         }
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                            InfoChip(tierLabel(node.tier), container = scheme.surfaceVariant, content = scheme.onSurfaceVariant)
-                            if (node.isPivot) InfoChip(stringResource(R.string.narrator_pivot_badge))
-                        }
+                        MarginNote(listOf(tierLabel(node.tier), if (node.isPivot) stringResource(R.string.narrator_pivot_badge) else ""))
                     }
                 }
                 if (page.bio.isNotEmpty()) {
                     item {
-                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text(stringResource(R.string.narrator_bio_title), style = MaterialTheme.typography.titleMedium)
+                        PageSection(stringResource(R.string.narrator_bio_title), Modifier.padding(bottom = 24.dp)) {
                             page.bio.forEach { Text(it, style = MaterialTheme.typography.bodyLarge) }
                         }
                     }
                 }
                 item {
-                    Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        StatTile(node.hadithCount.toString(), stringResource(R.string.narrator_stat_hadiths), Modifier.weight(1f))
-                        StatTile(node.attempts.toString(), stringResource(R.string.narrator_stat_attempts), Modifier.weight(1f))
-                        StatTile(node.errorCount.toString(), stringResource(R.string.narrator_stat_errors), Modifier.weight(1f))
-                        StatTile(
-                            if (node.attempts == 0) stringResource(R.string.mastery_none) else stringResource(R.string.mastery_percent, (node.errorRate * 100).roundToInt()),
-                            stringResource(R.string.narrator_stat_error_rate),
-                            Modifier.weight(1f),
-                            valueColor = health.color(),
-                        )
+                    PageSection(null, Modifier.padding(bottom = 24.dp)) {
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            StatTile(node.hadithCount.toString(), stringResource(R.string.narrator_stat_hadiths), Modifier.weight(1f))
+                            StatTile(node.attempts.toString(), stringResource(R.string.narrator_stat_attempts), Modifier.weight(1f))
+                            StatTile(node.errorCount.toString(), stringResource(R.string.narrator_stat_errors), Modifier.weight(1f))
+                            StatTile(
+                                if (node.attempts == 0) stringResource(R.string.mastery_none) else stringResource(R.string.mastery_percent, (node.errorRate * 100).roundToInt()),
+                                stringResource(R.string.narrator_stat_error_rate),
+                                Modifier.weight(1f),
+                                valueColor = health.color(),
+                            )
+                        }
                     }
                 }
                 item {
-                    Text(
-                        stringResource(R.string.narrator_hadiths_title),
-                        style = MaterialTheme.typography.titleMedium,
-                        modifier = Modifier.padding(top = 6.dp),
-                    )
+                    PageSection(stringResource(R.string.narrator_hadiths_title), Modifier.padding(bottom = 4.dp)) {}
                 }
                 when {
                     page.hadiths.isEmpty() -> item {
@@ -163,22 +157,15 @@ internal fun NarratorPageBody(
 private fun HadithRow(hadith: NarratorHadith, onClick: () -> Unit) {
     val scheme = MaterialTheme.colorScheme
     val health = ChainHealth.of(hadith.errorCount, hadith.successCount)
-    Card(
-        onClick = onClick,
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = scheme.surfaceContainerLowest),
-        border = BorderStroke(1.dp, scheme.outlineVariant),
-    ) {
-        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    Column(Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick)) {
+        Column(Modifier.padding(vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     stringResource(R.string.hadith_number, hadith.hadithNumber),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
                 )
-                InfoChip(hadith.sourceBook, container = scheme.surfaceVariant, content = scheme.onSurfaceVariant)
-                if (!hadith.isStudied) InfoChip(stringResource(R.string.badge_new))
+                MarginNote(listOf(hadith.sourceBook, if (hadith.isStudied) "" else stringResource(R.string.badge_new)))
             }
             Text(hadith.matn, style = MatnCompactTextStyle, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -199,5 +186,6 @@ private fun HadithRow(hadith: NarratorHadith, onClick: () -> Unit) {
                 )
             }
         }
+        HorizontalDivider(color = scheme.outlineVariant)
     }
 }

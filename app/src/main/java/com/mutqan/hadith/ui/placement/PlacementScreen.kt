@@ -1,7 +1,6 @@
 package com.mutqan.hadith.ui.placement
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -11,11 +10,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -36,10 +33,14 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.mutqan.hadith.R
 import com.mutqan.hadith.domain.model.RecallBand
 import com.mutqan.hadith.domain.model.StartingPoint
+import com.mutqan.hadith.ui.common.MarginNote
+import com.mutqan.hadith.ui.common.MatnFrame
 import com.mutqan.hadith.ui.common.MutqanTopBar
+import com.mutqan.hadith.ui.common.RubricHeading
 import com.mutqan.hadith.ui.common.contentWidth
 import com.mutqan.hadith.ui.common.labelRes
 import com.mutqan.hadith.ui.theme.MatnTextStyle
+import com.mutqan.hadith.ui.theme.MutqanTheme
 
 /**
  * @param firstRun the screen is shown at the first launch, where leaving it without an answer counts as "beginner":
@@ -85,7 +86,7 @@ fun PlacementScreen(ui: PlacementUi, actions: PlacementActions) {
     ) { padding ->
         Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.TopCenter) {
             Column(
-                Modifier.contentWidth().fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp),
+                Modifier.contentWidth().fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
                 when (val step = ui.step) {
@@ -101,19 +102,21 @@ fun PlacementScreen(ui: PlacementUi, actions: PlacementActions) {
 
 @Composable
 private fun PickStep(current: StartingPoint?, onChoose: (StartingPoint) -> Unit) {
-    Text(stringResource(R.string.placement_pick_title), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+    RubricHeading(stringResource(R.string.placement_pick_title))
     Text(
         stringResource(R.string.placement_pick_subtitle),
         style = MaterialTheme.typography.bodyLarge,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
-    StartingPoint.entries.forEach { point ->
-        PointCard(
-            point = point,
-            description = stringResource(point.descriptionRes()),
-            selected = point == current,
-            onClick = { onChoose(point) },
-        )
+    Column {
+        StartingPoint.entries.forEach { point ->
+            PointCard(
+                point = point,
+                description = stringResource(point.descriptionRes()),
+                selected = point == current,
+                onClick = { onChoose(point) },
+            )
+        }
     }
 }
 
@@ -123,29 +126,31 @@ private fun StartingPoint.descriptionRes(): Int = when (this) {
     StartingPoint.EXPERT -> R.string.placement_expert_desc
 }
 
+// Redesign: the three starting points are ruled entries, not cards; the chosen one is marked by its radio and a red title.
 @Composable
 private fun PointCard(point: StartingPoint, description: String, selected: Boolean, onClick: () -> Unit) {
     val scheme = MaterialTheme.colorScheme
-    Card(
-        modifier = Modifier.fillMaxWidth().clickable(role = Role.RadioButton, onClick = onClick),
-        shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = if (selected) scheme.primaryContainer else scheme.surfaceContainerLowest),
-        border = BorderStroke(if (selected) 2.dp else 1.dp, if (selected) scheme.primary else scheme.outlineVariant),
-    ) {
-        Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(Modifier.fillMaxWidth().clickable(role = Role.RadioButton, onClick = onClick)) {
+        Row(Modifier.padding(vertical = 16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             RadioButton(selected = selected, onClick = null)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(stringResource(point.labelRes), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                Text(
+                    stringResource(point.labelRes),
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold,
+                    color = if (selected) MutqanTheme.colors.rubric else scheme.onSurface,
+                )
                 Text(description, style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant)
             }
         }
+        HorizontalDivider(color = scheme.outlineVariant)
     }
 }
 
 @Composable
 private fun OfferStep(point: StartingPoint, busy: Boolean, actions: PlacementActions) {
     val band = point.defaultBand ?: return
-    Text(stringResource(R.string.placement_offer_title), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+    RubricHeading(stringResource(R.string.placement_offer_title))
     Text(stringResource(R.string.placement_offer_body), style = MaterialTheme.typography.bodyLarge)
     Button(onClick = actions.onTakeCheck, enabled = !busy, modifier = Modifier.fillMaxWidth()) {
         Text(stringResource(R.string.placement_offer_check))
@@ -179,25 +184,12 @@ private fun CheckStep(step: PlacementStep.Check, busy: Boolean, actions: Placeme
 /** One hadith of a self-check: its number and opening words as the cue, the whole text once it is revealed. */
 @Composable
 internal fun CheckCardView(card: CheckCard, revealed: Boolean) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(24.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-    ) {
-        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text(stringResource(R.string.hadith_number, card.hadithNumber), style = MaterialTheme.typography.titleLarge)
-            if (revealed) {
-                Text(card.matn, style = MatnTextStyle, modifier = Modifier.fillMaxWidth())
-            } else {
-                Text(card.cue, style = MatnTextStyle, modifier = Modifier.fillMaxWidth())
-                Text(
-                    stringResource(R.string.placement_check_hint),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        RubricHeading(stringResource(R.string.hadith_number, card.hadithNumber))
+        MatnFrame {
+            Text(if (revealed) card.matn else card.cue, style = MatnTextStyle, modifier = Modifier.fillMaxWidth())
         }
+        if (!revealed) MarginNote(listOf(stringResource(R.string.placement_check_hint)))
     }
 }
 
@@ -217,7 +209,7 @@ internal fun BandAnswerButtons(busy: Boolean, onRate: (RecallBand?) -> Unit) {
 
 @Composable
 private fun DoneStep(step: PlacementStep.Done, onDone: () -> Unit) {
-    Text(stringResource(R.string.placement_done_title), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+    RubricHeading(stringResource(R.string.placement_done_title))
     val total = step.tally.values.sum()
     if (total == 0) {
         Text(stringResource(R.string.placement_done_none), style = MaterialTheme.typography.bodyLarge)

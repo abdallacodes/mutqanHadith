@@ -2,6 +2,7 @@ package com.mutqan.hadith.ui.missinglink
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
@@ -21,8 +22,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -38,6 +38,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
@@ -115,8 +116,8 @@ fun MissingLinkContent(ui: MissingLinkUi, onEvent: (MissingLinkEvent) -> Unit, m
     val maskedNode = remember { BringIntoViewRequester() }
     LaunchedEffect(round) { maskedNode.bringIntoView() }
     Column(
-        modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
+        modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         MatnAnchorCard(ui.sourceBook, ui.hadithNumber, ui.matn)
 
@@ -189,7 +190,7 @@ private fun OptionCell(ui: MissingLinkUi, option: DrillChoice, modifier: Modifie
     val container = when (state) {
         OptionState.Correct -> colors.correctContainer.copy(alpha = 0.6f)
         OptionState.Wrong -> colors.wrongContainer.copy(alpha = 0.6f)
-        else -> scheme.surfaceContainerLowest
+        else -> Color.Transparent
     }
     val stateDesc = when (state) {
         OptionState.Correct -> stringResource(R.string.builder_correct_desc)
@@ -233,56 +234,57 @@ private fun OptionCell(ui: MissingLinkUi, option: DrillChoice, modifier: Modifie
 private fun Feedback(ui: MissingLinkUi) {
     val colors = MutqanTheme.colors
     val correct = ui.isCorrect == true
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = if (correct) colors.correctContainer else colors.wrongContainer,
-            contentColor = MaterialTheme.colorScheme.onSurface,
-        ),
+    // Redesign: the verdict is drill feedback, so it keeps its tint, but as a block on the page, not a card.
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(12.dp))
+            .background(if (correct) colors.correctContainer else colors.wrongContainer)
+            .padding(12.dp),
+        verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
-        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            val round = ui.round
+        val round = ui.round
+        Text(
+            if (correct) {
+                stringResource(R.string.missing_correct)
+            } else {
+                stringResource(R.string.missing_wrong, round.answer.name)
+            },
+            style = MaterialTheme.typography.titleMedium,
+        )
+        // The man by his canonical name, and where he stands in this chain.
+        if (correct) Text(stringResource(R.string.missing_answer_name, round.answer.name), style = MaterialTheme.typography.bodyLarge)
+        round.narratedFrom?.let { Text(stringResource(R.string.missing_relation_from, it.name), style = MaterialTheme.typography.bodyMedium) }
+        round.narratedTo?.let { Text(stringResource(R.string.missing_relation_to, it.name), style = MaterialTheme.typography.bodyMedium) }
+        if (round.isCollectorsTeacher) Text(stringResource(R.string.missing_relation_collector), style = MaterialTheme.typography.bodyMedium)
+        if (round.isLast) Text(stringResource(R.string.missing_relation_first), style = MaterialTheme.typography.bodyMedium)
+        ui.outcome?.let { outcome ->
             Text(
-                if (correct) {
-                    stringResource(R.string.missing_correct)
-                } else {
-                    stringResource(R.string.missing_wrong, round.answer.name)
-                },
-                style = MaterialTheme.typography.titleMedium,
-            )
-            // The man by his canonical name, and where he stands in this chain.
-            if (correct) Text(stringResource(R.string.missing_answer_name, round.answer.name), style = MaterialTheme.typography.bodyLarge)
-            round.narratedFrom?.let { Text(stringResource(R.string.missing_relation_from, it.name), style = MaterialTheme.typography.bodyMedium) }
-            round.narratedTo?.let { Text(stringResource(R.string.missing_relation_to, it.name), style = MaterialTheme.typography.bodyMedium) }
-            if (round.isCollectorsTeacher) Text(stringResource(R.string.missing_relation_collector), style = MaterialTheme.typography.bodyMedium)
-            if (round.isLast) Text(stringResource(R.string.missing_relation_first), style = MaterialTheme.typography.bodyMedium)
-            ui.outcome?.let { outcome ->
-                Text(
-                    stringResource(
-                        R.string.missing_link_stability,
-                        (outcome.retentionRate * 100).roundToInt(),
-                        outcome.successCount,
-                        outcome.successCount + outcome.errorCount,
-                    ),
-                    style = MaterialTheme.typography.bodyMedium,
-                )
-            }
-            Text(
-                stringResource(R.string.missing_score, ui.correctCount, ui.roundsPlayed),
+                stringResource(
+                    R.string.missing_link_stability,
+                    (outcome.retentionRate * 100).roundToInt(),
+                    outcome.successCount,
+                    outcome.successCount + outcome.errorCount,
+                ),
                 style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
+        Text(
+            stringResource(R.string.missing_score, ui.correctCount, ui.roundsPlayed),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }
 
 /** Options, feedback and buttons stay pinned, so the question is answerable without scrolling the chain. */
 @Composable
 private fun MissingLinkBottomPanel(ui: MissingLinkUi, onEvent: (MissingLinkEvent) -> Unit, onClose: () -> Unit) {
-    Surface(tonalElevation = 3.dp, shadowElevation = 8.dp, color = MaterialTheme.colorScheme.surfaceContainerLow) {
+    // Redesign: a hairline over the paper colour, no raised panel.
+    Column(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.background)) {
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
         Column(
-            Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 16.dp, vertical = 12.dp),
+            Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 20.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             if (ui.isAnswered) Feedback(ui)

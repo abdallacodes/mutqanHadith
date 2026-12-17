@@ -11,12 +11,12 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -73,7 +73,9 @@ import com.mutqan.hadith.ui.common.InfoChip
 import com.mutqan.hadith.ui.common.LayerBadge
 import com.mutqan.hadith.ui.common.LayerLockSheet
 import com.mutqan.hadith.ui.common.LockedHint
+import com.mutqan.hadith.ui.common.MarginNote
 import com.mutqan.hadith.ui.common.MutqanTopBar
+import com.mutqan.hadith.ui.common.PageSection
 import com.mutqan.hadith.ui.common.SanadDrillButtons
 import com.mutqan.hadith.ui.common.UiState
 import com.mutqan.hadith.ui.common.UiStateHost
@@ -233,35 +235,22 @@ private fun UnlockBanner(
     onMissingLink: (Long) -> Unit,
     onOrderChain: (Long) -> Unit,
 ) {
-    val colors = MutqanTheme.colors
     val last = unlock.layer == MemorizationLayer.LAYER_3_TRANSMISSION_TERMS
-    Surface(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
-        shape = RoundedCornerShape(16.dp),
-        color = colors.correctContainer,
-        border = BorderStroke(1.dp, colors.correct),
+    // Redesign: a section of the page under a rule, not a green card; dismissing it is the quiet action at the heading's end.
+    PageSection(
+        title = stringResource(if (last) R.string.layer_unlock_title_3 else R.string.layer_unlock_title_2),
+        modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
+        action = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.layer_unlock_dismiss)) } },
     ) {
-        Column(Modifier.padding(horizontal = 14.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(
-                stringResource(if (last) R.string.layer_unlock_title_3 else R.string.layer_unlock_title_2),
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurface,
-            )
-            Text(
-                stringResource(if (last) R.string.layer_unlock_body_3 else R.string.layer_unlock_body_2, unlock.hadithNumber),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurface,
-            )
-            if (!last) {
-                // The layer that was just opened is the Sanad tree, so only the chain decides which drills there are.
-                val open = SanadDrillPolicy.openDrills(LayerStatus(unlock.layer, 0f), links)
-                SanadDrillButtons(unlock.hadithId, open, onSanadBuilder, onMissingLink, onOrderChain)
-            }
-            Row(Modifier.fillMaxWidth()) {
-                Spacer(Modifier.weight(1f))
-                TextButton(onClick = onDismiss) { Text(stringResource(R.string.layer_unlock_dismiss)) }
-            }
+        Text(
+            stringResource(if (last) R.string.layer_unlock_body_3 else R.string.layer_unlock_body_2, unlock.hadithNumber),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurface,
+        )
+        if (!last) {
+            // The layer that was just opened is the Sanad tree, so only the chain decides which drills there are.
+            val open = SanadDrillPolicy.openDrills(LayerStatus(unlock.layer, 0f), links)
+            SanadDrillButtons(unlock.hadithId, open, onSanadBuilder, onMissingLink, onOrderChain)
         }
     }
 }
@@ -274,10 +263,12 @@ private fun RatingPanel(
     onSanad: (ReviewRating) -> Unit,
     onSubmit: () -> Unit,
 ) {
-    Surface(tonalElevation = 3.dp, shadowElevation = 8.dp, color = MaterialTheme.colorScheme.surfaceContainerLow) {
+    // Redesign: a hairline over the paper colour, no raised panel.
+    Column(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.background)) {
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
         Column(
-            Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 16.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+            Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 20.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             // A component can only be rated once it has been shown, so an unseen card cannot be graded.
             RatingRow(stringResource(R.string.badge_matn), session.matnRating, onMatn, enabled = session.stage != CardStage.RECALL)
@@ -370,7 +361,7 @@ private fun FinishedPanel(session: ReviewSession, onClose: () -> Unit, modifier:
                 textAlign = TextAlign.Center,
             )
         } else {
-            Text(stringResource(R.string.review_done_title), style = MaterialTheme.typography.headlineMedium)
+            Text(stringResource(R.string.review_done_title), style = MaterialTheme.typography.headlineMedium, color = MutqanTheme.colors.rubric)
             Text(
                 stringResource(R.string.review_done_body, session.totalReviewed),
                 style = MaterialTheme.typography.titleMedium,
@@ -385,16 +376,16 @@ private fun FinishedPanel(session: ReviewSession, onClose: () -> Unit, modifier:
 /** Which batch of a long backlog is on, and how big it is. */
 @Composable
 private fun BatchLabel(session: ReviewSession) {
-    Text(
-        stringResource(
-            R.string.review_batch_label,
-            session.batchNumber,
-            session.batchCount,
-            pluralStringResource(R.plurals.hadith_count, session.queue.size, session.queue.size),
+    MarginNote(
+        listOf(
+            stringResource(
+                R.string.review_batch_label,
+                session.batchNumber,
+                session.batchCount,
+                pluralStringResource(R.plurals.hadith_count, session.queue.size, session.queue.size),
+            ),
         ),
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
-        style = MaterialTheme.typography.labelLarge,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp),
     )
 }
 
@@ -411,6 +402,7 @@ private fun BatchBreakPanel(session: ReviewSession, onEvent: (ReviewEvent) -> Un
         Text(
             stringResource(R.string.review_batch_done_title, session.batchNumber, session.batchCount),
             style = MaterialTheme.typography.headlineMedium,
+            color = MutqanTheme.colors.rubric,
             textAlign = TextAlign.Center,
         )
         Text(
@@ -436,27 +428,14 @@ private fun BatchBreakPanel(session: ReviewSession, onEvent: (ReviewEvent) -> Un
 /** Every layer this session opened, so the last review's unlock is not lost when the session ends. */
 @Composable
 private fun UnlockSummary(unlocks: List<LayerUnlock>) {
-    val colors = MutqanTheme.colors
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
-        color = colors.correctContainer,
-        border = BorderStroke(1.dp, colors.correct),
-    ) {
-        Column(Modifier.padding(horizontal = 14.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    // Redesign: a section under a rule, not a green card.
+    PageSection(title = stringResource(R.string.layer_unlock_summary_title)) {
+        unlocks.forEach {
             Text(
-                stringResource(R.string.layer_unlock_summary_title),
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.Bold,
+                stringResource(R.string.layer_unlock_summary_item, it.hadithNumber, stringResource(it.layer.nameRes)),
+                style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurface,
             )
-            unlocks.forEach {
-                Text(
-                    stringResource(R.string.layer_unlock_summary_item, it.hadithNumber, stringResource(it.layer.nameRes)),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurface,
-                )
-            }
         }
     }
 }

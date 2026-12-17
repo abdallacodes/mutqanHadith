@@ -1,12 +1,12 @@
 package com.mutqan.hadith.ui.analytics
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -20,12 +20,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Star
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -53,9 +51,10 @@ import com.mutqan.hadith.domain.usecase.LibraryStatus
 import com.mutqan.hadith.domain.usecase.MasteryAnalytics
 import com.mutqan.hadith.domain.usecase.MemoryComponent
 import com.mutqan.hadith.domain.usecase.WeakNarrator
-import com.mutqan.hadith.ui.common.InfoChip
+import com.mutqan.hadith.ui.common.MarginNote
 import com.mutqan.hadith.ui.common.MasteryRing
 import com.mutqan.hadith.ui.common.MutqanTopBar
+import com.mutqan.hadith.ui.common.PageSection
 import com.mutqan.hadith.ui.common.StatTile
 import com.mutqan.hadith.ui.common.UiState
 import com.mutqan.hadith.ui.common.UiStateHost
@@ -107,8 +106,8 @@ fun AnalyticsContent(
 ) {
     LazyColumn(
         modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
+        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(24.dp),
     ) {
         if (!analytics.hasActivity) {
             item {
@@ -121,9 +120,10 @@ fun AnalyticsContent(
                 )
             }
         }
-        item { StreakCard(analytics.streak) }
         item { DualMasteryCard(analytics.retention) }
         item { StatusCard(analytics.status) }
+        // Redesign: only a running streak is shown, below the mastery figures, as a plain section.
+        if (analytics.streak.current >= 1) item { StreakSection(analytics.streak) }
         item { WeakestNarratorsCard(analytics.weakestNarrators, onOpenNarrator) }
         item { Box(Modifier.size(16.dp)) }
     }
@@ -132,73 +132,42 @@ fun AnalyticsContent(
 // -- Cards -----------------------------------------------------------------------------------
 
 @Composable
-private fun CardSection(
+private fun AnalyticsSection(
     title: String,
     modifier: Modifier = Modifier,
     hint: String? = null,
-    content: @Composable () -> Unit,
+    content: @Composable ColumnScope.() -> Unit,
 ) {
-    Card(
-        modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(24.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-    ) {
-        Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(title, style = MaterialTheme.typography.titleLarge)
-                if (hint != null) {
-                    Text(hint, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-            }
-            content()
-        }
+    PageSection(title, modifier) {
+        if (hint != null) MarginNote(listOf(hint))
+        content()
     }
 }
 
 @Composable
-private fun StreakCard(streak: StudyStreak) {
-    val scheme = MaterialTheme.colorScheme
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(24.dp),
-        colors = CardDefaults.cardColors(containerColor = scheme.secondaryContainer, contentColor = scheme.onSecondaryContainer),
-    ) {
-        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            Text(stringResource(R.string.analytics_streak_title), style = MaterialTheme.typography.titleLarge)
-            Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text(streak.current.toString(), style = MaterialTheme.typography.displayLarge, fontWeight = FontWeight.Bold)
-                Text(
-                    stringResource(R.string.analytics_streak_unit),
-                    style = MaterialTheme.typography.titleMedium,
-                    modifier = Modifier.padding(bottom = 12.dp),
-                )
-            }
+private fun StreakSection(streak: StudyStreak) {
+    PageSection(stringResource(R.string.analytics_streak_title)) {
+        Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(streak.current.toString(), style = MaterialTheme.typography.displayLarge, fontWeight = FontWeight.Bold)
             Text(
-                stringResource(
-                    when {
-                        streak.studiedToday -> R.string.analytics_streak_today_done
-                        streak.current > 0 -> R.string.analytics_streak_today_pending
-                        else -> R.string.analytics_streak_start
-                    },
-                ),
-                style = MaterialTheme.typography.bodyLarge,
-                fontWeight = FontWeight.Bold,
+                stringResource(R.string.analytics_streak_unit),
+                style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.padding(bottom = 12.dp),
             )
-            WeekStrip(streak.lastSevenDays)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                InfoChip(
-                    stringResource(R.string.analytics_streak_best, streak.longest),
-                    container = scheme.surface.copy(alpha = 0.7f),
-                    content = scheme.onSurface,
-                )
-                InfoChip(
-                    stringResource(R.string.analytics_streak_total, streak.studyDays),
-                    container = scheme.surface.copy(alpha = 0.7f),
-                    content = scheme.onSurface,
-                )
-            }
         }
+        Text(
+            stringResource(
+                when {
+                    streak.studiedToday -> R.string.analytics_streak_today_done
+                    streak.current > 0 -> R.string.analytics_streak_today_pending
+                    else -> R.string.analytics_streak_start
+                },
+            ),
+            style = MaterialTheme.typography.bodyLarge,
+            fontWeight = FontWeight.Bold,
+        )
+        WeekStrip(streak.lastSevenDays)
+        MarginNote(listOf(stringResource(R.string.analytics_streak_best, streak.longest), stringResource(R.string.analytics_streak_total, streak.studyDays)))
     }
 }
 
@@ -216,8 +185,8 @@ internal fun WeekStrip(days: List<Boolean>) {
                     Modifier
                         .size(22.dp)
                         .clip(CircleShape)
-                        .background(if (done) scheme.secondary else scheme.surface.copy(alpha = 0.55f))
-                        .then(if (i == days.lastIndex) Modifier.border(2.dp, scheme.onSecondaryContainer, CircleShape) else Modifier)
+                        .background(if (done) scheme.secondary else scheme.outlineVariant)
+                        .then(if (i == days.lastIndex) Modifier.border(2.dp, MutqanTheme.colors.rubric, CircleShape) else Modifier)
                         .semantics { contentDescription = if (done) studied else missed },
                 )
             }
@@ -227,7 +196,7 @@ internal fun WeekStrip(days: List<Boolean>) {
 
 @Composable
 private fun DualMasteryCard(retention: DualRetention) {
-    CardSection(
+    AnalyticsSection(
         title = stringResource(R.string.analytics_dual_title),
         hint = stringResource(R.string.analytics_dual_hint),
     ) {
@@ -291,16 +260,16 @@ internal fun formatDays(days: Float): String =
 private fun StatusCard(status: LibraryStatus) {
     val colors = MutqanTheme.colors
     val track = MaterialTheme.colorScheme.outlineVariant
-    CardSection(
+    AnalyticsSection(
         title = stringResource(R.string.analytics_status_title),
         hint = stringResource(R.string.analytics_status_summary, status.mastered, status.total),
     ) {
         StatusBar(
-            segments = listOf(status.mastered to colors.heatStrong, status.learning to colors.heatFair, status.unseen to track),
+            segments = listOf(status.mastered to colors.masteryHigh, status.learning to colors.masteryMid, status.unseen to track),
         )
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            StatTile(status.mastered.toString(), stringResource(R.string.analytics_status_mastered), Modifier.weight(1f), colors.heatStrong)
-            StatTile(status.learning.toString(), stringResource(R.string.analytics_status_learning), Modifier.weight(1f), colors.heatFair)
+            StatTile(status.mastered.toString(), stringResource(R.string.analytics_status_mastered), Modifier.weight(1f), colors.masteryHigh)
+            StatTile(status.learning.toString(), stringResource(R.string.analytics_status_learning), Modifier.weight(1f), colors.masteryMid)
             StatTile(status.unseen.toString(), stringResource(R.string.analytics_status_unseen), Modifier.weight(1f))
         }
     }
@@ -324,7 +293,7 @@ private fun StatusBar(segments: List<Pair<Int, Color>>, height: Dp = 14.dp) {
 
 @Composable
 private fun WeakestNarratorsCard(narrators: List<WeakNarrator>, onDrill: (Long) -> Unit) {
-    CardSection(
+    AnalyticsSection(
         title = stringResource(R.string.analytics_weak_title),
         hint = stringResource(R.string.analytics_weak_hint),
     ) {
@@ -335,7 +304,7 @@ private fun WeakestNarratorsCard(narrators: List<WeakNarrator>, onDrill: (Long) 
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         } else {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column {
                 narrators.forEachIndexed { index, narrator -> WeakNarratorRow(index + 1, narrator) { onDrill(narrator.narratorId) } }
             }
         }
@@ -348,19 +317,14 @@ private fun WeakNarratorRow(rank: Int, narrator: WeakNarrator, onClick: () -> Un
     val health = ChainHealth.of(narrator.errorCount, narrator.attempts - narrator.errorCount)
     val percent = (narrator.errorRate * 100).roundToInt()
     val description = stringResource(R.string.analytics_weak_cd, narrator.name, percent)
-    val shape = RoundedCornerShape(16.dp)
-    Surface(
-        modifier = Modifier
+    Column(
+        Modifier
             .fillMaxWidth()
-            .clip(shape)
             .clickable(role = Role.Button, onClick = onClick)
             .semantics(mergeDescendants = true) { contentDescription = description },
-        shape = shape,
-        color = scheme.surfaceVariant.copy(alpha = 0.45f),
-        border = BorderStroke(1.dp, health.color().copy(alpha = 0.5f)),
     ) {
         Row(
-            Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+            Modifier.padding(vertical = 14.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
@@ -377,14 +341,7 @@ private fun WeakNarratorRow(rank: Int, narrator: WeakNarrator, onClick: () -> Un
                         Icon(Icons.Filled.Star, contentDescription = null, tint = scheme.secondary, modifier = Modifier.size(16.dp))
                     }
                 }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    InfoChip(tierLabel(narrator.tier), container = scheme.surfaceVariant, content = scheme.onSurfaceVariant)
-                    Text(
-                        stringResource(R.string.heatmap_record, narrator.errorCount, narrator.attempts),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = scheme.onSurfaceVariant,
-                    )
-                }
+                MarginNote(listOf(tierLabel(narrator.tier), stringResource(R.string.heatmap_record, narrator.errorCount, narrator.attempts)))
             }
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(
@@ -394,10 +351,11 @@ private fun WeakNarratorRow(rank: Int, narrator: WeakNarrator, onClick: () -> Un
                     color = health.color(),
                 )
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(stringResource(R.string.analytics_weak_drill), style = MaterialTheme.typography.labelMedium, color = scheme.primary)
-                    Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = scheme.primary, modifier = Modifier.size(18.dp))
+                    Text(stringResource(R.string.analytics_weak_drill), style = MaterialTheme.typography.labelMedium, color = MutqanTheme.colors.rubric)
+                    Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = MutqanTheme.colors.rubric, modifier = Modifier.size(18.dp))
                 }
             }
         }
+        HorizontalDivider(color = scheme.outlineVariant)
     }
 }

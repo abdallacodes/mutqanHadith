@@ -12,16 +12,7 @@ import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 
-/**
- * Redesign prototype: the accent the whole app is drawn in. [RedInk] is rubrication (red for titles,
- * transmission terms and the one main action, gold gone); [Emerald] is the same page with a deeper,
- * restrained emerald. The screenshot tour sets it from MUTQAN_ACCENT.
- */
-enum class Accent { RedInk, Emerald }
-
-var appAccent: Accent = Accent.RedInk
-
-/** One accent's page in one mode: the few values the Material scheme and [MutqanColors] are built from. */
+/** The page in one mode (red ink on paper, D-030 redesign): the few values the Material scheme and [MutqanColors] are built from. */
 private class Page(
     val paper: Color, val raised: Color, val dim: Color,
     val ink: Color, val inkSoft: Color, val inkFaint: Color, val hairline: Color,
@@ -29,23 +20,14 @@ private class Page(
     val quiet: Color, val inverseAccent: Color,
 )
 
-private fun pageOf(accent: Accent, dark: Boolean): Page = when (accent) {
-    Accent.RedInk -> if (!dark) Page(
-        RubricPaper, RubricPaperRaised, RubricPaperDim, RubricInk, RubricInkSoft, RubricInkFaint, RubricHairline,
-        RubricRed, RubricPaper, RubricRedMist, RubricRedDeep, RubricBrown, RubricRedLight,
-    ) else Page(
-        RubricNight, RubricNightRaised, RubricNightDim, RubricNightInk, RubricNightInkSoft, RubricNightInkFaint,
-        RubricNightHairline, RubricRedLight, RubricRedLightDeep, RubricRedNightMist, RubricRedMist, RubricBrownLight, RubricRed,
-    )
-    Accent.Emerald -> if (!dark) Page(
-        ForestPaper, ForestPaperRaised, ForestPaperDim, ForestInk, ForestInkSoft, ForestInkFaint, ForestHairline,
-        ForestEmerald, Color.White, ForestEmeraldMist, ForestEmeraldDeep, ForestSage, ForestEmeraldLight,
-    ) else Page(
-        ForestNight, ForestNightRaised, ForestNightDim, ForestNightInk, ForestNightInkSoft, ForestNightInkFaint,
-        ForestNightHairline, ForestEmeraldLight, ForestEmeraldLightDeep, ForestEmeraldNightMist, ForestEmeraldMist,
-        ForestSageLight, ForestEmerald,
-    )
-}
+// Rubrication: warm paper, near-black ink, red for titles, transmission terms and the one main action.
+private fun pageOf(dark: Boolean): Page = if (!dark) Page(
+    RubricPaper, RubricPaperRaised, RubricPaperDim, RubricInk, RubricInkSoft, RubricInkFaint, RubricHairline,
+    RubricRed, RubricPaper, RubricRedMist, RubricRedDeep, RubricBrown, RubricRedLight,
+) else Page(
+    RubricNight, RubricNightRaised, RubricNightDim, RubricNightInk, RubricNightInkSoft, RubricNightInkFaint,
+    RubricNightHairline, RubricRedLight, RubricRedLightDeep, RubricRedNightMist, RubricRedMist, RubricBrownLight, RubricRed,
+)
 
 // The page is the surface: cards are not lifted off it any more, so every container slot is the paper except
 // the dim one (a quiet field, an input). Secondary is a neutral ink, not gold: the accent is the only colour.
@@ -126,7 +108,7 @@ private fun extrasOf(p: Page, dark: Boolean) = MutqanColors(
     heatFragile = if (dark) HeatFragileDark else HeatFragileLight,
 )
 
-private val LocalMutqanColors = staticCompositionLocalOf { extrasOf(pageOf(Accent.RedInk, false), false) }
+private val LocalMutqanColors = staticCompositionLocalOf { extrasOf(pageOf(false), false) }
 
 object MutqanTheme {
     val colors: MutqanColors
@@ -135,15 +117,14 @@ object MutqanTheme {
 
 /**
  * Layout direction is not set here: Compose takes it from the app's locale, right-to-left for Arabic
- * and left-to-right for English. Brand colors are fixed (no dynamic color) so the accent holds on every phone.
+ * and left-to-right for English. Brand colors are fixed (no dynamic color) so the red ink holds on every phone.
  */
 @Composable
 fun MutqanHadithTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
-    accent: Accent = appAccent,
     content: @Composable () -> Unit,
 ) {
-    val page = pageOf(accent, darkTheme)
+    val page = pageOf(darkTheme)
     CompositionLocalProvider(
         LocalMutqanColors provides extrasOf(page, darkTheme),
     ) {
