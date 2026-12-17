@@ -1,0 +1,11 @@
+{
+  "why": "The library's search index is written by tools/import_sunnah.py (Python) and queried by the app (ArabicNormalizer, Kotlin): both must turn text into the same words, or a search misses. ArabicSearchVectorsTest and tools/test_import_sunnah.py both check these.",
+  "vectors": [
+    {"text": "حَدَّثَنَا الْحُمَيْدِيُّ", "normalized": "حدثنا الحميدي", "tokens": ["حدثنا", "الحميدي"]},
+    {"text": "إِنَّمَا الأَعْمَالُ بِالنِّيَّاتِ،", "normalized": "انما الاعمال بالنيات،", "tokens": ["انما", "الاعمال", "بالنيات"]},
+    {"text": "عَلَى  مُوسَى «صلى» ـ رضي", "normalized": "علي موسي «صلي» رضي", "tokens": ["علي", "موسي", "صلي", "رضي"]},
+    {"text": "آمَنَ بِٱللَّهِ إِيمَانًا رَحْمَة", "normalized": "امن بالله ايمانا رحمه", "tokens": ["امن", "بالله", "ايمانا", "رحمه"]},
+    {"text": "رقم: 2318 ١٢", "normalized": "رقم: 2318 ١٢", "tokens": ["رقم", "2318", "١٢"]},
+    {"text": "  ", "normalized": "", "tokens": []}
+  ]
+}

@@ -37,8 +37,15 @@ Commands (standard library only; run with `python -I tools/import_sunnah.py <com
   build <dump> [--out F]    parse the dump into a SQLite database (default build/sunnah/catalog.sqlite) and
         [--accept-new-source]  write a report next to it (report.md); fails on any broken invariant
   audit [F]                 check an existing database's invariants again
+  pack [F] [--out P]        copy the built library into the tables the app's Room schema declares (the newest
+                            app/schemas/…LibraryDatabase/N.json), add the search index `hadith_search` (contentless
+                            FTS4, docid = hadith id, the words in the app's ArabicNormalizer search form) and stamp
+                            Room's version; default out build/sunnah/library.db, the file the app bundles
+  fixture <dump>            pack the few real rows named in tools/data/sunnah/fixture.json into
+                            app/src/test/resources/library_fixture.db, the library the app's tests open
 
-The output database is the app-neutral library; how the app packs it is decided on the app side.
+Refreshing the library: download the dump, `build --accept-new-source`, `pack`, publish the packed file (see
+library.json), bump LibraryDatabase.VERSION. A change to the library's tables also needs `fixture` again.
 """
 from __future__ import annotations
 
@@ -63,6 +70,10 @@ DATA = ROOT / "tools" / "data" / "sunnah"
 SOURCE = DATA / "source.json"
 TITLES = DATA / "titles.json"
 DEFAULT_OUT = ROOT / "build" / "sunnah" / "catalog.sqlite"
+DEFAULT_PACKED = ROOT / "build" / "sunnah" / "library.db"
+ROOM_SCHEMAS = ROOT / "app" / "schemas" / "com.mutqan.hadith.data.library.LibraryDatabase"
+FIXTURE_ROWS = DATA / "fixture.json"
+FIXTURE_OUT = ROOT / "app" / "src" / "test" / "resources" / "library_fixture.db"
 DUMP_URL = "https://sunnah.com/HadithTable.sql.gz"
 API = "https://api.sunnah.com/v1"
 SCHEMA_VERSION = 1
@@ -584,6 +595,83 @@ def report(hadiths: list[Hadith], out: Path, written: dict, source: dict) -> str
     return "\n".join(lines) + "\n"
 
 
+# ------------------------------------------------------------------------------------------- packing for the app
+
+_DIACRITICS = re.compile("[\u0610-\u061a\u064b-\u065f\u0670\u06d6-\u06ed\u0640]")
+_SEARCH_TOKEN = re.compile("[\u0621-\u064a\u0660-\u06690-9]+")
+
+
+def normalize(text: str) -> str:
+    """The same as the app's ArabicNormalizer.normalize: no tashkeel or tatweel, one alef, ya and ha."""
+    t = _DIACRITICS.sub("", text)
+    for a, b in (("أ", "ا"), ("إ", "ا"), ("آ", "ا"), ("ٱ", "ا"), ("ى", "ي"), ("ة", "ه")):
+        t = t.replace(a, b)
+    return re.sub(r"\s+", " ", t).strip()
+
+
+def search_tokens(text: str) -> list[str]:
+    """The same as the app's ArabicNormalizer.searchTokens: the words of the normalized text, punctuation dropped."""
+    return _SEARCH_TOKEN.findall(normalize(text))
+
+
+def latest_room_schema(directory: Path = ROOM_SCHEMAS) -> Path:
+    found = sorted(directory.glob("*.json"), key=lambda f: int(f.stem)) if directory.exists() else []
+    if not found:
+        raise SystemExit(f"no Room schema in {directory}: build the app once (./gradlew :app:kspDebugKotlin)")
+    return found[-1]
+
+
+def pack(src: Path, out: Path, schema: Path) -> dict:
+    """Copies a built library into exactly the tables Room expects (from its exported schema), adds the search index
+    and stamps Room's version and identity hash, so Room opens the file as its own."""
+    spec = json.loads(schema.read_text(encoding="utf-8"))["database"]
+    out.parent.mkdir(parents=True, exist_ok=True)
+    tmp = out.with_suffix(".tmp")
+    if tmp.exists():
+        tmp.unlink()
+    db = sqlite3.connect(tmp)
+    for entity in spec["entities"]:
+        name = entity["tableName"]
+        db.execute(entity["createSql"].replace("${TABLE_NAME}", name))
+        for index in entity.get("indices", []):
+            db.execute(index["createSql"].replace("${TABLE_NAME}", name))
+    for query in spec["setupQueries"]:
+        db.execute(query)
+    db.execute("ATTACH DATABASE ? AS src", (str(src),))
+    counts = {}
+    for entity in spec["entities"]:
+        name = entity["tableName"]
+        columns = [f["columnName"] for f in entity["fields"]]
+        have = {row[1] for row in db.execute(f"PRAGMA src.table_info(`{name}`)")}
+        missing = [c for c in columns if c not in have]
+        if missing:
+            raise SystemExit(f"the built library's `{name}` lacks {missing}: build it again with this tool")
+        cols = ", ".join(f"`{c}`" for c in columns)
+        db.execute(f"INSERT INTO main.`{name}` ({cols}) SELECT {cols} FROM src.`{name}`")
+        counts[name] = db.execute(f"SELECT count(*) FROM main.`{name}`").fetchone()[0]
+    # Search: one document per hadith (docid = its id), all its sections in order, as search tokens. Contentless, so the
+    # text is not stored twice; the simple tokenizer is enough because the tokens are already cut.
+    db.execute('CREATE VIRTUAL TABLE hadith_search USING fts4(content="", text)')
+    words: dict[int, list[str]] = collections.defaultdict(list)
+    for hadith_id, text in db.execute("SELECT hadithId, text FROM main.hadith_section ORDER BY hadithId, idx"):
+        words[hadith_id].extend(search_tokens(text))
+    db.executemany("INSERT INTO hadith_search(docid, text) VALUES(?, ?)", ((i, " ".join(w)) for i, w in words.items()))
+    counts["hadith_search"] = len(words)
+    db.execute(f"PRAGMA user_version = {int(spec['version'])}")
+    db.commit()
+    db.execute("DETACH DATABASE src")
+    db.execute("VACUUM")
+    db.close()
+    os.replace(tmp, out)
+    return {"version": spec["version"], "identityHash": spec["identityHash"], "counts": counts}
+
+
+def check_pinned(dump: Path) -> None:
+    pinned = json.loads(SOURCE.read_text(encoding="utf-8")) if SOURCE.exists() else None
+    if not pinned or pinned["sha256"] != sha256_of(dump):
+        raise SystemExit(f"{dump} is not the pinned dump; run `build` on it first")
+
+
 # ------------------------------------------------------------------------------------------------- the commands
 
 
@@ -640,6 +728,50 @@ def cmd_build(args: argparse.Namespace) -> int:
     sys.stdout.reconfigure(encoding="utf-8")
     print(text)
     return 1 if problems else 0
+
+
+def cmd_pack(args: argparse.Namespace) -> int:
+    src = Path(args.db)
+    if not src.exists():
+        print(f"{src} does not exist: run `build` first.", file=sys.stderr)
+        return 1
+    problems = audit(src)
+    if problems:
+        print("the built library is not sound:\n" + "\n".join(problems), file=sys.stderr)
+        return 1
+    schema = latest_room_schema()
+    out = Path(args.out)
+    result = pack(src, out, schema)
+    print(f"Room schema {schema.relative_to(ROOT)} (version {result['version']}, identity {result['identityHash']})")
+    print(f"{out} {out.stat().st_size / 1e6:.1f} MB, sha256 {sha256_of(out)}")
+    print(", ".join(f"{k} {v}" for k, v in result["counts"].items()))
+    return 0
+
+
+def cmd_fixture(args: argparse.Namespace) -> int:
+    """The small library the app's tests open: real rows of the pinned dump, chosen in tools/data/sunnah/fixture.json."""
+    dump = Path(args.dump)
+    check_pinned(dump)
+    wanted = [(r["collection"], r["hadithNumber"]) for r in json.loads(FIXTURE_ROWS.read_text(encoding="utf-8"))["rows"]]
+    text = read_text(dump)
+    rows = [dict(zip(COLUMNS, r)) for r in parse_values(text)]
+    chosen = [r for r in rows if (r["collection"], (r["hadithNumber"] or "").strip()) in set(wanted)]
+    found = {(r["collection"], r["hadithNumber"].strip()) for r in chosen}
+    absent = [w for w in wanted if w not in found]
+    if absent:
+        raise SystemExit(f"not in the dump: {absent}")
+    source = json.loads(SOURCE.read_text(encoding="utf-8"))
+    built = FIXTURE_OUT.with_name("library_fixture.build.sqlite")
+    write_library([to_hadith(r) for r in chosen], built, source, load_titles())
+    try:
+        problems = audit(built)
+        if problems:
+            raise SystemExit("the fixture is not sound:\n" + "\n".join(problems))
+        result = pack(built, FIXTURE_OUT, latest_room_schema())
+    finally:
+        built.unlink(missing_ok=True)
+    print(f"{FIXTURE_OUT.relative_to(ROOT)}: {len(chosen)} hadiths, " + ", ".join(f"{k} {v}" for k, v in result["counts"].items()))
+    return 0
 
 
 def cmd_audit(args: argparse.Namespace) -> int:
@@ -734,8 +866,14 @@ def main(argv: list[str]) -> int:
     b.add_argument("--accept-new-source", action="store_true", help="pin this dump when it differs from the pinned one")
     a = sub.add_parser("audit", help="check a built database")
     a.add_argument("db", nargs="?", default=str(DEFAULT_OUT))
+    k = sub.add_parser("pack", help="pack the built library into the file the app bundles")
+    k.add_argument("db", nargs="?", default=str(DEFAULT_OUT))
+    k.add_argument("--out", default=str(DEFAULT_PACKED))
+    f = sub.add_parser("fixture", help="build the small library the app's tests open")
+    f.add_argument("dump", help="path to the pinned HadithTable.sql.gz")
     args = parser.parse_args(argv)
-    return {"titles": cmd_titles, "build": cmd_build, "audit": cmd_audit}[args.command](args)
+    commands = {"titles": cmd_titles, "build": cmd_build, "audit": cmd_audit, "pack": cmd_pack, "fixture": cmd_fixture}
+    return commands[args.command](args)
 
 
 if __name__ == "__main__":

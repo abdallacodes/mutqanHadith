@@ -4,6 +4,7 @@ Run: python -I tools/test_import_sunnah.py
 """
 import gzip
 import importlib.util
+import json
 import sqlite3
 import sys
 import tempfile
@@ -158,6 +159,36 @@ class LibraryTest(unittest.TestCase):
             db.close()
             self.assertIn("bukhari/2", written["missing_titles"])
             self.assertIn("hisn", written["missing_titles"])
+
+
+class SearchFormTest(unittest.TestCase):
+    def test_same_words_as_the_app(self):
+        vectors = json.loads((imp.ROOT / "app" / "src" / "test" / "resources" / "arabic_search_vectors.json")
+                             .read_text(encoding="utf-8"))["vectors"]
+        for v in vectors:
+            self.assertEqual(imp.normalize(v["text"]), v["normalized"], v["text"])
+            self.assertEqual(imp.search_tokens(v["text"]), v["tokens"], v["text"])
+
+
+class PackTest(unittest.TestCase):
+    def test_packed_file_is_rooms_and_searchable(self):
+        schema = imp.latest_room_schema()
+        spec = json.loads(schema.read_text(encoding="utf-8"))["database"]
+        hadiths = [imp.to_hadith(row(10, BUKHARI_1)), imp.to_hadith(row(20, "نص بلا إسناد", collection="hisn"))]
+        with tempfile.TemporaryDirectory() as tmp:
+            built, packed = Path(tmp) / "catalog.sqlite", Path(tmp) / "library.db"
+            imp.write_library(hadiths, built, {"sha256": "x"}, {})
+            result = imp.pack(built, packed, schema)
+            self.assertEqual(result["counts"]["hadith"], 2)
+            db = sqlite3.connect(packed)
+            self.assertEqual(db.execute("PRAGMA user_version").fetchone()[0], spec["version"])
+            self.assertEqual(db.execute("SELECT identity_hash FROM room_master_table").fetchone()[0], spec["identityHash"])
+            match = lambda q: [r[0] for r in db.execute("SELECT docid FROM hadith_search WHERE hadith_search MATCH ?", (q,))]
+            self.assertEqual(match("الاعمال"), [10])
+            self.assertEqual(match("بالني*"), [10])
+            self.assertEqual(match("اسناد"), [20])
+            self.assertEqual(match("الحميدي انما"), [10])
+            db.close()
 
 
 if __name__ == "__main__":

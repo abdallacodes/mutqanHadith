@@ -1,0 +1,6 @@
+{
+  "why": "The packed library the app bundles (tools/import_sunnah.py pack), gzipped and published on a GitHub release of this repository; app/build.gradle.kts downloads it and checks the sha256 (of the .gz). version must equal LibraryDatabase.VERSION.",
+  "version": 1,
+  "url": "",
+  "sha256": ""
+}

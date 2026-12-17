@@ -20,4 +20,13 @@ object ArabicNormalizer {
             .replace('ة', 'ه')
             .replace(WHITESPACE, " ")
             .trim()
+
+    private val SEARCH_TOKEN = Regex("[\\u0621-\\u064A\\u0660-\\u06690-9]+")
+
+    /**
+     * The words of [text] as the library's search index holds them: [normalize]d, punctuation dropped. The index is
+     * written with the same rule by tools/import_sunnah.py (`search_tokens`); arabic_search_vectors.json keeps the two
+     * in step.
+     */
+    fun searchTokens(text: String): List<String> = SEARCH_TOKEN.findAll(normalize(text)).map { it.value }.toList()
 }

@@ -1,0 +1,16 @@
+{
+  "why": "Real rows of the pinned dump, one of each shape the app must handle: a book with several chapters (bukhari 1-4, 4 has no chain reaching a Companion), a second book (bukhari 8), taḥwīl (muslim 8 a), a row that is only a follow-up chain in a note (muslim 8 b), co-narrators and a compiler's note (tirmidhi 2516, abudawud 4607), an unmarked collection (riyadussalihin 1, 2).",
+  "rows": [
+    {"collection": "bukhari", "hadithNumber": "1"},
+    {"collection": "bukhari", "hadithNumber": "2"},
+    {"collection": "bukhari", "hadithNumber": "3"},
+    {"collection": "bukhari", "hadithNumber": "4"},
+    {"collection": "bukhari", "hadithNumber": "8"},
+    {"collection": "muslim", "hadithNumber": "8 a"},
+    {"collection": "muslim", "hadithNumber": "8 b"},
+    {"collection": "abudawud", "hadithNumber": "4607"},
+    {"collection": "tirmidhi", "hadithNumber": "2516"},
+    {"collection": "riyadussalihin", "hadithNumber": "1"},
+    {"collection": "riyadussalihin", "hadithNumber": "2"}
+  ]
+}
