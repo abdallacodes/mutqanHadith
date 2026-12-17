@@ -32,7 +32,8 @@ What is taken (Arabic only)
       it `sahabi`.
 
 Commands (standard library only; run with `python -I tools/import_sunnah.py <command>`)
-  titles                    fetch collection and book titles from the API into tools/data/sunnah/titles.json
+  titles                    after a build: fetch the titles of its collections and their books from the API into
+                            tools/data/sunnah/titles.json (about 17 requests, paced, capped at MAX_REQUESTS)
   build <dump> [--out F]    parse the dump into a SQLite database (default build/sunnah/catalog.sqlite) and
         [--accept-new-source]  write a report next to it (report.md); fails on any broken invariant
   audit [F]                 check an existing database's invariants again
@@ -649,20 +650,31 @@ def cmd_audit(args: argparse.Namespace) -> int:
     return 1 if problems else 0
 
 
+MAX_REQUESTS = 40          # the whole titles run needs about 17; never more than this
+_requests_made = 0
+
+
 def api_get(path: str, key: str) -> dict:
+    """One GET, paced to 2 a second (the key allows 5), at most MAX_REQUESTS a run, retrying only on HTTP 429."""
+    global _requests_made
     request = urllib.request.Request(f"{API}{path}", headers={"X-API-Key": key, "User-Agent": "library-import/1"})
-    for attempt in range(4):
+    for attempt in range(3):
+        if _requests_made >= MAX_REQUESTS:
+            raise SystemExit(f"stopped: {MAX_REQUESTS} requests made, the most this command may make")
+        _requests_made += 1
         try:
             with urllib.request.urlopen(request, timeout=30) as response:
                 return json.loads(response.read().decode("utf-8"))
         except urllib.error.HTTPError as e:
-            if e.code == 429 and attempt < 3:
-                time.sleep(2 * (attempt + 1))
+            if e.code in (401, 403):
+                raise SystemExit(f"GET {path}: HTTP {e.code}, the key was refused (check SUNNAH_API_KEY)")
+            if e.code == 429 and attempt < 2:
+                time.sleep(5 * (attempt + 1))
                 continue
             raise SystemExit(f"GET {path}: HTTP {e.code}")
         finally:
-            time.sleep(0.25)  # the key allows 5 requests a second
-    raise SystemExit(f"GET {path}: gave up")
+            time.sleep(0.5)
+    raise SystemExit(f"GET {path}: still refused after retries")
 
 
 def api_pages(path: str, key: str) -> list[dict]:
@@ -689,15 +701,26 @@ def cmd_titles(args: argparse.Namespace) -> int:
     if not key:
         print("Set the environment variable SUNNAH_API_KEY to the sunnah.com API key first.", file=sys.stderr)
         return 1
+    if not DEFAULT_OUT.exists():
+        print(f"Build the library first ({DEFAULT_OUT.relative_to(ROOT)}): titles are fetched only for its collections.",
+              file=sys.stderr)
+        return 1
+    db = sqlite3.connect(DEFAULT_OUT)
+    wanted = [c for (c,) in db.execute("SELECT id FROM collection ORDER BY position")]
+    db.close()
+    listed = {c["name"]: c for c in api_pages("/collections", key)}
     result: dict = {}
-    for c in api_pages("/collections", key):
-        name = c["name"]
+    for name in wanted:
+        if name not in listed:
+            print(f"  {name}: not listed by the API, left without titles")
+            continue
         books = {b["bookNumber"]: arabic(b.get("book"), "name") for b in api_pages(f"/collections/{name}/books", key)}
-        result[name] = {"title": arabic(c.get("collection"), "title"), "books": books}
+        result[name] = {"title": arabic(listed[name].get("collection"), "title"), "books": books}
     DATA.mkdir(parents=True, exist_ok=True)
     TITLES.write_text(json.dumps({"source": f"{API}/collections", "collections": result},
                                  ensure_ascii=False, indent=1, sort_keys=True) + "\n", encoding="utf-8")
-    print(f"{len(result)} collections, {sum(len(c['books']) for c in result.values())} books -> {TITLES.relative_to(ROOT)}")
+    print(f"{len(result)} collections, {sum(len(c['books']) for c in result.values())} books, "
+          f"{_requests_made} requests -> {TITLES.relative_to(ROOT)}")
     return 0
 
 
