@@ -33,6 +33,51 @@ interface LibraryDao {
     @Query("SELECT * FROM narrator WHERE id = :id")
     suspend fun narrator(id: Long): LibraryNarratorEntity?
 
+    @Query("SELECT * FROM collection WHERE id = :id")
+    suspend fun collection(id: String): LibraryCollectionEntity?
+
+    @Query("SELECT * FROM book ORDER BY collectionId, position")
+    suspend fun allBooks(): List<LibraryBookEntity>
+
+    @Query("SELECT * FROM chapter WHERE id IN (:ids)")
+    suspend fun chaptersById(ids: Collection<Long>): List<LibraryChapterEntity>
+
+    @Query("SELECT * FROM hadith WHERE id IN (:ids)")
+    suspend fun hadiths(ids: Collection<Long>): List<LibraryHadithEntity>
+
+    @Query("SELECT * FROM hadith WHERE bookId = :bookId ORDER BY numberInBook")
+    suspend fun hadithsInBook(bookId: Long): List<LibraryHadithEntity>
+
+    @Query("SELECT * FROM hadith_section WHERE hadithId IN (:hadithIds) ORDER BY hadithId, idx")
+    suspend fun sections(hadithIds: Collection<Long>): List<LibrarySectionEntity>
+
+    @Query("SELECT * FROM grade WHERE hadithId IN (:hadithIds) ORDER BY hadithId, idx")
+    suspend fun grades(hadithIds: Collection<Long>): List<LibraryGradeEntity>
+
+    @Query("SELECT * FROM chain_link WHERE hadithId IN (:hadithIds) ORDER BY hadithId, chainIndex, orderIndex")
+    suspend fun links(hadithIds: Collection<Long>): List<LibraryChainLinkEntity>
+
+    @Query("SELECT * FROM narrator WHERE id IN (:ids)")
+    suspend fun narrators(ids: Collection<Long>): List<LibraryNarratorEntity>
+
+    /** Up to [limit] hadiths with [narratorId] in one of their chains, in the order of the shelf. */
+    @Query(
+        "SELECT DISTINCT h.id FROM chain_link l JOIN hadith h ON h.id = l.hadithId " +
+            "JOIN collection c ON c.id = h.collectionId WHERE l.narratorId = :narratorId " +
+            "ORDER BY c.position, h.position LIMIT :limit",
+    )
+    suspend fun hadithIdsThroughNarrator(narratorId: Long, limit: Int): List<Long>
+
+    /** Where each of [ids] is filed. */
+    @Query("SELECT id AS hadithId, bookId AS groupId FROM hadith WHERE id IN (:ids)")
+    suspend fun placements(ids: Collection<Long>): List<com.mutqan.hadith.data.relation.HadithPlacement>
+
+    @Query("SELECT id FROM hadith WHERE id IN (:ids)")
+    suspend fun knownHadithIds(ids: Collection<Long>): List<Long>
+
+    @Query("SELECT id FROM narrator WHERE id IN (:ids)")
+    suspend fun knownNarratorIds(ids: Collection<Long>): List<Long>
+
     @RawQuery
     suspend fun ids(query: SupportSQLiteQuery): List<Long>
 

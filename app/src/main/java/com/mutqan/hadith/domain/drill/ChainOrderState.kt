@@ -3,7 +3,6 @@ package com.mutqan.hadith.domain.drill
 import com.mutqan.hadith.data.entity.NarratorEntity
 import com.mutqan.hadith.data.relation.SanadLink
 import com.mutqan.hadith.domain.model.ReviewRating
-import com.mutqan.hadith.domain.narrator.NarratorDirectory
 import com.mutqan.hadith.domain.narrator.NarratorNormalizer
 import kotlin.math.ceil
 import kotlin.random.Random
@@ -114,10 +113,8 @@ data class ChainOrderState(
          * first) scrambled. The order never starts out solved, unless the chain cannot help it (one man throughout).
          */
         fun start(chain: List<SanadLink>, random: Random = Random.Default): ChainOrderState {
-            val directory = NarratorDirectory.of(chain.map { it.narrator })
-            val target = chain.reversed().mapIndexed { place, link ->
-                OrderChip(place, link.narrator, directory.canonicalId(link.narrator.id))
-            }
+            // One library id is one person, whatever spelling the chain gives him.
+            val target = chain.reversed().mapIndexed { place, link -> OrderChip(place, link.narrator, link.narrator.id) }
             fun solved(order: List<OrderChip>) = order.indices.all { order[it].personId == target[it].personId }
 
             var order = target.shuffled(random)

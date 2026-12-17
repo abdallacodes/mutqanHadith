@@ -53,7 +53,7 @@ class BookTestViewModel(
         _state.value = UiState.Loading
         viewModelScope.launch {
             _state.value = try {
-                val cards = hadiths.getAll().map { it.hadith }.sortedWith(CurriculumOrder).map { h ->
+                val cards = hadiths.getUnseen().map { it.hadith }.sortedWith(CurriculumOrder).map { h ->
                     CheckCard(h.id, h.hadithNumber, cueOf(h.matnWithTashkeel), h.matnWithTashkeel, h.sahabi)
                 }
                 UiState.Success(BookTestUi(cards, finished = cards.isEmpty()))

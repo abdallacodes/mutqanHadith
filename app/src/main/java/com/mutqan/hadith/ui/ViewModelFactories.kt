@@ -43,7 +43,7 @@ fun AppContainer.orderChainViewModelFactory(hadithId: Long): ViewModelProvider.F
 }
 
 fun AppContainer.missingLinkViewModelFactory(hadithId: Long): ViewModelProvider.Factory = viewModelFactory {
-    initializer { MissingLinkViewModel(hadithId, hadithRepository, narratorRepository, submitLinkDrill, checkSanadDrillAccess) }
+    initializer { MissingLinkViewModel(hadithId, hadithRepository, submitLinkDrill, checkSanadDrillAccess) }
 }
 
 fun AppContainer.narratorGraphViewModelFactory(): ViewModelProvider.Factory = viewModelFactory {
@@ -87,7 +87,7 @@ fun AppContainer.insightsViewModelFactory(): ViewModelProvider.Factory = viewMod
 }
 
 fun AppContainer.settingsViewModelFactory(): ViewModelProvider.Factory = viewModelFactory {
-    initializer { SettingsViewModel(exportUserData, importUserData, resetProgress, backupFiles, studyPreferences, authRepository, progressSyncer, catalogSyncer) }
+    initializer { SettingsViewModel(exportUserData, importUserData, resetProgress, backupFiles, studyPreferences, authRepository, progressSyncer) }
 }
 
 fun AppContainer.placementViewModelFactory(): ViewModelProvider.Factory = viewModelFactory {

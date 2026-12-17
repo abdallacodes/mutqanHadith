@@ -56,7 +56,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.mutqan.hadith.R
 import com.mutqan.hadith.data.auth.GoogleSignInHelper
 import com.mutqan.hadith.domain.backup.PreparedBackup
-import com.mutqan.hadith.domain.catalog.CatalogStatus
 import com.mutqan.hadith.domain.sync.FirstSyncChoice
 import com.mutqan.hadith.domain.sync.SyncStatus
 import com.mutqan.hadith.ui.common.MutqanTopBar
@@ -101,7 +100,6 @@ fun SettingsRoute(viewModel: SettingsViewModel, onClose: () -> Unit, onOpenPlace
             onUnlockAllLayersChanged = viewModel::setUnlockAllLayers,
             onOpenPlacement = onOpenPlacement,
             onSyncNow = viewModel::syncNow,
-            onCheckLibrary = viewModel::checkLibrary,
             onChooseSync = viewModel::chooseSync,
             onSignIn = { viewModel.signIn { googleSignIn.idToken(context) } },
             onSignOut = {
@@ -130,7 +128,6 @@ data class SettingsActions(
     val onDeleteAccount: () -> Unit = {},
     val onSyncNow: () -> Unit = {},
     val onChooseSync: (FirstSyncChoice) -> Unit = {},
-    val onCheckLibrary: () -> Unit = {},
 )
 
 @Composable
@@ -203,20 +200,6 @@ fun SettingsScreen(ui: SettingsUi, appVersion: String, actions: SettingsActions,
                             onClick = { confirmingDeleteAccount = true },
                         )
                     }
-                }
-                SettingsGroup(stringResource(R.string.settings_section_library)) {
-                    SettingsRow(
-                        title = stringResource(R.string.settings_library_update),
-                        supporting = when {
-                            ui.libraryStatus == CatalogStatus.Checking -> stringResource(R.string.settings_library_checking)
-                            ui.libraryStatus == CatalogStatus.Failed -> stringResource(R.string.settings_library_failed)
-                            ui.libraryUpdatedAt != null -> stringResource(R.string.settings_library_updated, formatDayTime(ui.libraryUpdatedAt))
-                            ui.libraryCheckedAt != null -> stringResource(R.string.settings_library_current, formatDayTime(ui.libraryCheckedAt))
-                            else -> stringResource(R.string.settings_library_never)
-                        },
-                        enabled = ui.libraryStatus != CatalogStatus.Checking,
-                        onClick = actions.onCheckLibrary,
-                    )
                 }
                 SettingsGroup(stringResource(R.string.settings_section_general)) {
                     SettingsRow(
@@ -328,6 +311,7 @@ private fun messageText(message: SettingsMessage): String = when (message) {
         ImportProblem.NotABackup -> stringResource(R.string.settings_err_not_backup)
         ImportProblem.Corrupt -> stringResource(R.string.settings_err_corrupt)
         is ImportProblem.NewerVersion -> stringResource(R.string.settings_err_newer, problem.found)
+        ImportProblem.OldFormat -> stringResource(R.string.settings_err_old)
         ImportProblem.UnknownContent -> stringResource(R.string.settings_err_unknown)
         ImportProblem.TooLarge -> stringResource(R.string.settings_err_too_large)
         ImportProblem.Unreadable -> stringResource(R.string.settings_err_unreadable)
@@ -449,13 +433,6 @@ private fun ConfirmImportDialog(prepared: PreparedBackup, signedIn: Boolean, onC
                     stringResource(R.string.settings_import_body, prepared.masteryCount, prepared.eventCount, formatDay(prepared.exportedAt)),
                     style = MaterialTheme.typography.bodyLarge,
                 )
-                if (prepared.skippedHadiths > 0) {
-                    Text(
-                        stringResource(R.string.settings_import_skipped, prepared.skippedHadiths),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
                 if (signedIn) Text(stringResource(R.string.settings_import_account_note), style = MaterialTheme.typography.bodyLarge)
             }
         },

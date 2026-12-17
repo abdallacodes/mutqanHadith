@@ -13,7 +13,7 @@ data class ParsedBackup(val formatVersion: Int, val exportedAt: Long, val data: 
  * The backup file format, version [VERSION]:
  *
  * ```
- * { "format": "mutqan-hadith-backup", "version": 1, "exportedAt": <epoch ms>,
+ * { "format": "mutqan-hadith-backup", "version": 2, "exportedAt": <epoch ms>,
  *   "masteryRecords": [ { "hadithId", "matnStability", "sanadStability",
  *                         "matnLastReviewedAt" | null, "sanadLastReviewedAt" | null,
  *                         "nextReviewDue", "repetitionCount" } ],
@@ -27,7 +27,8 @@ data class ParsedBackup(val formatVersion: Int, val exportedAt: Long, val data: 
  */
 object BackupCodec {
     const val FORMAT = "mutqan-hadith-backup"
-    const val VERSION = 1
+    /** 2 since the sunnah.com library: hadith and narrator ids are sunnah.com's. */
+    const val VERSION = 2
 
     fun encode(data: UserData, exportedAt: Long): String {
         val mastery = JSONArray()
@@ -77,6 +78,7 @@ object BackupCodec {
             val version = root.intField("version")
             if (version > VERSION) throw BackupException.UnsupportedVersion(version, VERSION)
             if (version < 1) throw BackupException.Corrupt("version $version")
+            if (version < VERSION) throw BackupException.OldFormat(version)
 
             val mastery = root.arrayField("masteryRecords").objects().mapIndexed { i, o -> o.mastery("masteryRecords[$i]") }
             val events = root.arrayField("narratorReviewEvents").objects().mapIndexed { i, o -> o.event("narratorReviewEvents[$i]") }

@@ -52,7 +52,7 @@ class SubmitReviewUseCase(
         require(matnRating != null || sanadRating != null) { "A review must test the Matn, the Sanad, or both" }
         val hadith = hadiths.getWithSanad(hadithId)
             ?: throw NoSuchElementException("No Hadith with id $hadithId")
-        val chainIds = hadith.edges.map { it.edge.narratorId }.toSet()
+        val chainIds = hadith.sanad.map { it.narrator.id }.toSet()
         val failed = if (sanadRating != null) failedNarratorIds else emptySet()
         require(chainIds.containsAll(failed)) {
             "Narrators ${failed - chainIds} are not in the chain of Hadith $hadithId"

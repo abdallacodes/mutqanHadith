@@ -20,9 +20,8 @@ data class CollectionEntity(
 )
 
 /**
- * "This hadith is in this collection". Both sides cascade: deleting a collection removes only its references, never
- * the hadiths (the foreign key points from here to them, not the other way round), and a hadith that left the
- * library would leave its collections with it.
+ * "This hadith is in this collection". Deleting a collection removes its references; [hadithId] is a hadith of the
+ * library, which lives in its own database, so there is no foreign key to it.
  */
 @Entity(
     tableName = "hadith_collection_cross_ref",
@@ -32,12 +31,6 @@ data class CollectionEntity(
             entity = CollectionEntity::class,
             parentColumns = ["id"],
             childColumns = ["collectionId"],
-            onDelete = ForeignKey.CASCADE,
-        ),
-        ForeignKey(
-            entity = HadithEntity::class,
-            parentColumns = ["id"],
-            childColumns = ["hadithId"],
             onDelete = ForeignKey.CASCADE,
         ),
     ],

@@ -60,7 +60,6 @@ import com.mutqan.hadith.domain.drill.SanadDrillPolicy
 import com.mutqan.hadith.domain.model.LayerStatus
 import com.mutqan.hadith.domain.model.MemorizationLayer
 import com.mutqan.hadith.domain.model.RecallBand
-import com.mutqan.hadith.domain.narrator.NarratorAliases
 import com.mutqan.hadith.domain.usecase.HadithStudy
 import com.mutqan.hadith.ui.collections.AddToCollectionHost
 import com.mutqan.hadith.ui.collections.CollectButton
@@ -72,7 +71,6 @@ import com.mutqan.hadith.ui.common.LockedHint
 import com.mutqan.hadith.ui.common.MukhrijCard
 import com.mutqan.hadith.ui.common.MutqanTopBar
 import com.mutqan.hadith.ui.common.PacingDialog
-import com.mutqan.hadith.ui.common.CompanionBioCard
 import com.mutqan.hadith.ui.common.SahabiCard
 import com.mutqan.hadith.ui.common.companionOpener
 import com.mutqan.hadith.ui.common.SanadDrillButtons
@@ -220,8 +218,7 @@ private fun StudyContent(
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         StudyHeader(hadith, ui.study.band)
-        if (hadith.sahabi.isNotBlank()) SahabiCard(NarratorAliases.canonicalName(hadith.sahabi), onOpen = companionOpener(hadith.id))
-        ui.study.companionBio?.let { CompanionBioCard(it) }
+        if (hadith.sahabi.isNotBlank()) SahabiCard(hadith.sahabi, onOpen = companionOpener(hadith.id))
         ui.study.layer?.let { LayerCard(hadith.id, it, ui.study.hadith.sanad, onSanadBuilder, onMissingLink, onOrderChain) }
         MatnCard(hadith, ui.textScale, ui.showTashkeel, onSmaller, onLarger)
         if (hadith.takhrij.isNotBlank()) MukhrijCard(hadith.takhrij)
@@ -388,13 +385,6 @@ private fun SanadCard(study: HadithStudy) {
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 SanadTimeline(collector = hadith.hadith.collector, links = hadith.sanad)
-                if (hadith.hadith.sanadSource.isNotBlank()) {
-                    Text(
-                        stringResource(R.string.study_sanad_source, hadith.hadith.sanadSource),
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
                 if (hadith.sanad.size == 1) {
                     Text(
                         stringResource(R.string.study_sanad_short_note),

@@ -1,31 +1,26 @@
 package com.mutqan.hadith.domain.sync
 
-import com.mutqan.hadith.domain.catalog.CatalogStatus
-import com.mutqan.hadith.domain.catalog.LibraryUpdates
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 
 /**
- * The one place the app says "now is a good time to sync": it brings the library and the learner's progress up to date
- * together. Nobody has to open Settings for it; the Settings rows and the pull-to-refresh on Home are only there for the
- * learner who wants to be sure.
+ * The one place the app says "now is a good time to sync" the learner's progress with their account. Nobody has to open
+ * Settings for it; the Settings row and the pull-to-refresh on Home are only there for the learner who wants to be sure.
+ * The library is not synced: it comes with the app.
  */
 class SyncCoordinator(
     private val progress: AccountSync,
-    private val library: LibraryUpdates,
     scope: CoroutineScope,
 ) {
-    /** True while either is working, for a pull-to-refresh indicator. */
-    val refreshing: StateFlow<Boolean> = combine(progress.status, library.status) { account, catalog ->
-        account == SyncStatus.Syncing || catalog == CatalogStatus.Checking
-    }.stateIn(scope, SharingStarted.Eagerly, false)
+    /** True while a sync is running, for a pull-to-refresh indicator. */
+    val refreshing: StateFlow<Boolean> = progress.status.map { it == SyncStatus.Syncing }
+        .stateIn(scope, SharingStarted.Eagerly, false)
 
-    /** The app came to the foreground: a newer library is looked for (not more than every few hours), progress is synced. */
+    /** The app came to the foreground: progress is synced. */
     fun onForeground() {
-        library.refresh()
         progress.syncNow()
     }
 
@@ -34,9 +29,8 @@ class SyncCoordinator(
         progress.syncNow()
     }
 
-    /** The learner asked for it: both, regardless of when they were last done. */
+    /** The learner asked for it. */
     fun refreshNow() {
-        library.refresh(force = true)
         progress.syncNow()
     }
 }

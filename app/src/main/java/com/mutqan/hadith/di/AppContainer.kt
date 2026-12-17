@@ -6,8 +6,10 @@ import com.mutqan.hadith.data.backup.ContentResolverBackupFileStore
 import com.mutqan.hadith.data.db.MutqanDatabase
 import com.mutqan.hadith.data.repository.RoomBackupRepository
 import com.mutqan.hadith.data.repository.RoomCollectionRepository
-import com.mutqan.hadith.data.repository.RoomHadithRepository
-import com.mutqan.hadith.data.repository.RoomNarratorRepository
+import com.mutqan.hadith.data.library.LibraryDatabase
+import com.mutqan.hadith.data.library.LibraryReader
+import com.mutqan.hadith.data.repository.LibraryHadithRepository
+import com.mutqan.hadith.data.repository.LibraryNarratorRepository
 import com.mutqan.hadith.data.repository.RoomReviewRepository
 import com.mutqan.hadith.data.settings.SharedPreferencesStudyPreferences
 import com.mutqan.hadith.domain.account.AuthRepository
@@ -16,14 +18,8 @@ import com.mutqan.hadith.domain.backup.BackupRepository
 import com.mutqan.hadith.domain.backup.ExportUserDataUseCase
 import com.mutqan.hadith.domain.backup.ImportUserDataUseCase
 import com.mutqan.hadith.domain.backup.ResetProgressUseCase
-import com.mutqan.hadith.data.catalog.FirestoreRemoteCatalog
-import com.mutqan.hadith.data.catalog.RoomCatalogStore
-import com.mutqan.hadith.data.catalog.SharedPreferencesCatalogState
 import com.mutqan.hadith.data.sync.FirestoreRemoteProgress
 import com.mutqan.hadith.data.sync.SharedPreferencesSyncState
-import com.mutqan.hadith.domain.catalog.CatalogSyncStateStore
-import com.mutqan.hadith.domain.catalog.CatalogSyncer
-import com.mutqan.hadith.domain.catalog.SyncCatalogUseCase
 import com.mutqan.hadith.domain.pacing.DailyPacing
 import com.mutqan.hadith.domain.sync.ProgressMerge
 import com.mutqan.hadith.domain.sync.ProgressSyncer
@@ -67,18 +63,21 @@ import com.mutqan.hadith.ui.study.SharedPreferencesReaderSettings
 /** Hand-rolled dependency graph: one instance per process, owned by the Application. */
 class AppContainer(
     context: Context,
-    /** Where the data lives; a test hands in an in-memory database. */
+    /** Where the learner's data lives; a test hands in an in-memory database. */
     openDatabase: (Context) -> MutqanDatabase = MutqanDatabase::getInstance,
+    /** The library; a test hands in the fixture the import tool builds. */
+    openLibrary: (Context) -> LibraryDatabase = LibraryDatabase::getInstance,
 ) {
     private val appContext = context.applicationContext
 
     private val database: MutqanDatabase by lazy { openDatabase(appContext) }
+    private val library: LibraryReader by lazy { LibraryReader(openLibrary(appContext).libraryDao()) }
 
-    val hadithRepository: HadithRepository by lazy { RoomHadithRepository(database) }
+    val hadithRepository: HadithRepository by lazy { LibraryHadithRepository(library, database) }
     val reviewRepository: ReviewRepository by lazy { RoomReviewRepository(database) }
-    val narratorRepository: NarratorRepository by lazy { RoomNarratorRepository(database) }
-    val collectionRepository: CollectionRepository by lazy { RoomCollectionRepository(database) }
-    val backupRepository: BackupRepository by lazy { RoomBackupRepository(database) }
+    val narratorRepository: NarratorRepository by lazy { LibraryNarratorRepository(library) }
+    val collectionRepository: CollectionRepository by lazy { RoomCollectionRepository(database, library) }
+    val backupRepository: BackupRepository by lazy { RoomBackupRepository(database, library) }
     val backupFiles: BackupFileStore by lazy { ContentResolverBackupFileStore(appContext.contentResolver) }
     val authRepository: AuthRepository by lazy { FirebaseAuthRepository() }
     val studyPreferences: StudyPreferences by lazy { SharedPreferencesStudyPreferences(appContext) }
@@ -95,14 +94,8 @@ class AppContainer(
         ProgressSyncer(authRepository, syncProgress, syncState, appScope, reviewRepository.observeAllMastery())
     }
 
-    private val catalogState: CatalogSyncStateStore by lazy { SharedPreferencesCatalogState(appContext) }
-    private val syncCatalog by lazy { SyncCatalogUseCase(FirestoreRemoteCatalog(), RoomCatalogStore(database), catalogState) }
-
-    /** Looks for a newer library in the cloud when the app opens, and when asked. */
-    val catalogSyncer: CatalogSyncer by lazy { CatalogSyncer(syncCatalog, catalogState, appScope) }
-
-    /** Says when to sync the library and the progress together; the screens and the lifecycle go through it. */
-    val syncCoordinator: SyncCoordinator by lazy { SyncCoordinator(progressSyncer, catalogSyncer, appScope) }
+    /** Says when to sync the progress; the screens and the lifecycle go through it. */
+    val syncCoordinator: SyncCoordinator by lazy { SyncCoordinator(progressSyncer, appScope) }
     val dailyPacing: DailyPacing by lazy { DailyPacing(studyPreferences) }
     val scheduler: SpacedRepetitionScheduler by lazy { DualDecayScheduler(unlockAllLayers = studyPreferences.unlockAllLayers) }
     val readerSettings: ReaderSettings by lazy { SharedPreferencesReaderSettings(appContext) }
@@ -111,7 +104,7 @@ class AppContainer(
     val getDueHadiths by lazy { GetDueHadithsUseCase(hadithRepository, reviewRepository, scheduler) }
     val getUnseenHadiths by lazy { GetUnseenHadithsUseCase(hadithRepository) }
     val getLibraryPage by lazy { GetLibraryPageUseCase(hadithRepository, reviewRepository, scheduler) }
-    val getHadithStudy by lazy { GetHadithStudyUseCase(hadithRepository, reviewRepository, scheduler, narratorRepository) }
+    val getHadithStudy by lazy { GetHadithStudyUseCase(hadithRepository, reviewRepository, scheduler) }
     val startMemorizing by lazy { StartMemorizingUseCase(hadithRepository, reviewRepository, dailyPacing) }
     val placement by lazy { PlacementUseCase(hadithRepository, reviewRepository, scheduler, studyPreferences) }
     val submitReview by lazy { SubmitReviewUseCase(hadithRepository, reviewRepository, scheduler) }

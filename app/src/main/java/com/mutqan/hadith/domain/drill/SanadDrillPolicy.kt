@@ -2,7 +2,6 @@ package com.mutqan.hadith.domain.drill
 
 import com.mutqan.hadith.data.relation.SanadLink
 import com.mutqan.hadith.domain.model.LayerStatus
-import com.mutqan.hadith.domain.narrator.NarratorDirectory
 
 /** The drills on the chain of one hadith, and the fewest narrators each needs in it. */
 enum class SanadDrill(val minLinks: Int) {
@@ -54,11 +53,8 @@ object SanadDrillPolicy {
         SanadDrill.entries.filter { access(it, layer, chain).isOpen }
 
     /**
-     * The places of [chain] whose narrator is known by a name that says who he is, and so can be the answer of a
-     * question; a bare «سفيان» or «يحيى» cannot.
+     * The places of [chain] whose narrator can be the answer of a question: every one, as the library knows each link
+     * as a person and names him by his full name on an answer card, a bare «سفيان» in the chain included.
      */
-    fun identifiedIndices(chain: List<SanadLink>): List<Int> {
-        val directory = NarratorDirectory.of(chain.map { it.narrator })
-        return chain.indices.filter { directory.canonicalOf(chain[it].narrator.id)?.isResolved == true }
-    }
+    fun identifiedIndices(chain: List<SanadLink>): List<Int> = chain.indices.toList()
 }

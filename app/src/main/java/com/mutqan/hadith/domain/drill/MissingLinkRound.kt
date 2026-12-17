@@ -3,15 +3,13 @@ package com.mutqan.hadith.domain.drill
 import com.mutqan.hadith.data.entity.NarratorEntity
 import com.mutqan.hadith.data.relation.HadithWithFullSanad
 import com.mutqan.hadith.data.relation.SanadLink
-import com.mutqan.hadith.domain.narrator.CanonicalNarrator
-import com.mutqan.hadith.domain.narrator.NarratorDirectory
 import com.mutqan.hadith.domain.narrator.NarratorNormalizer
 import kotlin.random.Random
 
-/** A person on an answer card: [id] is his canonical id, a real narrator id that stands for him under every spelling. */
+/** A person on an answer card, by the library's id and his full name, which says who he is. */
 data class DrillChoice(val id: Long, val name: String, val fullName: String, val tier: String) {
     companion object {
-        fun of(narrator: CanonicalNarrator) = DrillChoice(narrator.id, narrator.name, narrator.fullName, narrator.tier)
+        fun of(narrator: NarratorEntity) = DrillChoice(narrator.id, narrator.fullName, narrator.fullName, narrator.tier)
     }
 }
 
@@ -48,11 +46,9 @@ object MissingLinkRoundFactory {
      * people outside the chain, preferring the answer's own tier because those are the plausible mix-ups; other tiers
      * only fill the gap.
      *
-     * Only a narrator whose name says who he is can be asked for (see [CanonicalNarrator.isResolved]). The pool is of
-     * people, not of catalog rows: a row that names a man of the chain under another spelling («ابن عباس» beside «عبد
-     * الله بن عباس») is no distractor but the answer itself, and no name that reads as the beginning of a chain
-     * narrator's («سفيان» beside «سفيان الثوري») is offered either, for it may be the same man. The options never offer
-     * one man twice.
+     * The pool is of people: one library id is one man, so a man of the chain is never a distractor, and no name that
+     * reads as the beginning of a chain narrator's («سفيان» beside «سفيان الثوري») is offered either, as the two are
+     * easily taken for one. The options never offer one man twice.
      *
      * @throws IllegalArgumentException if the chain has fewer than [SanadDrill.MISSING_NARRATOR]'s minimum of narrators.
      * @throws IllegalStateException if no narrator of the chain can be asked for, or there are none to use as distractors.
@@ -68,18 +64,16 @@ object MissingLinkRoundFactory {
         require(chain.size >= SanadDrill.MISSING_NARRATOR.minLinks) {
             "Hadith ${hadith.hadith.id} has ${chain.size} narrator(s); the drill needs ${SanadDrill.MISSING_NARRATOR.minLinks}"
         }
-        val directory = NarratorDirectory.of(narrators + chain.map { it.narrator })
-        val people = chain.map { directory.canonicalOf(it.narrator.id)!! }
+        val people = chain.map { it.narrator }
 
-        val askable = chain.indices.filter { people[it].isResolved }
-        check(askable.isNotEmpty()) { "No narrator of Hadith ${hadith.hadith.id} is known by a name that says who he is" }
+        val askable = SanadDrillPolicy.identifiedIndices(chain)
         val maskedIndex = askable.filter { it != avoidIndex }.ifEmpty { askable }.random(random)
         val answer = people[maskedIndex]
 
         val inChain = people.mapTo(mutableSetOf()) { it.id }
-        val candidates = directory.narrators.filter { it.isResolved && it.id !in inChain && people.none { p -> mayBeSame(p, it) } }
+        val candidates = narrators.distinctBy { it.id }.filter { it.id !in inChain && people.none { p -> mayBeSame(p, it) } }
         val (sameTier, otherTier) = candidates.partition { it.tier == answer.tier }
-        val distractors = mutableListOf<CanonicalNarrator>()
+        val distractors = mutableListOf<NarratorEntity>()
         for (candidate in sameTier.shuffled(random) + otherTier.shuffled(random)) {
             if (distractors.size == optionCount - 1) break
             if (distractors.none { mayBeSame(it, candidate) }) distractors += candidate
@@ -97,9 +91,9 @@ object MissingLinkRoundFactory {
         )
     }
 
-    private fun mayBeSame(a: CanonicalNarrator, b: CanonicalNarrator): Boolean {
-        val namesA = listOf(a.name, a.fullName) + a.aliases
-        val namesB = listOf(b.name, b.fullName) + b.aliases
+    private fun mayBeSame(a: NarratorEntity, b: NarratorEntity): Boolean {
+        val namesA = listOf(a.primaryName, a.fullName)
+        val namesB = listOf(b.primaryName, b.fullName)
         return namesA.any { x -> namesB.any { y -> NarratorNormalizer.mayBeSamePerson(x, y) } }
     }
 }

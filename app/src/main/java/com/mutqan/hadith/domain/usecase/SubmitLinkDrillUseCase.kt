@@ -39,7 +39,7 @@ class SubmitLinkDrillUseCase(
      */
     suspend operator fun invoke(hadithId: Long, narratorId: Long, correct: Boolean): LinkDrillOutcome {
         val hadith = hadiths.getWithSanad(hadithId) ?: throw NoSuchElementException("No Hadith with id $hadithId")
-        val chainIds = hadith.edges.map { it.edge.narratorId }
+        val chainIds = hadith.sanad.map { it.narrator.id }
         require(narratorId in chainIds) { "Narrator $narratorId is not in the chain of Hadith $hadithId" }
 
         val at = now()

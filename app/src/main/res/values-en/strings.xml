@@ -8,7 +8,7 @@
     <string name="action_back_home">Back to Home</string>
     <string name="loading">Loading…</string>
     <string name="error_generic">Couldn\'t load the data</string>
-    <string name="hadith_number">Hadith no. %1$d</string>
+    <string name="hadith_number">Hadith no. %1$s</string>
     <string name="sahabi_label">Companion: %1$s</string>
     <string name="badge_matn">Matn</string>
     <string name="badge_sanad">Sanad</string>
@@ -59,7 +59,7 @@
     <string name="home_review_done_hint">Come back tomorrow, or move on to a new hadith</string>
     <string name="home_review_empty">No reviews yet; they begin once you memorize your first hadith</string>
     <string name="home_next_title">Next Step in Memorization</string>
-    <string name="home_next_number">Hadith no. %1$d</string>
+    <string name="home_next_number">Hadith no. %1$s</string>
     <string name="home_next_start">Learn This Hadith</string>
     <string name="home_stats_learning">Learning</string>
     <string name="home_stats_mastered">Mastered</string>
@@ -177,7 +177,6 @@
     <string name="narrator_stat_error_rate">Error rate</string>
     <string name="narrator_hadiths_title">Your hadiths through this narrator</string>
     <string name="narrator_page_title">Narrator</string>
-    <string name="narrator_bio_title">About this narrator</string>
     <string name="narrator_hadiths_empty">No hadiths pass through this narrator</string>
     <string name="narrator_review_pivot">Review this pivot narrator\'s hadiths</string>
     <string name="narrator_review_normal">Review this narrator\'s hadiths</string>
@@ -245,12 +244,8 @@
     <string name="study_sanad_hide">Hide chain</string>
     <string name="study_sanad_hint">From the compiler down to the Companion; pivot narrators are highlighted</string>
     <string name="study_sanad_compiler">Compiler</string>
-    <string name="study_sanad_source">Chain from: %1$s</string>
     <string name="study_sanad_short_note">This hadith is shown with the Companion alone: no narration in the chains\' source could be followed all the way to him.</string>
     <string name="study_sahabi_title">Narrating Companion</string>
-    <string name="study_bio_title">About the Companion</string>
-    <string name="study_bio_show">Read</string>
-    <string name="study_bio_hide">Hide</string>
     <string name="study_takhrij">Takhrij: %1$s</string>
     <string name="study_grade">Grade: %1$s</string>
     <string name="study_chapter">Chapter: %1$s</string>
@@ -261,7 +256,7 @@
     <string name="study_tashkeel_show">Show tashkeel on the matn</string>
     <string name="study_copy">Copy</string>
     <string name="study_copied">Copied</string>
-    <string name="study_copy_citation">— %1$s, hadith no. %2$d</string>
+    <string name="study_copy_citation">— %1$s, hadith no. %2$s</string>
     <string name="study_start">Start Memorizing</string>
     <string name="study_start_hint">You will learn its matn, then its sanad, and it joins your review schedule.</string>
     <string name="study_starting">Adding…</string>
@@ -294,7 +289,6 @@
     <string name="settings_reset_confirm">Reset</string>
     <string name="settings_import_title">Restore this backup?</string>
     <string name="settings_import_body">Backup contents:\n• Hadiths started: %1$d\n• Narrator records: %2$d\n• Backup date: %3$s\n\nThis will replace all of your current progress.</string>
-    <string name="settings_import_skipped">Your progress on %1$d hadiths will not be restored: they belong to books that are no longer in the app.</string>
     <string name="settings_import_confirm">Restore</string>
     <string name="settings_msg_exported">Backup saved</string>
     <string name="settings_msg_export_failed">Couldn\'t save the file, try another location</string>
@@ -304,6 +298,7 @@
     <string name="settings_err_not_backup">This file isn\'t a Mutqan - Hadith backup</string>
     <string name="settings_err_corrupt">The backup file is damaged or has been modified, and can\'t be read</string>
     <string name="settings_err_newer">This backup was created by a newer version of the app (format %1$d). Update the app and try again</string>
+    <string name="settings_err_old">This backup is from an old version made before the new hadith library, so it cannot be restored</string>
     <string name="settings_err_unknown">The backup refers to hadiths or narrators that don\'t exist in this version. Update the app to the latest version</string>
     <string name="settings_err_too_large">The file is too large to be a backup</string>
     <string name="settings_err_unreadable">Couldn\'t read the file</string>
@@ -342,11 +337,11 @@
     <string name="layer_terms_locked_hint">Firm up the chain to unlock transmission terms and precision</string>
     <string name="layer_unlock_title_2">Sanad tree unlocked</string>
     <string name="layer_unlock_title_3">Transmission terms and precision unlocked</string>
-    <string name="layer_unlock_body_2">You mastered the core of hadith %1$d; its chain and drills are now open to you.</string>
-    <string name="layer_unlock_body_3">The chain of hadith %1$d is firm; you will now be asked for its transmission terms and shown its weakest links.</string>
+    <string name="layer_unlock_body_2">You mastered the core of hadith %1$s; its chain and drills are now open to you.</string>
+    <string name="layer_unlock_body_3">The chain of hadith %1$s is firm; you will now be asked for its transmission terms and shown its weakest links.</string>
     <string name="layer_unlock_dismiss">Got it</string>
     <string name="layer_unlock_summary_title">Layers unlocked this session</string>
-    <string name="layer_unlock_summary_item">Hadith %1$d: %2$s</string>
+    <string name="layer_unlock_summary_item">Hadith %1$s: %2$s</string>
     <string name="review_tashkeel_hide">Hide tashkeel</string>
     <string name="review_tashkeel_show">Show tashkeel</string>
     <string name="review_tashkeel_hint">Recall how the words are vowelled too, then show the tashkeel to check</string>
@@ -401,7 +396,6 @@
     <string name="settings_section_study">Study</string>
     <string name="settings_unlock_all">Unlock All Layers (Advanced)</string>
     <string name="settings_unlock_all_hint">Opens the Sanad tree and the transmission terms on every hadith right away, without waiting for the matn to settle. For students who already know the material.</string>
-    <string name="narrator_also_known">Also known as: %1$s</string>
     <!-- Sanad drill suite -->
     <string name="drill_order_chain">Order the Chain</string>
     <string name="drills_short_none">This hadith\'s chain has a single narrator, so there are no drills on it</string>
@@ -547,13 +541,6 @@
     <string name="settings_msg_account_deleted">Your saved progress and your account were deleted. Your progress on this phone is still here.</string>
     <string name="settings_msg_account_delete_failed">Could not delete. Choose the same account, check your connection and try again.</string>
     <string name="settings_msg_account_deleted_partly">Your progress was deleted from the account, but the account itself could not be, so you were signed out. Sign in and try again.</string>
-    <string name="settings_section_library">Library</string>
-    <string name="settings_library_update">Update the library</string>
-    <string name="settings_library_never">Not checked for new hadiths yet. Tap to check now.</string>
-    <string name="settings_library_current">The library is up to date. Last checked: %1$s. Tap to check now.</string>
-    <string name="settings_library_updated">Library last updated: %1$s. Tap to check for more.</string>
-    <string name="settings_library_checking">Looking for an update…</string>
-    <string name="settings_library_failed">Could not connect. We will try again later, or tap to try now.</string>
     <string name="settings_sync">Sync now</string>
     <string name="settings_sync_never">Your progress is not saved in your account yet. Tap to sync.</string>
     <string name="settings_sync_last">Last synced: %1$s. Tap to sync now.</string>

@@ -30,7 +30,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.mutqan.hadith.R
-import com.mutqan.hadith.domain.narrator.NarratorAliases
 import com.mutqan.hadith.ui.theme.MatnCompactTextStyle
 
 /**
@@ -41,7 +40,7 @@ import com.mutqan.hadith.ui.theme.MatnCompactTextStyle
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun HadithCard(
-    number: Int,
+    number: String,
     matn: String,
     modifier: Modifier = Modifier,
     /** Opens the hadith; null for a card that is not a link as a whole (Home's, which has its own button). */
@@ -67,7 +66,7 @@ fun HadithCard(
                     if (title != null) Text(title, style = MaterialTheme.typography.titleMedium)
                     if (!sahabi.isNullOrBlank()) {
                         NarratorNameText(
-                            stringResource(R.string.sahabi_label, NarratorAliases.canonicalName(sahabi)),
+                            stringResource(R.string.sahabi_label, sahabi),
                             MaterialTheme.typography.bodyMedium,
                             MaterialTheme.colorScheme.onSurfaceVariant,
                             onOpen = hadithId?.let { companionOpener(it) },
@@ -106,7 +105,7 @@ fun HadithCard(
 
 /** The hadith's number in an emerald circle; read out as «hadith no. N» unless a title beside it already says so. */
 @Composable
-private fun NumberCircle(number: Int, describe: Boolean) {
+private fun NumberCircle(number: String, describe: Boolean) {
     val description = stringResource(R.string.hadith_number, number)
     Surface(
         modifier = Modifier
@@ -118,7 +117,7 @@ private fun NumberCircle(number: Int, describe: Boolean) {
         contentColor = MaterialTheme.colorScheme.onPrimary,
     ) {
         Box(contentAlignment = Alignment.Center) {
-            Text(number.toString(), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            Text(number, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
         }
     }
 }

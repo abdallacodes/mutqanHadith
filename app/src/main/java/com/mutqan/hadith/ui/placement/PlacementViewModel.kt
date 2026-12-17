@@ -14,7 +14,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 /** One hadith of the self-check: the first words as the cue, the whole text to check against. */
-data class CheckCard(val hadithId: Long, val hadithNumber: Int, val cue: String, val matn: String, val sahabi: String)
+data class CheckCard(val hadithId: Long, val hadithNumber: String, val cue: String, val matn: String, val sahabi: String)
 
 /** Where the learner is in telling the app their starting point. */
 sealed interface PlacementStep {

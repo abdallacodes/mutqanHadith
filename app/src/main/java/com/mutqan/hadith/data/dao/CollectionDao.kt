@@ -7,7 +7,6 @@ import androidx.room.Query
 import androidx.room.Transaction
 import com.mutqan.hadith.data.entity.CollectionEntity
 import com.mutqan.hadith.data.entity.HadithCollectionCrossRef
-import com.mutqan.hadith.data.entity.HadithEntity
 import com.mutqan.hadith.domain.model.CollectionSummary
 import kotlinx.coroutines.flow.Flow
 
@@ -52,12 +51,9 @@ interface CollectionDao {
     @Query("SELECT * FROM collections WHERE id = :id")
     fun observe(id: Long): Flow<CollectionEntity?>
 
-    /** The hadiths of a collection in the order they were added. */
-    @Query(
-        "SELECT h.* FROM hadith h INNER JOIN hadith_collection_cross_ref x ON x.hadithId = h.id " +
-            "WHERE x.collectionId = :collectionId ORDER BY x.addedAt, h.id"
-    )
-    fun observeHadiths(collectionId: Long): Flow<List<HadithEntity>>
+    /** The ids of a collection's hadiths in the order they were added. */
+    @Query("SELECT hadithId FROM hadith_collection_cross_ref WHERE collectionId = :collectionId ORDER BY addedAt, hadithId")
+    fun observeHadithIds(collectionId: Long): Flow<List<Long>>
 
     @Query("SELECT hadithId FROM hadith_collection_cross_ref WHERE collectionId = :collectionId ORDER BY addedAt, hadithId")
     suspend fun getHadithIds(collectionId: Long): List<Long>

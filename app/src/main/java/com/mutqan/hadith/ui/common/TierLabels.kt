@@ -25,4 +25,4 @@ fun tierLabel(tier: String): String {
 }
 
 /** The stored tier of a narrator whose generation is not known. */
-const val NARRATOR_TIER = "راوٍ"
+const val NARRATOR_TIER = com.mutqan.hadith.data.library.LibraryReader.NARRATOR_TIER
