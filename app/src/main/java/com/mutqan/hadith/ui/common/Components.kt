@@ -173,7 +173,8 @@ fun <T> UiStateHost(
             }
         }
         is UiState.Blocked -> DrillClosedPanel(state.access, modifier)
-        is UiState.Success -> content(state.data)
+        // The caller's modifier (Scaffold padding, the width cap, a weight) holds for the loaded content too.
+        is UiState.Success -> Box(modifier) { content(state.data) }
     }
 }
 
