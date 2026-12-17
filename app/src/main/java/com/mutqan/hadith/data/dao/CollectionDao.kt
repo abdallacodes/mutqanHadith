@@ -37,6 +37,10 @@ interface CollectionDao {
     @Query("DELETE FROM hadith_collection_cross_ref WHERE collectionId = :collectionId AND hadithId = :hadithId")
     suspend fun removeReference(collectionId: Long, hadithId: Long)
 
+    /** When [hadithId] was put in the collection; null when it is not in it. */
+    @Query("SELECT addedAt FROM hadith_collection_cross_ref WHERE collectionId = :collectionId AND hadithId = :hadithId")
+    suspend fun getAddedAt(collectionId: Long, hadithId: Long): Long?
+
     /** Newest first. */
     @Query(
         "SELECT c.id AS id, c.title AS title, c.accent AS accent, c.createdAt AS createdAt, COUNT(x.hadithId) AS hadithCount " +

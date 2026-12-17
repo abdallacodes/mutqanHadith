@@ -27,10 +27,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -46,7 +44,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -64,21 +61,16 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.mutqan.hadith.R
-import com.mutqan.hadith.ui.common.NarratorNameText
-import com.mutqan.hadith.ui.common.companionOpener
 import com.mutqan.hadith.data.entity.CatalogGroupEntity
 import com.mutqan.hadith.domain.model.CollectionAccent
-import com.mutqan.hadith.domain.narrator.NarratorAliases
 import com.mutqan.hadith.domain.usecase.HadithProgress
 import com.mutqan.hadith.domain.usecase.LibraryGroup
 import com.mutqan.hadith.domain.usecase.LibraryHadith
 import com.mutqan.hadith.domain.usecase.LibraryPage
 import com.mutqan.hadith.domain.usecase.LibraryStatus
-import com.mutqan.hadith.ui.common.labelRes
 import com.mutqan.hadith.ui.collections.AddToCollectionHost
 import com.mutqan.hadith.ui.collections.CollectButton
 import com.mutqan.hadith.ui.collections.CollectionEditorSheet
@@ -87,13 +79,14 @@ import com.mutqan.hadith.ui.collections.CollectionsViewModel
 import com.mutqan.hadith.ui.collections.LibraryCollections
 import com.mutqan.hadith.ui.collections.LibrarySection
 import com.mutqan.hadith.ui.collections.LibrarySectionChips
+import com.mutqan.hadith.ui.common.HadithCard
 import com.mutqan.hadith.ui.common.InfoChip
+import com.mutqan.hadith.ui.common.TakhrijNote
 import com.mutqan.hadith.ui.common.MasteryRing
 import com.mutqan.hadith.ui.common.MutqanTopBar
 import com.mutqan.hadith.ui.common.UiState
 import com.mutqan.hadith.ui.common.UiStateHost
 import com.mutqan.hadith.ui.common.contentWidth
-import com.mutqan.hadith.ui.theme.MatnCompactTextStyle
 import com.mutqan.hadith.ui.theme.MutqanTheme
 import kotlin.math.roundToInt
 
@@ -428,67 +421,37 @@ private fun EmptyGroup(page: LibraryPage) {
     }
 }
 
+/**
+ * A hadith of the library or of a collection: its status (and «due» when it is), then its takhrij as a note. The recall
+ * band is the reader's to show, labelled there; beside «Learning» on a list it read as a contradiction.
+ */
 @Composable
 fun LibraryHadithCard(
     item: LibraryHadith,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    /** Names the book on the card: for lists that can mix books, not inside a book, whose name is the screen's title. */
+    showBook: Boolean = false,
     /** A control at the end of the header, e.g. the bookmark that files the hadith into a collection. */
     trailing: (@Composable () -> Unit)? = null,
 ) {
     val hadith = item.hadith
-    val rubric = MutqanTheme.colors.rubric
-    // Redesign: one entry of the list. The number in red ink, the Companion, two lines of matn and one line of margin:
-    // the takhrij, "due" in red, and the progress. The recall-band pill leaves the list (the reader keeps it).
-    Column(modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick)) {
-        Column(Modifier.padding(vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    hadith.hadithNumber.toString(),
-                    style = RubricHeadingStyle,
-                    color = rubric,
-                    modifier = Modifier.widthIn(min = 28.dp),
-                )
-                Column(Modifier.weight(1f)) {
-                    if (hadith.sahabi.isNotBlank()) {
-                        NarratorNameText(
-                            stringResource(R.string.sahabi_label, NarratorAliases.canonicalName(hadith.sahabi)),
-                            MaterialTheme.typography.titleSmall,
-                            MaterialTheme.colorScheme.onSurface,
-                            onOpen = companionOpener(hadith.id),
-                        )
-                    } else {
-                        Text(hadith.sourceBook, style = MaterialTheme.typography.titleSmall)
-                    }
-                }
-                trailing?.invoke()
-            }
-            Text(
-                hadith.matnWithTashkeel,
-                style = MatnCompactTextStyle,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.fillMaxWidth(),
-            )
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                ProgressBadge(item.progress, item.metrics?.overallMastery)
-                if (item.isDue) {
-                    Text(stringResource(R.string.badge_due), style = MarginNoteStyle, fontWeight = FontWeight.Medium, color = rubric)
-                }
-                Box(Modifier.weight(1f))
-                if (hadith.takhrij.isNotBlank()) {
-                    Text(
-                        hadith.takhrij,
-                        style = MarginNoteStyle,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f, fill = false),
-                    )
-                }
-            }
+    HadithCard(
+        number = hadith.hadithNumber,
+        matn = hadith.matnWithTashkeel,
+        modifier = modifier,
+        onClick = onClick,
+        title = hadith.sourceBook.takeIf { showBook && it.isNotBlank() },
+        sahabi = hadith.sahabi,
+        hadithId = hadith.id,
+        trailing = trailing,
+    ) {
+        ProgressBadge(item.progress, item.metrics?.overallMastery)
+        if (item.isDue) {
+            // Redesign: "due" is said in red ink, not boxed.
+            Text(stringResource(R.string.badge_due), style = MarginNoteStyle, fontWeight = FontWeight.Medium, color = MutqanTheme.colors.rubric)
         }
-        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+        if (hadith.takhrij.isNotBlank()) TakhrijNote(hadith.takhrij)
     }
 }
 
@@ -508,17 +471,22 @@ fun ProgressBadge(progress: HadithProgress, mastery: Float?, modifier: Modifier 
         horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         if (progress != HadithProgress.NEW) MasteryRing(progress = mastery ?: 0f, color = color, size = 16.dp, strokeWidth = 2.5.dp)
+        // A status never breaks inside a word: the footer around it moves it to a new line instead.
         Text(
             stringResource(progress.labelRes()),
             style = MarginNoteStyle,
             fontWeight = FontWeight.Medium,
             color = if (progress == HadithProgress.NEW) MaterialTheme.colorScheme.onSurfaceVariant else color,
+            maxLines = 1,
+            softWrap = false,
         )
         if (progress != HadithProgress.NEW && mastery != null) {
             Text(
                 stringResource(R.string.mastery_percent, (mastery * 100).roundToInt()),
                 style = MarginNoteStyle,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                softWrap = false,
             )
         }
     }

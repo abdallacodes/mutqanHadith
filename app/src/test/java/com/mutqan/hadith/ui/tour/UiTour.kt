@@ -3,6 +3,7 @@ package com.mutqan.hadith.ui.tour
 import android.content.Context
 import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onFirst
@@ -235,6 +236,14 @@ abstract class UiTour(private val mode: TourMode) {
     @Test fun s30_bookTest() { openApp(progress = true); go(Routes.BOOK_TEST); shot("30_book_test") }
 
     @Test fun s31_collection() { openApp(progress = true); go("collection/$collectionId"); shot("31_collection") }
+
+    @Test fun s31b_collectionRemoved() {
+        openApp(progress = true); go("collection/$collectionId")
+        val remove = ApplicationProvider.getApplicationContext<Context>().getString(R.string.collection_remove_hadith)
+        compose.onAllNodes(hasContentDescription(remove)).onFirst().performClick()
+        shooter.settle()
+        shot("31b_collection_removed")
+    }
 
     @Test fun s32_collectionPractice() { openApp(progress = true); go("collection_practice/$collectionId"); shot("32_collection_practice") }
 

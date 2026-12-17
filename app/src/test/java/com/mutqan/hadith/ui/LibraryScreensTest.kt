@@ -1,6 +1,17 @@
 package com.mutqan.hadith.ui
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -26,6 +37,8 @@ import com.mutqan.hadith.domain.usecase.GetLibraryPageUseCase
 import com.mutqan.hadith.domain.usecase.StartMemorizingUseCase
 import com.mutqan.hadith.domain.withMatn
 import com.mutqan.hadith.ui.common.UiState
+import com.mutqan.hadith.domain.usecase.LibraryHadith
+import com.mutqan.hadith.ui.library.LibraryHadithCard
 import com.mutqan.hadith.ui.library.LibraryRoute
 import com.mutqan.hadith.ui.library.LibraryViewModel
 import com.mutqan.hadith.ui.study.HadithStudyRoute
@@ -41,6 +54,7 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -164,6 +178,8 @@ class LibraryScreensTest {
         compose.onNodeWithText("قيد الحفظ: 0").assertExists()
         compose.onAllNodesWithText("جديد").assertCountEquals(2)
         compose.onAllNodesWithText("الصحابي: عمر بن الخطاب").assertCountEquals(2)
+        // Inside a book its name is the screen's title, not a line on every card.
+        compose.onAllNodesWithText("كتاب").assertCountEquals(0)
         compose.onNode(hasSetTextAction()).assertExists()
     }
 
@@ -290,6 +306,35 @@ class LibraryScreensTest {
         compose.onNodeWithText("جديد: 1").assertExists()
         compose.onNodeWithText("قيد الحفظ: 1").assertExists()
         compose.onNodeWithText("قيد الحفظ").assertExists() // the card's own badge
+        // One status per card: the recall band («الحفظ: …») is the reader's, not the list's.
+        val texts = compose.onAllNodesWithText("الحفظ: ", substring = true).fetchSemanticsNodes()
+            .flatMap { it.config.getOrElse(SemanticsProperties.Text) { emptyList() } }.map { it.text }
+        assertEquals(emptyList<String>(), texts.filterNot { it.startsWith("قيد الحفظ") })
+    }
+
+    @Test
+    fun library_aCardsPillsMoveToANewLineRatherThanBreakAtLargeText() {
+        val record = MasteryRecordEntity(1, 3f, 3f, matnLastReviewedAt = now - 1_000, sanadLastReviewedAt = now - 1_000, nextReviewDue = now - 1, repetitionCount = 2)
+        val item = LibraryHadith(library[0].hadith, scheduler.metrics(record), isDue = true)
+        compose.setContent {
+            MutqanHadithTheme {
+                val density = LocalDensity.current
+                // 130 % text on a narrow card with a bookmark: the footer has no room for every pill on one line.
+                CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale = 1.3f)) {
+                    Box(Modifier.width(300.dp)) { LibraryHadithCard(item, onClick = {}, trailing = { Box(Modifier.size(48.dp)) }) }
+                }
+            }
+        }
+
+        val pills = compose.onAllNodesWithText("قيد الحفظ", useUnmergedTree = true).fetchSemanticsNodes() +
+            compose.onAllNodesWithText("٪", substring = true, useUnmergedTree = true).fetchSemanticsNodes()
+        assertEquals(2, pills.size)
+        pills.forEach { node ->
+            val layouts = mutableListOf<TextLayoutResult>()
+            node.config[SemanticsActions.GetTextLayoutResult].action!!.invoke(layouts)
+            assertEquals("one line: ${layouts.single().layoutInput.text}", 1, layouts.single().lineCount)
+            assertFalse("not cut: ${layouts.single().layoutInput.text}", layouts.single().hasVisualOverflow)
+        }
     }
 
     // -- Hadith reader ----------------------------------------------------------------------

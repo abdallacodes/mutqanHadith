@@ -464,6 +464,8 @@
     <string name="collection_empty_body">Add hadiths from the library, or from any hadith\'s reading page with the collections icon at the top.</string>
     <string name="collection_browse_library">Browse the library</string>
     <string name="collection_remove_hadith">Remove this hadith from the collection</string>
+    <string name="collection_hadith_removed">Removed from the collection</string>
+    <string name="action_undo">Undo</string>
     <string name="collection_edit">Edit name and color</string>
     <string name="collection_delete">Delete collection</string>
     <string name="collection_delete_title">Delete this collection?</string>

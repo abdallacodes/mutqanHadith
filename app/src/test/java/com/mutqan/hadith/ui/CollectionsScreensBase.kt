@@ -585,6 +585,24 @@ abstract class CollectionsScreensBase {
     }
 
     @Test
+    fun detail_undoPutsARemovedHadithBackInItsPlace() {
+        val id = collection("Sermon", 1, 2)
+        detailScreen(id)
+
+        compose.onAllNodesWithContentDescription(str(R.string.collection_remove_hadith))[0].performClick()
+        compose.waitForIdle()
+        assertEquals(listOf(2L), hadithsOf(id))
+        compose.onNodeWithText(str(R.string.collection_hadith_removed)).assertExists()
+
+        clickText(str(R.string.action_undo))
+        compose.waitForIdle()
+
+        assertEquals("back first, where it was", listOf(1L, 2L), hadithsOf(id))
+        compose.onNodeWithText(firstMatn).assertExists()
+        compose.onNodeWithText(hadithCount(2)).assertExists()
+    }
+
+    @Test
     fun detail_anEmptyCollectionInvitesToAddAndHasNothingToReview() {
         val id = collection("Empty one")
         var browsed = 0

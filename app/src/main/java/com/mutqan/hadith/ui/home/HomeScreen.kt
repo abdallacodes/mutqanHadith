@@ -18,7 +18,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
@@ -40,23 +39,20 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.mutqan.hadith.R
-import com.mutqan.hadith.ui.common.NarratorNameText
-import com.mutqan.hadith.ui.common.companionOpener
 import com.mutqan.hadith.domain.analytics.StudyStreak
 import com.mutqan.hadith.domain.model.ReviewBatching
 import com.mutqan.hadith.domain.usecase.NextToLearn
 import com.mutqan.hadith.domain.usecase.StudyDashboard
+import com.mutqan.hadith.ui.common.HadithCard
 import com.mutqan.hadith.ui.common.InfoChip
 import com.mutqan.hadith.ui.common.LockedHint
 import com.mutqan.hadith.ui.common.SanadDrillButtons
@@ -66,7 +62,6 @@ import com.mutqan.hadith.ui.common.UiState
 import com.mutqan.hadith.ui.common.UiStateHost
 import com.mutqan.hadith.ui.common.contentWidth
 import com.mutqan.hadith.ui.common.masteryColor
-import com.mutqan.hadith.ui.theme.MatnCompactTextStyle
 import com.mutqan.hadith.ui.theme.MutqanTheme
 import kotlin.math.roundToInt
 
@@ -286,41 +281,28 @@ private fun NextStepSection(next: NextToLearn?, primary: Boolean, onStudy: (Long
             )
             return@PageSection
         }
-        Column(verticalArrangement = Arrangement.spacedBy(0.dp)) {
-            Text(
-                stringResource(R.string.home_next_number, next.hadithNumber),
-                style = MaterialTheme.typography.titleMedium,
-                color = MutqanTheme.colors.rubric,
-            )
-            if (next.sahabiName.isNotBlank()) {
-                NarratorNameText(
-                    stringResource(R.string.sahabi_label, next.sahabiName),
-                    MaterialTheme.typography.bodyMedium,
-                    MaterialTheme.colorScheme.onSurfaceVariant,
-                    onOpen = companionOpener(next.hadithId),
-                )
-            }
-        }
-        Text(
-            next.matn,
-            style = MatnCompactTextStyle,
-            maxLines = PREVIEW_LINES,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.fillMaxWidth(),
+        // Drawn like every hadith in a list; the button, not the card, starts it.
+        HadithCard(
+            number = next.hadithNumber,
+            matn = next.matn,
+            title = stringResource(R.string.home_next_number, next.hadithNumber),
+            sahabi = next.sahabiName,
+            hadithId = next.hadithId,
+            bottom = {
+                if (primary) {
+                    Button(onClick = { onStudy(next.hadithId) }, modifier = Modifier.fillMaxWidth().height(52.dp)) {
+                        Text(stringResource(R.string.home_next_start), style = MaterialTheme.typography.titleMedium)
+                    }
+                } else {
+                    OutlinedButton(onClick = { onStudy(next.hadithId) }, modifier = Modifier.fillMaxWidth()) {
+                        Text(stringResource(R.string.home_next_start))
+                    }
+                }
+            },
         )
-        if (primary) {
-            Button(onClick = { onStudy(next.hadithId) }, modifier = Modifier.fillMaxWidth().height(52.dp)) {
-                Text(stringResource(R.string.home_next_start), style = MaterialTheme.typography.titleMedium)
-            }
-        } else {
-            OutlinedButton(onClick = { onStudy(next.hadithId) }, modifier = Modifier.fillMaxWidth()) {
-                Text(stringResource(R.string.home_next_start))
-            }
-        }
     }
 }
 
-private const val PREVIEW_LINES = 3
 
 @Composable
 private fun QuickStatsRow(dashboard: StudyDashboard) {

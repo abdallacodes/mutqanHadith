@@ -91,6 +91,9 @@ interface CollectionRepository {
     suspend fun add(collectionId: Long, hadithId: Long, addedAt: Long)
 
     suspend fun remove(collectionId: Long, hadithId: Long)
+
+    /** When a hadith was put in a collection, which sets its place in it; null when it is not in it. */
+    suspend fun getAddedAt(collectionId: Long, hadithId: Long): Long?
 }
 
 interface ReviewRepository {

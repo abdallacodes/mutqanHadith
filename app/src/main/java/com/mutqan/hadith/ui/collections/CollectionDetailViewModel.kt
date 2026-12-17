@@ -97,11 +97,16 @@ class CollectionDetailViewModel(
         }
     }
 
+    private val _removed = MutableStateFlow<RemovedHadith?>(null)
+
+    /** The hadith last taken out, which the screen offers to put back; null once that offer is gone. */
+    val removed: StateFlow<RemovedHadith?> = _removed.asStateFlow()
+
     /** Takes a hadith out of this collection; the hadith itself and its progress are untouched. */
     fun removeHadith(hadithId: Long) {
         viewModelScope.launch {
             try {
-                setMembership(collectionId, hadithId, false)
+                setMembership.remove(collectionId, hadithId)?.let { _removed.value = RemovedHadith(hadithId, it) }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -109,4 +114,27 @@ class CollectionDetailViewModel(
             }
         }
     }
+
+    /** Puts the hadith last taken out back in its old place. */
+    fun undoRemove() {
+        val removed = _removed.value ?: return
+        _removed.value = null
+        viewModelScope.launch {
+            try {
+                setMembership.restore(collectionId, removed.hadithId, removed.addedAt)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _editor.value = EditorState(failed = true)
+            }
+        }
+    }
+
+    /** The offer to put [removed] back is gone (the snackbar timed out or was dismissed). */
+    fun forgetRemoved(removed: RemovedHadith) {
+        _removed.compareAndSet(removed, null)
+    }
 }
+
+/** A hadith just taken out of a collection, with when it had been put in, so Undo puts it back in the same place. */
+data class RemovedHadith(val hadithId: Long, val addedAt: Long)
