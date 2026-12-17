@@ -54,6 +54,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.mutqan.hadith.R
+import com.mutqan.hadith.ui.Features
 import com.mutqan.hadith.data.auth.GoogleSignInHelper
 import com.mutqan.hadith.domain.backup.PreparedBackup
 import com.mutqan.hadith.domain.sync.FirstSyncChoice
@@ -209,13 +210,15 @@ fun SettingsScreen(ui: SettingsUi, appVersion: String, actions: SettingsActions,
                     )
                 }
                 SettingsGroup(stringResource(R.string.settings_section_study)) {
-                    SettingsRow(
-                        title = stringResource(R.string.settings_starting_point),
-                        supporting = ui.startingPoint?.let { stringResource(R.string.settings_starting_point_hint, stringResource(it.labelRes)) }
-                            ?: stringResource(R.string.settings_starting_point_unset),
-                        onClick = actions.onOpenPlacement,
-                    )
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    if (Features.PLACEMENT) {
+                        SettingsRow(
+                            title = stringResource(R.string.settings_starting_point),
+                            supporting = ui.startingPoint?.let { stringResource(R.string.settings_starting_point_hint, stringResource(it.labelRes)) }
+                                ?: stringResource(R.string.settings_starting_point_unset),
+                            onClick = actions.onOpenPlacement,
+                        )
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    }
                     SettingsSwitchRow(
                         title = stringResource(R.string.settings_unlock_all),
                         supporting = stringResource(R.string.settings_unlock_all_hint),

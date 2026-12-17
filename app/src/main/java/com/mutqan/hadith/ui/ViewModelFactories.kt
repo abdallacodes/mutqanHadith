@@ -59,7 +59,7 @@ fun AppContainer.hadithDetailsViewModelFactory(hadithId: Long): ViewModelProvide
 }
 
 fun AppContainer.libraryViewModelFactory(): ViewModelProvider.Factory = viewModelFactory {
-    initializer { LibraryViewModel(getLibraryPage) }
+    initializer { LibraryViewModel(getLibraryPage, studyPreferences) }
 }
 
 fun AppContainer.hadithStudyViewModelFactory(hadithId: Long): ViewModelProvider.Factory = viewModelFactory {

@@ -29,7 +29,7 @@ class GetNarratorPageUseCase(
                 isPivot = person.isPivot,
                 errorCount = tally.sumOf { it.errorCount },
                 successCount = tally.sumOf { it.successCount },
-                hadithCount = hadiths.size,
+                hadithCount = maxOf(person.hadithCount, hadiths.size),
             ),
             hadiths = hadiths,
         )

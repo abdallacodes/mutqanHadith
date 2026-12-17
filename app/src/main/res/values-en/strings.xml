@@ -59,8 +59,8 @@
     <string name="home_review_done_hint">Come back tomorrow, or move on to a new hadith</string>
     <string name="home_review_empty">No reviews yet; they begin once you memorize your first hadith</string>
     <string name="home_next_title">Next Step in Memorization</string>
-    <string name="home_next_number">Hadith no. %1$s</string>
     <string name="home_next_start">Learn This Hadith</string>
+    <string name="home_next_choose_book">Choose another book</string>
     <string name="home_stats_learning">Learning</string>
     <string name="home_stats_mastered">Mastered</string>
     <string name="home_stats_retention">Retention</string>
@@ -158,13 +158,10 @@
 
     <!-- Narrator graph -->
     <string name="graph_title">Isnad Network</string>
-    <string name="graph_filter_all">All hadiths</string>
-    <string name="graph_filter_studied">Memorized only</string>
     <string name="graph_legend_pivot">Pivot</string>
     <string name="graph_legend_normal">Narrator</string>
     <string name="graph_legend_edge">Thicker line: more hadiths</string>
     <string name="graph_reset_view">Fit to view</string>
-    <string name="graph_empty">No chains to show</string>
     <string name="graph_empty_studied">You haven\'t memorized any hadith yet</string>
     <string name="graph_node_cd">%1$s, %2$s</string>
     <string name="graph_node_pivot_cd">%1$s, %2$s, pivot narrator</string>
@@ -228,8 +225,8 @@
     <string name="library_hadiths_label">Hadiths</string>
     <string name="library_group_size">%1$s · %2$s</string>
     <string name="library_group_empty">No hadiths in this section yet</string>
-    <string name="library_more_title">Coming soon</string>
-    <string name="library_more_body">More books of the Sunnah will be added in future updates.</string>
+    <string name="library_new_from_here">Take new hadiths from this book</string>
+    <string name="library_new_comes_from_here">New hadiths come from this book</string>
     <string name="library_no_results">No results for “%1$s” in “%2$s”</string>
     <string name="library_no_results_hint">Try another word, or a shorter part of the hadith.</string>
     <string name="progress_new">New</string>

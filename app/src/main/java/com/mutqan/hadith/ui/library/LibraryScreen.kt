@@ -22,6 +22,7 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Card
@@ -29,6 +30,7 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
@@ -102,10 +104,11 @@ fun LibraryRoute(
     onOpenCollection: (Long) -> Unit = {},
     /** The library and the progress are being brought up to date, so the pull-down shows its spinner. */
     refreshing: Boolean = false,
-    /** The user pulled the list down: look for a newer library and sync the progress now. */
+    /** The user pulled the list down: sync the progress now. */
     onRefresh: () -> Unit = {},
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val newHadithsBook by viewModel.newHadithsBook.collectAsStateWithLifecycle()
     val query by viewModel.query.collectAsStateWithLifecycle()
     val section by viewModel.section.collectAsStateWithLifecycle()
     var filing by rememberSaveable { mutableStateOf<Long?>(null) }
@@ -151,6 +154,8 @@ fun LibraryRoute(
         onSelectSection = viewModel::onSelectSection,
         refreshing = refreshing,
         onRefresh = onRefresh,
+        newHadithsBook = newHadithsBook,
+        onTakeNewFrom = viewModel::takeNewHadithsFrom,
     )
 }
 
@@ -176,6 +181,10 @@ fun LibraryScreen(
     onSelectSection: (LibrarySection) -> Unit = {},
     refreshing: Boolean = false,
     onRefresh: () -> Unit = {},
+    /** The book new hadiths are taken from; null for the first book of the shelf. */
+    newHadithsBook: Long? = null,
+    /** Makes the open book the one new hadiths are taken from; null hides the choice. */
+    onTakeNewFrom: ((Long) -> Unit)? = null,
 ) {
     val open = (state as? UiState.Success)?.data?.open
     val inBooks = collections == null || section == LibrarySection.HADITHS
@@ -205,7 +214,7 @@ fun LibraryScreen(
                     // The shelf has no search: a search is always inside a book or a section.
                     if (open != null) SearchField(query, onQueryChange)
                     UiStateHost(state, onRetry, Modifier.weight(1f).fillMaxWidth()) { page ->
-                        LibraryBody(page, onOpenGroup, onOpenHadith, collections)
+                        LibraryBody(page, onOpenGroup, onOpenHadith, collections, NewHadithsChoice(newHadithsBook, onTakeNewFrom))
                     }
                 }
             }
@@ -242,6 +251,7 @@ private fun LibraryBody(
     onOpenGroup: (Long) -> Unit,
     onOpenHadith: (Long) -> Unit,
     collections: LibraryCollections? = null,
+    newFrom: NewHadithsChoice = NewHadithsChoice(null, null),
 ) {
     val atShelf = page.open == null
     LazyColumn(
@@ -249,7 +259,7 @@ private fun LibraryBody(
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        if (page.hasHeader()) item(key = "header") { GroupHeader(page) }
+        if (page.hasHeader()) item(key = "header") { GroupHeader(page, newFrom) }
         if (page.groups.isNotEmpty()) {
             item(key = "groups-label") {
                 SectionLabel(stringResource(if (atShelf) R.string.library_books_label else R.string.library_sections_label))
@@ -259,7 +269,7 @@ private fun LibraryBody(
             }
         }
         when {
-            atShelf -> item(key = "more") { MoreBooksCard() }
+            atShelf -> Unit
             page.hadiths.isEmpty() && page.groups.isEmpty() -> item(key = "empty") { EmptyGroup(page) }
             else -> {
                 if (page.hadiths.isNotEmpty() && page.groups.isNotEmpty()) {
@@ -289,8 +299,9 @@ private fun SectionLabel(text: String) {
  * come through all of it, or how many hadiths the search matched.
  */
 @Composable
-private fun GroupHeader(page: LibraryPage) {
+private fun GroupHeader(page: LibraryPage, newFrom: NewHadithsChoice) {
     val above = page.trail.dropLast(1).map { it.displayTitle() }
+    val book = page.open?.takeIf { it.parentId != null && !page.isSearch && newFrom.onTake != null }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         if (above.isNotEmpty()) {
             Text(
@@ -307,6 +318,32 @@ private fun GroupHeader(page: LibraryPage) {
             )
         }
         if (page.showsProgress()) StatusChips(page.status, page.dueCount)
+        if (book != null) NewHadithsRow(chosen = newFrom.isChosen(book, page), onTake = { newFrom.onTake?.invoke(book.id) })
+    }
+}
+
+/** Which book new hadiths are taken from, and how to make it another. */
+data class NewHadithsChoice(val bookId: Long?, val onTake: ((Long) -> Unit)?) {
+    /** Whether [book] is the chosen one; with none chosen, the first book of the first collection is. */
+    fun isChosen(book: CatalogGroupEntity, page: LibraryPage): Boolean =
+        if (bookId != null) bookId == book.id else book.position == 1 && page.trail.firstOrNull()?.position == 1
+}
+
+@Composable
+private fun NewHadithsRow(chosen: Boolean, onTake: () -> Unit) {
+    if (chosen) {
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Filled.Check, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+            Text(
+                stringResource(R.string.library_new_comes_from_here),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.primary,
+            )
+        }
+    } else {
+        OutlinedButton(onClick = onTake, modifier = Modifier.fillMaxWidth()) {
+            Text(stringResource(R.string.library_new_from_here))
+        }
     }
 }
 
@@ -315,7 +352,7 @@ private fun LibraryPage.showsMatchCount() = isSearch && hadiths.isNotEmpty()
 private fun LibraryPage.showsProgress() = !isSearch && status.total > 0
 
 /** A group has something to say above its contents when it sits inside another, or has a count or a progress to show. */
-private fun LibraryPage.hasHeader() = open != null && (trail.size > 1 || showsMatchCount() || showsProgress())
+private fun LibraryPage.hasHeader() = open != null && (trail.size > 1 || showsMatchCount() || showsProgress() || open?.parentId != null)
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -377,30 +414,6 @@ private fun groupSize(group: LibraryGroup): String {
     if (group.sectionCount == 0) return hadiths
     val sections = pluralStringResource(R.plurals.library_section_count, group.sectionCount, group.sectionCount)
     return stringResource(R.string.library_group_size, hadiths, sections)
-}
-
-/** The last card of the shelf: the library will grow, and says so. It leads nowhere, so it is not styled as a book. */
-@Composable
-private fun MoreBooksCard() {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(18.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)),
-    ) {
-        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(
-                stringResource(R.string.library_more_title),
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Text(
-                stringResource(R.string.library_more_body),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-    }
 }
 
 /** A group with nothing to list: nothing is in it yet, or nothing in it matched the search. */

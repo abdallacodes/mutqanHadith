@@ -8,13 +8,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -71,26 +68,10 @@ fun NarratorGraphScreen(
 private fun GraphContent(ui: NarratorGraphUi, onEvent: (NarratorGraphEvent) -> Unit, onOpenNarrator: (Long) -> Unit) {
     var fitRequest by remember { mutableIntStateOf(0) }
     Column(Modifier.fillMaxSize()) {
-        Row(
-            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 4.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            FilterChip(
-                selected = !ui.studiedOnly,
-                onClick = { onEvent(NarratorGraphEvent.SetStudiedOnly(false)) },
-                label = { Text(stringResource(R.string.graph_filter_all)) },
-            )
-            FilterChip(
-                selected = ui.studiedOnly,
-                onClick = { onEvent(NarratorGraphEvent.SetStudiedOnly(true)) },
-                label = { Text(stringResource(R.string.graph_filter_studied)) },
-            )
-        }
-
         Box(Modifier.weight(1f).fillMaxWidth()) {
             if (ui.graph.nodes.isEmpty()) {
                 Text(
-                    stringResource(if (ui.studiedOnly) R.string.graph_empty_studied else R.string.graph_empty),
+                    stringResource(R.string.graph_empty_studied),
                     style = MaterialTheme.typography.titleMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center,

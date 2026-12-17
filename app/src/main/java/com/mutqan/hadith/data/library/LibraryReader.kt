@@ -7,6 +7,7 @@ import com.mutqan.hadith.data.relation.HadithPlacement
 import com.mutqan.hadith.data.relation.HadithWithFullSanad
 import com.mutqan.hadith.data.relation.SanadLink
 import com.mutqan.hadith.data.text.ArabicNormalizer
+import com.mutqan.hadith.domain.narrator.NarratorNormalizer
 
 /**
  * Turns the library's rows into the hadiths and narrators the app works with. Every read is bounded: by id, by book or
@@ -64,7 +65,7 @@ class LibraryReader(private val dao: LibraryDao) {
     }
 
     suspend fun narrator(id: Long): NarratorEntity? = dao.narrator(id)?.let {
-        NarratorEntity(it.id, it.name, it.name, if (it.isCompanion) COMPANION_TIER else NARRATOR_TIER)
+        NarratorEntity(it.id, it.name, it.name, if (it.isCompanion) COMPANION_TIER else NARRATOR_TIER, hadithCount = it.hadithCount)
     }
 
     /** The shelf: each collection (negative id) and its books. A few hundred rows. */
@@ -73,10 +74,10 @@ class LibraryReader(private val dao: LibraryDao) {
         val books = dao.allBooks()
         val collectionGroup = collections.associate { c -> c.id to -c.position.toLong() }
         return collections.map { c ->
-            CatalogGroupEntity(-c.position.toLong(), null, c.title ?: c.id, c.id, c.position, c.hadithCount)
+            CatalogGroupEntity(-c.position.toLong(), null, c.title ?: c.id, "", c.position, c.hadithCount)
         } + books.mapNotNull { b ->
             val parent = collectionGroup[b.collectionId] ?: return@mapNotNull null
-            CatalogGroupEntity(b.id, parent, b.title ?: b.bookNumber, b.bookNumber, b.position, b.hadithCount)
+            CatalogGroupEntity(b.id, parent, b.title ?: b.bookNumber, "", b.position, b.hadithCount)
         }
     }
 
@@ -123,7 +124,8 @@ class LibraryReader(private val dao: LibraryDao) {
 
     private fun LibraryNarratorEntity.inChain(link: LibraryChainLinkEntity) = NarratorEntity(
         id = id,
-        primaryName = link.shownName.ifBlank { name },
+        // As the chain names him, put in the nominative («عن أبي هريرة» -> «أبو هريرة»), for a label or a card.
+        primaryName = NarratorNormalizer.displayName(link.shownName).ifBlank { name },
         fullName = name,
         tier = when (link.role) {
             "sahabi" -> COMPANION_TIER

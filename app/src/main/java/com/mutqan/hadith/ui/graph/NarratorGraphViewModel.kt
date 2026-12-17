@@ -16,7 +16,6 @@ import kotlinx.coroutines.launch
 data class NarratorGraphUi(
     val graph: NarratorGraph,
     val layout: GraphLayout,
-    val studiedOnly: Boolean = false,
     /** The narrator whose edges are highlighted; it stays while his page is open and after coming back. */
     val selectedId: Long? = null,
 )
@@ -26,8 +25,6 @@ sealed interface NarratorGraphEvent {
 
     /** Tap on empty canvas: drops the selection. */
     data object ClearSelection : NarratorGraphEvent
-
-    data class SetStudiedOnly(val studiedOnly: Boolean) : NarratorGraphEvent
 }
 
 class NarratorGraphViewModel(
@@ -39,21 +36,20 @@ class NarratorGraphViewModel(
     val state: StateFlow<UiState<NarratorGraphUi>> = _state.asStateFlow()
 
     init {
-        load(studiedOnly = false)
+        load()
     }
 
-    fun load(studiedOnly: Boolean = current()?.studiedOnly ?: false) {
+    fun load() {
         if (_state.value !is UiState.Success) _state.value = UiState.Loading
         viewModelScope.launch {
             try {
-                val graph = getGraph(studiedOnly)
+                val graph = getGraph()
                 val previous = current()
                 val selected = previous?.selectedId?.takeIf { graph.node(it) != null }
                 _state.value = UiState.Success(
                     NarratorGraphUi(
                         graph = graph,
                         layout = layoutEngine.layout(graph),
-                        studiedOnly = studiedOnly,
                         selectedId = selected,
                     ),
                 )
@@ -67,7 +63,6 @@ class NarratorGraphViewModel(
         when (event) {
             is NarratorGraphEvent.SelectNode -> select(event.id)
             NarratorGraphEvent.ClearSelection -> update { it.copy(selectedId = null) }
-            is NarratorGraphEvent.SetStudiedOnly -> if (event.studiedOnly != current()?.studiedOnly) load(event.studiedOnly)
         }
     }
 

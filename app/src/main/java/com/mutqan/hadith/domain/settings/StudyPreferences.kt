@@ -20,6 +20,11 @@ interface StudyPreferences {
 
     fun setStartingPoint(point: StartingPoint)
 
+    /** The book (its library id) new hadiths are taken from, in its order; null for the first book of the shelf. */
+    val newHadithsBook: StateFlow<Long?>
+
+    fun setNewHadithsBook(bookId: Long)
+
     /** How many new hadiths were taken into study on the local calendar day [epochDay]. */
     fun newStartsOn(epochDay: Long): Int
 
@@ -27,9 +32,14 @@ interface StudyPreferences {
 }
 
 /** [StudyPreferences] that live as long as the process; the default for code that is not given the stored ones. */
-class InMemoryStudyPreferences(unlockAllLayers: Boolean = false, startingPoint: StartingPoint? = null) : StudyPreferences {
+class InMemoryStudyPreferences(
+    unlockAllLayers: Boolean = false,
+    startingPoint: StartingPoint? = null,
+    newHadithsBook: Long? = null,
+) : StudyPreferences {
     private val unlockAll = MutableStateFlow(unlockAllLayers)
     private val point = MutableStateFlow(startingPoint)
+    private val book = MutableStateFlow(newHadithsBook)
     private val starts = mutableMapOf<Long, Int>()
 
     override val unlockAllLayers: StateFlow<Boolean> = unlockAll.asStateFlow()
@@ -42,6 +52,12 @@ class InMemoryStudyPreferences(unlockAllLayers: Boolean = false, startingPoint: 
 
     override fun setStartingPoint(point: StartingPoint) {
         this.point.value = point
+    }
+
+    override val newHadithsBook: StateFlow<Long?> = book.asStateFlow()
+
+    override fun setNewHadithsBook(bookId: Long) {
+        book.value = bookId
     }
 
     override fun newStartsOn(epochDay: Long): Int = starts[epochDay] ?: 0

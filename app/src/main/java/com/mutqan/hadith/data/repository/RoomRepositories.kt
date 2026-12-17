@@ -24,10 +24,14 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 
-/** The library's hadiths ([reader]) seen through the learner's progress ([db]) where a query needs it. */
+/**
+ * The library's hadiths ([reader]) seen through the learner's progress ([db]) where a query needs it. New hadiths are
+ * taken from [newHadithsBook] on, the first book of the shelf when it gives none.
+ */
 class LibraryHadithRepository(
     private val reader: LibraryReader,
     private val db: MutqanDatabase,
+    private val newHadithsBook: () -> Long? = { null },
 ) : HadithRepository {
     override suspend fun getWithSanad(id: Long): HadithWithFullSanad? = reader.hadith(id)
 
@@ -36,16 +40,16 @@ class LibraryHadithRepository(
     override suspend fun getUnseen(limit: Int): List<HadithWithFullSanad> {
         val started = db.masteryDao().getAll().mapTo(HashSet()) { it.hadithId }
         val unseen = mutableListOf<Long>()
-        // The books in shelf order, from the first: a book is a few hundred hadiths, so this stops after one or two.
-        for (book in reader.groups().filter { it.parentId != null }.sortedWith(compareBy({ -it.parentId!! }, { it.position }))) {
+        // The books in shelf order from the chosen one, then the ones before it: a book is a few hundred hadiths, so
+        // this stops after one or two.
+        val books = reader.groups().filter { it.parentId != null }.sortedWith(compareBy({ -it.parentId!! }, { it.position }))
+        val from = books.indexOfFirst { it.id == newHadithsBook() }.coerceAtLeast(0)
+        for (book in books.drop(from) + books.take(from)) {
             reader.hadithIdsInBook(book.id).filterTo(unseen) { it !in started }
             if (unseen.size >= limit) break
         }
         return reader.hadiths(unseen.take(limit))
     }
-
-    override fun observeStudied(): Flow<List<HadithWithFullSanad>> =
-        db.masteryDao().observeAll().map { records -> reader.hadiths(records.map { it.hadithId }) }
 
     override suspend fun getStudied(): List<HadithWithFullSanad> =
         reader.hadiths(db.masteryDao().getAll().map { it.hadithId })

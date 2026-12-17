@@ -26,9 +26,7 @@ interface HadithRepository {
     /** Up to [limit] hadiths with no mastery record yet, in the order of the shelf, from the book new hadiths come from. */
     suspend fun getUnseen(limit: Int = UNSEEN_LIMIT): List<HadithWithFullSanad>
 
-    /** The hadiths the learner has taken into study (those with a mastery record); emits again when that changes. */
-    fun observeStudied(): Flow<List<HadithWithFullSanad>>
-
+    /** The hadiths the learner has taken into study (those with a mastery record). */
     suspend fun getStudied(): List<HadithWithFullSanad>
 
     /** Up to [limit] hadiths whose primary chain passes through [narratorId], in the order of the shelf. */

@@ -1,6 +1,8 @@
 package com.mutqan.hadith.ui.library
 
 import androidx.lifecycle.ViewModel
+import com.mutqan.hadith.domain.settings.InMemoryStudyPreferences
+import com.mutqan.hadith.domain.settings.StudyPreferences
 import androidx.lifecycle.viewModelScope
 import com.mutqan.hadith.domain.usecase.GetLibraryPageUseCase
 import com.mutqan.hadith.domain.usecase.LibraryPage
@@ -18,7 +20,17 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 
-class LibraryViewModel(getPage: GetLibraryPageUseCase) : ViewModel() {
+class LibraryViewModel(
+    getPage: GetLibraryPageUseCase,
+    private val preferences: StudyPreferences = InMemoryStudyPreferences(),
+) : ViewModel() {
+
+    /** The book new hadiths are taken from; null for the first book of the shelf. */
+    val newHadithsBook: StateFlow<Long?> = preferences.newHadithsBook
+
+    /** New hadiths are taken from [bookId] on, from now. */
+    fun takeNewHadithsFrom(bookId: Long) = preferences.setNewHadithsBook(bookId)
+
 
     private val _query = MutableStateFlow("")
 

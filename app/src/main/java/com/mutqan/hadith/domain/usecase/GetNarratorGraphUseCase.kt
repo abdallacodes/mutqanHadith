@@ -16,9 +16,7 @@ class GetNarratorGraphUseCase(
     private val hadiths: HadithRepository,
     private val reviews: ReviewRepository,
 ) {
-    /** [studiedOnly] is kept for the screen's toggle and changes nothing: only studied hadiths ever take part. */
-    @Suppress("UNUSED_PARAMETER")
-    suspend operator fun invoke(studiedOnly: Boolean = false): NarratorGraph {
+    suspend operator fun invoke(): NarratorGraph {
         val library = hadiths.getStudied()
         val totals = reviews.getNarratorOutcomeTotals().associateBy { it.narratorId }
         val people = library.flatMap { it.sanad }.associate { it.narrator.id to it.narrator }

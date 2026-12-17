@@ -15,6 +15,7 @@ import java.time.ZoneId
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
 
 /** [metrics] is null for a Hadith that was never reviewed (a "new" Hadith). */
 data class DashboardItem(
@@ -37,6 +38,8 @@ data class NextToLearn(
     val hadithId: Long,
     val hadithNumber: String,
     val sourceBook: String,
+    /** The book of [sourceBook] it is in: where new hadiths are being taken from. */
+    val bookTitle: String,
     val sahabiName: String,
     /** The whole matn, with tashkeel; the screen decides how much of it to show. */
     val matn: String,
@@ -73,11 +76,15 @@ class ObserveStudyDashboardUseCase(
     private val scheduler: SpacedRepetitionScheduler,
     private val zone: () -> ZoneId = ZoneId::systemDefault,
     private val now: () -> Long = System::currentTimeMillis,
+    /** The book new hadiths come from; a change of it changes the next hadith to learn. */
+    private val newHadithsBook: Flow<Long?> = flowOf(null),
 ) {
     operator fun invoke(): Flow<StudyDashboard> =
-        combine(hadiths.observeStudied(), reviews.observeAllMastery(), scheduler.layerRules) { library, mastery, _ ->
+        combine(reviews.observeAllMastery(), scheduler.layerRules, newHadithsBook) { mastery, _, _ ->
             val at = now()
-            val libraryTotal = hadiths.observeGroups().first().filter { it.parentId == null }.sumOf { it.hadithCount }
+            val library = hadiths.getWithSanad(mastery.map { it.hadithId })
+            val groups = hadiths.observeGroups().first()
+            val libraryTotal = groups.filter { it.parentId == null }.sumOf { it.hadithCount }
             val masteryById = mastery.associateBy { it.hadithId }
             val inCurriculumOrder = library.sortedWith(compareBy(CurriculumOrder) { it.hadith })
             val items = inCurriculumOrder.map { h ->
@@ -118,6 +125,7 @@ class ObserveStudyDashboardUseCase(
                         hadithId = it.hadith.id,
                         hadithNumber = it.hadith.hadithNumber,
                         sourceBook = it.hadith.sourceBook,
+                        bookTitle = groups.firstOrNull { g -> g.id == it.hadith.groupId }?.title.orEmpty(),
                         sahabiName = it.hadith.sahabi,
                         matn = it.hadith.matnWithTashkeel,
                     )

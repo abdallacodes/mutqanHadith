@@ -73,7 +73,7 @@ class AppContainer(
     private val database: MutqanDatabase by lazy { openDatabase(appContext) }
     private val library: LibraryReader by lazy { LibraryReader(openLibrary(appContext).libraryDao()) }
 
-    val hadithRepository: HadithRepository by lazy { LibraryHadithRepository(library, database) }
+    val hadithRepository: HadithRepository by lazy { LibraryHadithRepository(library, database) { studyPreferences.newHadithsBook.value } }
     val reviewRepository: ReviewRepository by lazy { RoomReviewRepository(database) }
     val narratorRepository: NarratorRepository by lazy { LibraryNarratorRepository(library) }
     val collectionRepository: CollectionRepository by lazy { RoomCollectionRepository(database, library) }
@@ -100,7 +100,7 @@ class AppContainer(
     val scheduler: SpacedRepetitionScheduler by lazy { DualDecayScheduler(unlockAllLayers = studyPreferences.unlockAllLayers) }
     val readerSettings: ReaderSettings by lazy { SharedPreferencesReaderSettings(appContext) }
 
-    val observeStudyDashboard by lazy { ObserveStudyDashboardUseCase(hadithRepository, reviewRepository, scheduler) }
+    val observeStudyDashboard by lazy { ObserveStudyDashboardUseCase(hadithRepository, reviewRepository, scheduler, newHadithsBook = studyPreferences.newHadithsBook) }
     val getDueHadiths by lazy { GetDueHadithsUseCase(hadithRepository, reviewRepository, scheduler) }
     val getUnseenHadiths by lazy { GetUnseenHadithsUseCase(hadithRepository) }
     val getLibraryPage by lazy { GetLibraryPageUseCase(hadithRepository, reviewRepository, scheduler) }

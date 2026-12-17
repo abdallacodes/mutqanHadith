@@ -9,6 +9,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.ui.Modifier
 import com.mutqan.hadith.data.sync.BackgroundSyncWorker
+import com.mutqan.hadith.ui.Features
 import com.mutqan.hadith.ui.navigation.MutqanNavHost
 import com.mutqan.hadith.ui.settings.AppLanguageController
 import com.mutqan.hadith.ui.theme.MutqanHadithTheme
@@ -24,7 +25,7 @@ class MainActivity : AppCompatActivity() {
         val container = (application as MutqanApplication).container
         BackgroundSyncWorker.schedule(this)
         // Asked once, before anything else; a launch that comes after the answer goes straight to Home.
-        val askStartingPoint = container.studyPreferences.startingPoint.value == null
+        val askStartingPoint = Features.PLACEMENT && container.studyPreferences.startingPoint.value == null
         setContent {
             MutqanHadithTheme {
                 Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
