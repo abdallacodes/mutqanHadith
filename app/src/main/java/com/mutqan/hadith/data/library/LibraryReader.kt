@@ -43,7 +43,8 @@ class LibraryReader(private val dao: LibraryDao) {
                 val person = people[link.narratorId] ?: return@mapNotNull null
                 SanadLink(link.orderIndex, link.term.orEmpty(), person.inChain(link))
             }
-            HadithWithFullSanad(hadithOf(h, sections[h.id].orEmpty(), grades[h.id].orEmpty(), chapters[h.chapterId], chain, shelf[h.collectionId]), chain)
+            val words = matnOf(sections[h.id].orEmpty(), links[h.id].orEmpty())
+            HadithWithFullSanad(hadithOf(h, words, grades[h.id].orEmpty(), chapters[h.chapterId], chain, shelf[h.collectionId]), chain)
         }
     }
 
@@ -97,14 +98,12 @@ class LibraryReader(private val dao: LibraryDao) {
 
     private fun hadithOf(
         h: LibraryHadithEntity,
-        sections: List<LibrarySectionEntity>,
+        matn: String,
         grades: List<LibraryGradeEntity>,
         chapter: LibraryChapterEntity?,
         chain: List<SanadLink>,
         collection: LibraryCollectionEntity?,
     ): HadithEntity {
-        val matnParts = sections.filter { it.kind == "matn" }.ifEmpty { sections.filter { it.kind == "text" } }
-        val matn = matnParts.joinToString(" ") { it.text.trim() }.trim(*EDGE_QUOTES).trim()
         val title = collection?.title ?: h.collectionId
         return HadithEntity(
             id = h.id,
@@ -120,6 +119,44 @@ class LibraryReader(private val dao: LibraryDao) {
             groupId = h.bookId,
             position = (collection?.position ?: 0) * SHELF_STRIDE + h.position,
         )
+    }
+
+    /**
+     * The words of the hadith after its chain: the story that leads to the Prophet's words (sunnah.com leaves it in the
+     * chain's section, after the last narrator: «أن رسول الله ﷺ مر على رجل… فقال: دعه»), then the matn sections. A
+     * hadith with no marked matn is its unmarked text. A quotation mark left alone at an edge is dropped.
+     */
+    private fun matnOf(sections: List<LibrarySectionEntity>, links: List<LibraryChainLinkEntity>): String {
+        val first = sections.indexOfFirst { it.kind == "matn" }
+        if (first < 0) return balanced(sections.filter { it.kind == "text" }.joinToString(" ") { it.text.trim() })
+        val lead = sections.getOrNull(first - 1)?.takeIf { it.kind == "isnad" }?.let { narrativeAfterChain(it.text, links) }.orEmpty()
+        val matn = sections.filter { it.kind == "matn" }.joinToString(" ") { it.text.trim() }
+        return balanced(listOf(lead, matn).filter { it.isNotBlank() }.joinToString(" "))
+    }
+
+    /** What [isnad] says after its last narrator, without a blessing on him; blank when no narrator is found in it. */
+    private fun narrativeAfterChain(isnad: String, links: List<LibraryChainLinkEntity>): String {
+        var end = -1
+        for (link in links) {
+            val at = isnad.indexOf(link.shownName, (end).coerceAtLeast(0))
+            if (link.shownName.isNotBlank() && at >= 0) end = at + link.shownName.length
+        }
+        if (end < 0) return ""
+        // A name found inside a longer word ends at the end of that word.
+        while (end < isnad.length && !isnad[end].isWhitespace() && isnad[end] !in LEADING_JUNK) end++
+        var words = isnad.substring(end).trim(*LEADING_JUNK).split(' ').filter { it.isNotBlank() }
+        val bare = words.take(3).map { ArabicNormalizer.stripDiacritics(it) }
+        if (bare.size == 3 && bare[0] in setOf("رضى", "رضي") && bare[1] == "الله" && bare[2].trimEnd(*LEADING_JUNK).startsWith("عنه")) {
+            words = words.drop(3)
+        }
+        return words.joinToString(" ").trim(*LEADING_JUNK)
+    }
+
+    /** [text] without the quotation mark left alone at an edge, when its marks do not pair up. */
+    private fun balanced(text: String): String {
+        var out = text.trim()
+        if (out.count { it == '"' } % 2 == 1) out = if (out.endsWith('"')) out.dropLast(1).trim() else out.trimStart('"').trim()
+        return out
     }
 
     /** A chapter's title without its leading «باب», which the screens say themselves; blank for «باب» alone. */
@@ -145,11 +182,8 @@ class LibraryReader(private val dao: LibraryDao) {
         /** SQLite takes at most 999 arguments in one statement. */
         private const val CHUNK = 500
 
-        /**
-         * The quotation marks the matn sections often keep at their edges: the Prophet's words open in the chain's
-         * section, so the matn ends on a lone closing mark.
-         */
-        private val EDGE_QUOTES = charArrayOf('"', '\u201c', '\u201d', '«', '»', ' ')
+        /** What may stand between the last narrator and the story: punctuation and the dashes around a blessing. */
+        private val LEADING_JUNK = charArrayOf(' ', '،', ',', '.', ':', 'ـ', '-', '\u2013')
 
         /** More than any collection holds. */
         private const val SHELF_STRIDE = 1_000_000L
