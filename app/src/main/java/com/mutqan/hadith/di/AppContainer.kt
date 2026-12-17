@@ -120,7 +120,7 @@ class AppContainer(
     val getNarratorChainHeatmap by lazy { GetNarratorChainHeatmapUseCase(hadithRepository, reviewRepository) }
     val getLayerStatuses by lazy { GetLayerStatusesUseCase(reviewRepository, scheduler) }
     val getNarratorGraph by lazy { GetNarratorGraphUseCase(hadithRepository, reviewRepository) }
-    val getHadithsByNarrator by lazy { GetHadithsByNarratorUseCase(hadithRepository, reviewRepository) }
+    val getHadithsByNarrator by lazy { GetHadithsByNarratorUseCase(hadithRepository, reviewRepository, scheduler) }
     val getNarratorPage by lazy { GetNarratorPageUseCase(narratorRepository, reviewRepository, getHadithsByNarrator) }
     val getMasteryAnalytics by lazy { GetMasteryAnalyticsUseCase(hadithRepository, narratorRepository, reviewRepository, scheduler) }
     val createCollection by lazy { CreateCollectionUseCase(collectionRepository) }

@@ -316,7 +316,7 @@ class EnglishScreensTest {
 
         compose.onNodeWithText("Narrator").assertExists()
         compose.onNodeWithText("Your hadiths through this narrator").assertExists()
-        compose.onNodeWithText("Hadith no. 1").assertExists()
+        compose.onNodeWithContentDescription("Hadith no. 1").assertExists()
         compose.onNodeWithText("Error rate").assertExists()
         compose.onNodeWithText("25%").assertExists()
         compose.onNodeWithText("Review this pivot narrator\'s hadiths").assertExists()

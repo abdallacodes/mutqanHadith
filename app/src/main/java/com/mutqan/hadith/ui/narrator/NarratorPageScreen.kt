@@ -1,7 +1,5 @@
 package com.mutqan.hadith.ui.narrator
 
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -11,10 +9,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -24,7 +19,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.mutqan.hadith.R
@@ -34,11 +28,12 @@ import com.mutqan.hadith.domain.usecase.NarratorPage
 import com.mutqan.hadith.ui.common.MutqanTopBar
 import com.mutqan.hadith.ui.common.UiState
 import com.mutqan.hadith.ui.common.UiStateHost
+import com.mutqan.hadith.ui.common.HadithCard
 import com.mutqan.hadith.ui.common.InfoChip
 import com.mutqan.hadith.ui.common.StatTile
 import com.mutqan.hadith.ui.common.tierLabel
 import com.mutqan.hadith.ui.heatmap.color
-import com.mutqan.hadith.ui.theme.MatnCompactTextStyle
+import com.mutqan.hadith.ui.library.ProgressBadge
 import kotlin.math.roundToInt
 
 /** A narrator's own page, opened from any place his name is shown. */
@@ -159,45 +154,37 @@ internal fun NarratorPageBody(
     }
 }
 
+/**
+ * A hadith through this narrator, drawn like every hadith in a list: its status, then where he stands in its chain and how
+ * often the user has missed him there. Its Companion is named unless he is the narrator of this page.
+ */
 @Composable
 private fun HadithRow(hadith: NarratorHadith, onClick: () -> Unit) {
     val scheme = MaterialTheme.colorScheme
     val health = ChainHealth.of(hadith.errorCount, hadith.successCount)
-    Card(
+    HadithCard(
+        number = hadith.hadithNumber,
+        matn = hadith.matn,
         onClick = onClick,
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = scheme.surfaceContainerLowest),
-        border = BorderStroke(1.dp, scheme.outlineVariant),
+        title = hadith.sourceBook.takeIf { it.isNotBlank() },
+        sahabi = hadith.sahabi.takeUnless { hadith.isCompanion },
+        hadithId = hadith.hadithId,
     ) {
-        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    stringResource(R.string.hadith_number, hadith.hadithNumber),
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                )
-                InfoChip(hadith.sourceBook, container = scheme.surfaceVariant, content = scheme.onSurfaceVariant)
-                if (!hadith.isStudied) InfoChip(stringResource(R.string.badge_new))
-            }
-            Text(hadith.matn, style = MatnCompactTextStyle, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    stringResource(R.string.heatmap_node_position, hadith.position, hadith.chainLength),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = scheme.onSurfaceVariant,
-                )
-                Text(
-                    if (hadith.attempts == 0) {
-                        stringResource(R.string.narrator_not_tested)
-                    } else {
-                        stringResource(R.string.heatmap_record, hadith.errorCount, hadith.attempts)
-                    },
-                    style = MaterialTheme.typography.bodySmall,
-                    fontWeight = FontWeight.Bold,
-                    color = if (health == ChainHealth.UNTESTED) scheme.onSurfaceVariant else scheme.onSurface,
-                )
-            }
-        }
+        ProgressBadge(hadith.progress, hadith.metrics?.overallMastery)
+        Text(
+            stringResource(R.string.heatmap_node_position, hadith.position, hadith.chainLength),
+            style = MaterialTheme.typography.bodySmall,
+            color = scheme.onSurfaceVariant,
+        )
+        Text(
+            if (hadith.attempts == 0) {
+                stringResource(R.string.narrator_not_tested)
+            } else {
+                stringResource(R.string.heatmap_record, hadith.errorCount, hadith.attempts)
+            },
+            style = MaterialTheme.typography.bodySmall,
+            fontWeight = FontWeight.Bold,
+            color = if (health == ChainHealth.UNTESTED) scheme.onSurfaceVariant else scheme.onSurface,
+        )
     }
 }

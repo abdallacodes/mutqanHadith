@@ -160,6 +160,7 @@ private fun CollectionDetailContent(
             LibraryHadithCard(
                 item,
                 onClick = { onOpenHadith(item.hadith.id) },
+                showBook = true,
                 trailing = {
                     IconButton(onClick = { onRemoveHadith(item.hadith.id) }, modifier = Modifier.semantics { contentDescription = remove }) {
                         Icon(Icons.Filled.Close, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)

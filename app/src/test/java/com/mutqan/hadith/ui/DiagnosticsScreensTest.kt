@@ -233,15 +233,37 @@ class DiagnosticsScreensTest {
 
         compose.onNodeWithText("الزهري").assertExists()
         compose.onNodeWithText("أحاديثك عبر هذا الراوي").assertExists()
-        compose.onNodeWithText("حديث رقم 1").assertExists()
-        compose.onNodeWithText("حديث رقم 2").assertExists()
-        compose.onNodeWithText("حديث رقم 3").assertDoesNotExist() // h3 does not pass through the Zuhri
+        compose.onNodeWithContentDescription("حديث رقم 1").assertExists()
+        compose.onNodeWithContentDescription("حديث رقم 2").assertExists()
+        compose.onNodeWithContentDescription("حديث رقم 3").assertDoesNotExist() // h3 does not pass through the Zuhri
         compose.onNodeWithText("نسبة الخطأ").assertExists()
         compose.onNodeWithText("25٪").assertExists() // 1 miss in 4 attempts
         compose.onNodeWithText("نبذة عن الراوي").assertDoesNotExist() // nobody wrote about him
 
         compose.onNodeWithText("راجع أحاديث هذا المدار").assertIsEnabled().performClick()
         assertEquals(3L, reviewed)
+    }
+
+    @Test
+    fun narratorPage_drawsItsHadithsLikeTheLibraryWithTheirStatus() {
+        studied(1)
+        setPage(3)
+        compose.waitForIdle()
+
+        // The same status pill as the library: «قيد الحفظ» for the hadith in study, a neutral «جديد» for the other.
+        compose.onNodeWithText("قيد الحفظ").assertExists()
+        compose.onNodeWithText("جديد").assertExists()
+        compose.onAllNodesWithText("الصحابي: أبو هريرة").assertCountEquals(2)
+        compose.onAllNodesWithText("الحلقة 3 من 4").assertCountEquals(2)
+    }
+
+    @Test
+    fun narratorPage_theCompanionsOwnPageDoesNotNameHimOnEveryHadith() {
+        setPage(4)
+        compose.waitForIdle()
+
+        compose.onNodeWithContentDescription("حديث رقم 3").assertExists()
+        compose.onAllNodesWithText("الصحابي:", substring = true).assertCountEquals(0)
     }
 
     @Test
