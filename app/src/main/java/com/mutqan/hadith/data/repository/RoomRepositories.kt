@@ -115,4 +115,6 @@ class RoomCollectionRepository(private val db: MutqanDatabase) : CollectionRepos
     }
 
     override suspend fun remove(collectionId: Long, hadithId: Long) = dao.removeReference(collectionId, hadithId)
+
+    override suspend fun getAddedAt(collectionId: Long, hadithId: Long): Long? = dao.getAddedAt(collectionId, hadithId)
 }

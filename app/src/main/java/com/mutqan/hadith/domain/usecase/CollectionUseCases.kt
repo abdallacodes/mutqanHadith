@@ -58,6 +58,19 @@ class SetCollectionMembershipUseCase(
     suspend operator fun invoke(collectionId: Long, hadithId: Long, member: Boolean) {
         if (member) collections.add(collectionId, hadithId, now()) else collections.remove(collectionId, hadithId)
     }
+
+    /**
+     * Takes a hadith out of a collection and returns when it had been put in, so [restore] can put it back in the same
+     * place; null when it was not in the collection.
+     */
+    suspend fun remove(collectionId: Long, hadithId: Long): Long? {
+        val addedAt = collections.getAddedAt(collectionId, hadithId) ?: return null
+        collections.remove(collectionId, hadithId)
+        return addedAt
+    }
+
+    /** Puts back a hadith that [remove] took out, in its old place: the list is in the order hadiths were added. */
+    suspend fun restore(collectionId: Long, hadithId: Long, addedAt: Long) = collections.add(collectionId, hadithId, addedAt)
 }
 
 /** A collection with its hadiths, each with the user's progress on it, in the order they were added. */

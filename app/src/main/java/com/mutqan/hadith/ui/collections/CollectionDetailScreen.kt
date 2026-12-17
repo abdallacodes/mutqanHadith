@@ -24,10 +24,16 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -59,6 +65,7 @@ fun CollectionDetailRoute(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val editor by viewModel.editor.collectAsStateWithLifecycle()
+    val removed by viewModel.removed.collectAsStateWithLifecycle()
     CollectionDetailScreen(
         state = state,
         editor = editor,
@@ -71,6 +78,9 @@ fun CollectionDetailRoute(
         onEdited = viewModel::clearEditor,
         onDelete = { viewModel.delete(onClose) },
         onRemoveHadith = viewModel::removeHadith,
+        removed = removed,
+        onUndoRemove = viewModel::undoRemove,
+        onForgetRemoved = viewModel::forgetRemoved,
     )
 }
 
@@ -89,7 +99,20 @@ fun CollectionDetailScreen(
     onEdited: () -> Unit,
     onDelete: () -> Unit,
     onRemoveHadith: (Long) -> Unit,
+    /** The hadith just taken out, offered back with Undo until the snackbar goes. */
+    removed: RemovedHadith? = null,
+    onUndoRemove: () -> Unit = {},
+    onForgetRemoved: (RemovedHadith) -> Unit = {},
 ) {
+    val snackbar = remember { SnackbarHostState() }
+    val removedMessage = stringResource(R.string.collection_hadith_removed)
+    val undo = stringResource(R.string.action_undo)
+    LaunchedEffect(removed) {
+        val taken = removed ?: return@LaunchedEffect
+        // A newer removal relaunches this and so dismisses the older offer: only the newest can be undone.
+        val result = snackbar.showSnackbar(removedMessage, actionLabel = undo, withDismissAction = false, duration = SnackbarDuration.Short)
+        if (result == SnackbarResult.ActionPerformed) onUndoRemove() else onForgetRemoved(taken)
+    }
     var renaming by rememberSaveable { mutableStateOf(false) }
     var deleting by rememberSaveable { mutableStateOf(false) }
     val loaded = (state as? UiState.Success)?.data
@@ -109,6 +132,7 @@ fun CollectionDetailScreen(
     }
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
+        snackbarHost = { SnackbarHost(snackbar) },
         topBar = {
             MutqanTopBar(
                 title = loaded?.collection?.title.orEmpty(),

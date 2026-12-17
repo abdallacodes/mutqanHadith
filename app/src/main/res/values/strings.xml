@@ -499,6 +499,8 @@
     <string name="collection_empty_body">أضف إليها أحاديث من المكتبة، أو من صفحة قراءة أي حديث بأيقونة المجموعات في أعلاها.</string>
     <string name="collection_browse_library">تصفّح المكتبة</string>
     <string name="collection_remove_hadith">إزالة هذا الحديث من المجموعة</string>
+    <string name="collection_hadith_removed">أُزيل من المجموعة</string>
+    <string name="action_undo">تراجع</string>
     <string name="collection_edit">تعديل الاسم واللون</string>
     <string name="collection_delete">حذف المجموعة</string>
     <string name="collection_delete_title">حذف هذه المجموعة؟</string>

@@ -87,6 +87,9 @@ class FakeCollectionRepository(hadiths: List<HadithWithFullSanad> = emptyList())
         write()
         refs.value = refs.value.filterNot { it.collectionId == collectionId && it.hadithId == hadithId }
     }
+
+    override suspend fun getAddedAt(collectionId: Long, hadithId: Long): Long? =
+        refs.value.firstOrNull { it.collectionId == collectionId && it.hadithId == hadithId }?.addedAt
 }
 
 /**
