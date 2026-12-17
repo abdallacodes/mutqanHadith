@@ -1,5 +1,17 @@
 package com.mutqan.hadith.ui.library
 
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.withStyle
+import com.mutqan.hadith.ui.common.MARGIN_SEPARATOR
+import com.mutqan.hadith.ui.common.MarginNote
+import com.mutqan.hadith.ui.common.RubricHeading
+import com.mutqan.hadith.ui.common.RubricHeadingStyle
+import com.mutqan.hadith.ui.theme.MarginNoteStyle
 import androidx.activity.compose.BackHandler
 import androidx.annotation.StringRes
 import androidx.compose.foundation.BorderStroke
@@ -253,8 +265,9 @@ private fun LibraryBody(
     val atShelf = page.open == null
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 8.dp),
+        // Redesign: a list is lines on the page divided by hairlines, not a stack of cards.
+        verticalArrangement = Arrangement.spacedBy(0.dp),
     ) {
         if (page.hasHeader()) item(key = "header") { GroupHeader(page) }
         if (page.groups.isNotEmpty()) {
@@ -288,7 +301,7 @@ private fun LibraryBody(
 
 @Composable
 private fun SectionLabel(text: String) {
-    Text(text, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    RubricHeading(text, Modifier.padding(top = 12.dp, bottom = 4.dp))
 }
 
 /**
@@ -298,7 +311,7 @@ private fun SectionLabel(text: String) {
 @Composable
 private fun GroupHeader(page: LibraryPage) {
     val above = page.trail.dropLast(1).map { it.displayTitle() }
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(Modifier.padding(bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         if (above.isNotEmpty()) {
             Text(
                 above.joinToString(" / "),
@@ -324,56 +337,46 @@ private fun LibraryPage.showsProgress() = !isSearch && status.total > 0
 /** A group has something to say above its contents when it sits inside another, or has a count or a progress to show. */
 private fun LibraryPage.hasHeader() = open != null && (trail.size > 1 || showsMatchCount() || showsProgress())
 
-@OptIn(ExperimentalLayoutApi::class)
+/** Redesign: where a group stands is one line of margin text; only "due" is in red ink. */
 @Composable
 private fun StatusChips(status: LibraryStatus, dueCount: Int) {
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        StatusChip(stringResource(HadithProgress.NEW.labelRes()), status.unseen)
-        StatusChip(stringResource(HadithProgress.LEARNING.labelRes()), status.learning)
-        StatusChip(stringResource(HadithProgress.MASTERED.labelRes()), status.mastered)
-        if (dueCount > 0) {
-            InfoChip(
-                stringResource(R.string.library_status_count, stringResource(R.string.badge_due), dueCount),
-                container = MaterialTheme.colorScheme.primaryContainer,
-                content = MaterialTheme.colorScheme.onPrimaryContainer,
-            )
-        }
-    }
-}
-
-@Composable
-private fun StatusChip(label: String, count: Int) {
-    InfoChip(
-        stringResource(R.string.library_status_count, label, count),
-        container = MaterialTheme.colorScheme.surfaceVariant,
-        content = MaterialTheme.colorScheme.onSurfaceVariant,
+    val rubric = MutqanTheme.colors.rubric
+    val parts = listOf(
+        stringResource(R.string.library_status_count, stringResource(HadithProgress.NEW.labelRes()), status.unseen),
+        stringResource(R.string.library_status_count, stringResource(HadithProgress.LEARNING.labelRes()), status.learning),
+        stringResource(R.string.library_status_count, stringResource(HadithProgress.MASTERED.labelRes()), status.mastered),
+    )
+    val due = if (dueCount > 0) stringResource(R.string.library_status_count, stringResource(R.string.badge_due), dueCount) else null
+    Text(
+        buildAnnotatedString {
+            append(parts.joinToString(MARGIN_SEPARATOR))
+            if (due != null) {
+                append(MARGIN_SEPARATOR)
+                withStyle(SpanStyle(color = rubric, fontWeight = FontWeight.Medium)) { append(due) }
+            }
+        },
+        style = MarginNoteStyle,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
 }
 
 /** A book or a section on the list: its name, how much is in it and how far the user has come through all of it. */
 @Composable
 private fun GroupCard(group: LibraryGroup, onClick: () -> Unit) {
-    Card(
-        onClick = onClick,
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(18.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-    ) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(group.group.displayTitle(), style = MaterialTheme.typography.titleMedium)
-                    Text(
-                        groupSize(group),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-                Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+    Column(Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick)) {
+        Row(
+            Modifier.padding(vertical = 14.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(group.group.displayTitle(), style = MaterialTheme.typography.titleLarge)
+                MarginNote(listOf(groupSize(group)))
+                if (group.status.total > 0) StatusChips(group.status, group.dueCount)
             }
-            if (group.status.total > 0) StatusChips(group.status, group.dueCount)
+            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = MutqanTheme.colors.rubric)
         }
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
     }
 }
 
@@ -389,24 +392,13 @@ private fun groupSize(group: LibraryGroup): String {
 /** The last card of the shelf: the library will grow, and says so. It leads nowhere, so it is not styled as a book. */
 @Composable
 private fun MoreBooksCard() {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(18.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)),
-    ) {
-        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(
-                stringResource(R.string.library_more_title),
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Text(
-                stringResource(R.string.library_more_body),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
+    Column(Modifier.fillMaxWidth().padding(vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Text(
+            stringResource(R.string.library_more_title),
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        MarginNote(listOf(stringResource(R.string.library_more_body)))
     }
 }
 
@@ -445,34 +437,28 @@ fun LibraryHadithCard(
     trailing: (@Composable () -> Unit)? = null,
 ) {
     val hadith = item.hadith
-    Card(
-        onClick = onClick,
-        modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(18.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-    ) {
-        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    val rubric = MutqanTheme.colors.rubric
+    // Redesign: one entry of the list. The number in red ink, the Companion, two lines of matn and one line of margin:
+    // the takhrij, "due" in red, and the progress. The recall-band pill leaves the list (the reader keeps it).
+    Column(modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick)) {
+        Column(Modifier.padding(vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                Surface(
-                    modifier = Modifier.size(44.dp).clip(CircleShape),
-                    shape = CircleShape,
-                    color = MaterialTheme.colorScheme.primary,
-                    contentColor = MaterialTheme.colorScheme.onPrimary,
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Text(hadith.hadithNumber.toString(), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                    }
-                }
+                Text(
+                    hadith.hadithNumber.toString(),
+                    style = RubricHeadingStyle,
+                    color = rubric,
+                    modifier = Modifier.widthIn(min = 28.dp),
+                )
                 Column(Modifier.weight(1f)) {
-                    Text(hadith.sourceBook, style = MaterialTheme.typography.titleMedium)
                     if (hadith.sahabi.isNotBlank()) {
                         NarratorNameText(
                             stringResource(R.string.sahabi_label, NarratorAliases.canonicalName(hadith.sahabi)),
-                            MaterialTheme.typography.bodyMedium,
-                            MaterialTheme.colorScheme.onSurfaceVariant,
+                            MaterialTheme.typography.titleSmall,
+                            MaterialTheme.colorScheme.onSurface,
                             onOpen = companionOpener(hadith.id),
                         )
+                    } else {
+                        Text(hadith.sourceBook, style = MaterialTheme.typography.titleSmall)
                     }
                 }
                 trailing?.invoke()
@@ -484,20 +470,25 @@ fun LibraryHadithCard(
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.fillMaxWidth(),
             )
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                if (hadith.takhrij.isNotBlank()) InfoChip(hadith.takhrij)
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                ProgressBadge(item.progress, item.metrics?.overallMastery)
                 if (item.isDue) {
-                    InfoChip(
-                        stringResource(R.string.badge_due),
-                        container = MaterialTheme.colorScheme.primaryContainer,
-                        content = MaterialTheme.colorScheme.onPrimaryContainer,
+                    Text(stringResource(R.string.badge_due), style = MarginNoteStyle, fontWeight = FontWeight.Medium, color = rubric)
+                }
+                Box(Modifier.weight(1f))
+                if (hadith.takhrij.isNotBlank()) {
+                    Text(
+                        hadith.takhrij,
+                        style = MarginNoteStyle,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false),
                     )
                 }
-                item.band?.let { InfoChip(stringResource(R.string.band_chip, stringResource(it.labelRes))) }
-                Box(Modifier.weight(1f))
-                ProgressBadge(item.progress, item.metrics?.overallMastery)
             }
         }
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
     }
 }
 
@@ -510,22 +501,23 @@ fun ProgressBadge(progress: HadithProgress, mastery: Float?, modifier: Modifier 
         HadithProgress.LEARNING -> colors.masteryMid
         HadithProgress.MASTERED -> colors.masteryHigh
     }
+    // Redesign: a ring and margin text, no pill.
     Row(
-        modifier = modifier
-            .clip(RoundedCornerShape(50))
-            .background(color.copy(alpha = 0.10f))
-            .border(1.dp, color.copy(alpha = 0.45f), RoundedCornerShape(50))
-            .padding(horizontal = 10.dp, vertical = 4.dp)
-            .semantics(mergeDescendants = true) {},
+        modifier = modifier.semantics(mergeDescendants = true) {},
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         if (progress != HadithProgress.NEW) MasteryRing(progress = mastery ?: 0f, color = color, size = 16.dp, strokeWidth = 2.5.dp)
-        Text(stringResource(progress.labelRes()), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = color)
+        Text(
+            stringResource(progress.labelRes()),
+            style = MarginNoteStyle,
+            fontWeight = FontWeight.Medium,
+            color = if (progress == HadithProgress.NEW) MaterialTheme.colorScheme.onSurfaceVariant else color,
+        )
         if (progress != HadithProgress.NEW && mastery != null) {
             Text(
                 stringResource(R.string.mastery_percent, (mastery * 100).roundToInt()),
-                style = MaterialTheme.typography.labelMedium,
+                style = MarginNoteStyle,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }

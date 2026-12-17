@@ -92,7 +92,7 @@
     <string name="review_title_new">حفظ جديد</string>
     <string name="review_title_single">مراجعة حديث</string>
     <string name="review_title_narrator">أحاديث الراوي</string>
-    <string name="review_progress">%1$d / %2$d</string>
+    <string name="review_progress">%1$d من %2$d</string>
     <string name="review_recall_prompt">استحضر المتن من ذاكرتك، ثم اضغط لكشفه</string>
     <string name="review_reveal_sanad">اضغط لكشف السند</string>
     <string name="review_sanad_title">السند</string>

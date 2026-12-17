@@ -1,15 +1,20 @@
 package com.mutqan.hadith.ui.insights
 
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.ui.semantics.Role
+import com.mutqan.hadith.ui.common.MarginNote
+import com.mutqan.hadith.ui.theme.MutqanTheme
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -92,13 +97,14 @@ fun InsightsScreen(state: UiState<MasteryAnalytics>, actions: InsightsActions, o
         Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.TopCenter) {
             LazyColumn(
                 modifier = Modifier.contentWidth().fillMaxSize(),
-                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp),
+                contentPadding = PaddingValues(horizontal = 20.dp, vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(0.dp),
             ) {
+                // Redesign: three entries on the page, divided by hairlines. The settings entry is gone: the gear in
+                // the top bar already opens them.
                 item { GraphEntry(actions.onOpenGraph) }
                 item { AnalyticsSummary(state, actions.onOpenAnalytics, onRetry) }
                 item { MemoryClocks(state, actions.onOpenAnalytics, onRetry) }
-                item { SettingsEntry(actions.onOpenSettings) }
                 item { Box(Modifier.size(8.dp)) }
             }
         }
@@ -106,46 +112,41 @@ fun InsightsScreen(state: UiState<MasteryAnalytics>, actions: InsightsActions, o
 }
 
 @Composable
-private fun PlainCard(onClick: () -> Unit, colors: CardColors? = null, content: @Composable () -> Unit) {
-    Card(
-        onClick = onClick,
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(24.dp),
-        colors = colors ?: CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest),
-        border = if (colors == null) BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant) else null,
-    ) { content() }
+private fun PlainCard(onClick: () -> Unit, content: @Composable () -> Unit) {
+    Column(Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick)) {
+        Box(Modifier.padding(vertical = 18.dp)) { content() }
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+    }
 }
 
-/** A title over its hint, with the chevron that says the whole card opens something. */
+/** A title over its hint, with the chevron that says the whole entry opens something. */
 @Composable
 private fun CardHeader(title: String, hint: String, leading: (@Composable () -> Unit)? = null) {
     Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
         if (leading != null) leading()
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(title, style = MaterialTheme.typography.titleLarge)
-            Text(hint, style = MaterialTheme.typography.bodyMedium, color = LocalContentColor.current.copy(alpha = 0.78f))
+            Text(hint, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = MutqanTheme.colors.rubric)
     }
 }
 
 @Composable
 private fun GraphEntry(onClick: () -> Unit) {
     PlainCard(onClick) {
-        Box(Modifier.padding(18.dp)) {
-            CardHeader(
-                title = stringResource(R.string.insights_graph_title),
-                hint = stringResource(R.string.insights_graph_hint),
-                leading = { NetworkIcon(tint = MaterialTheme.colorScheme.primary, size = 32.dp) },
-            )
-        }
+        CardHeader(
+            title = stringResource(R.string.insights_graph_title),
+            hint = stringResource(R.string.insights_graph_hint),
+            leading = { NetworkIcon(tint = MutqanTheme.colors.rubric, size = 28.dp) },
+        )
     }
 }
 
 @Composable
 private fun AnalyticsSummary(state: UiState<MasteryAnalytics>, onOpen: () -> Unit, onRetry: () -> Unit) {
     PlainCard(onOpen) {
-        Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             CardHeader(stringResource(R.string.insights_analytics_title), stringResource(R.string.insights_analytics_hint))
             SummaryBody(state, onRetry) { analytics ->
                 Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -175,49 +176,31 @@ private fun RetentionTile(label: String, component: ComponentRetention?, modifie
 /** The streak and the week it was made of, and how many days the memory of each component holds. */
 @Composable
 private fun MemoryClocks(state: UiState<MasteryAnalytics>, onOpen: () -> Unit, onRetry: () -> Unit) {
-    val scheme = MaterialTheme.colorScheme
-    PlainCard(onOpen, CardDefaults.cardColors(containerColor = scheme.secondaryContainer, contentColor = scheme.onSecondaryContainer)) {
-        Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+    // Redesign: no gold card. The streak and its week appear only once there is a streak; the memory clocks are
+    // one line of margin text.
+    PlainCard(onOpen) {
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             CardHeader(stringResource(R.string.insights_memory_title), stringResource(R.string.insights_memory_hint))
             SummaryBody(state, onRetry) { analytics ->
                 val streak = analytics.streak
-                Text(
-                    if (streak.current > 0) {
-                        pluralStringResource(R.plurals.home_streak_days, streak.current, streak.current)
-                    } else {
-                        stringResource(R.string.home_streak_none)
-                    },
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                )
-                WeekStrip(streak.lastSevenDays)
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    ClockChip(R.string.insights_clock_matn, analytics.retention.matn)
-                    ClockChip(R.string.insights_clock_sanad, analytics.retention.sanad)
+                if (streak.current > 0) {
+                    Text(
+                        pluralStringResource(R.plurals.home_streak_days, streak.current, streak.current),
+                        style = MaterialTheme.typography.titleMedium,
+                    )
+                    WeekStrip(streak.lastSevenDays)
                 }
+                MarginNote(listOf(clockText(R.string.insights_clock_matn, analytics.retention.matn), clockText(R.string.insights_clock_sanad, analytics.retention.sanad)))
             }
         }
     }
 }
 
 @Composable
-private fun ClockChip(label: Int, component: ComponentRetention?) {
+private fun clockText(label: Int, component: ComponentRetention?): String {
     val value = component?.let { stringResource(R.string.insights_clock_value, formatDays(it.averageStabilityDays)) }
         ?: stringResource(R.string.mastery_none)
-    InfoChip(
-        stringResource(label, value),
-        container = MaterialTheme.colorScheme.surface.copy(alpha = 0.7f),
-        content = MaterialTheme.colorScheme.onSurface,
-    )
-}
-
-@Composable
-private fun SettingsEntry(onClick: () -> Unit) {
-    PlainCard(onClick) {
-        Box(Modifier.padding(18.dp)) {
-            CardHeader(stringResource(R.string.settings_open), stringResource(R.string.insights_settings_hint))
-        }
-    }
+    return stringResource(label, value)
 }
 
 /** What a summary card shows while its figures load or fail; the card itself is always there. */

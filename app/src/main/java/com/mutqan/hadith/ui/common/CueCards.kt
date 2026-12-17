@@ -23,24 +23,24 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.mutqan.hadith.R
+import com.mutqan.hadith.ui.theme.MarginNoteStyle
+import com.mutqan.hadith.ui.theme.MatnCompactTextStyle
+import androidx.compose.material3.TextButton
 import com.mutqan.hadith.domain.usecase.CompanionBio
 
-/** The Companion who narrates the hadith, in large type: the first thing the reader and the review card say about it. */
+/**
+ * The Companion who narrates the hadith, in large type: the first thing the reader and the review card say about it.
+ * Redesign: a line on the paper (a faint label, then the name in Amiri), not a tinted card.
+ */
 @Composable
 fun SahabiCard(name: String, onOpen: (() -> Unit)? = null) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(24.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
-    ) {
-        Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(
-                stringResource(R.string.study_sahabi_title),
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onPrimaryContainer,
-            )
-            NarratorNameText(name, MaterialTheme.typography.headlineMedium, MaterialTheme.colorScheme.onPrimaryContainer, onOpen = onOpen)
-        }
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(0.dp)) {
+        Text(
+            stringResource(R.string.study_sahabi_title),
+            style = MarginNoteStyle,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        NarratorNameText(name, MaterialTheme.typography.headlineSmall, MaterialTheme.colorScheme.onSurface, onOpen = onOpen)
     }
 }
 
@@ -51,43 +51,25 @@ fun SahabiCard(name: String, onOpen: (() -> Unit)? = null) {
 @Composable
 fun CompanionBioCard(bio: CompanionBio) {
     var open by rememberSaveable(bio.name) { mutableStateOf(false) }
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(24.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-    ) {
-        Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Row(
-                Modifier.fillMaxWidth().clickable(role = Role.Button) { open = !open },
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
-            ) {
-                Text(stringResource(R.string.study_bio_title), style = MaterialTheme.typography.titleMedium)
-                Text(
-                    stringResource(if (open) R.string.study_bio_hide else R.string.study_bio_show),
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.primary,
-                )
+    PageSection(
+        title = stringResource(R.string.study_bio_title),
+        action = {
+            TextButton(onClick = { open = !open }) {
+                Text(stringResource(if (open) R.string.study_bio_hide else R.string.study_bio_show))
             }
-            if (open) bio.paragraphs.forEach { Text(it, style = MaterialTheme.typography.bodyLarge) }
-        }
+        },
+    ) {
+        if (open) bio.paragraphs.forEach { Text(it, style = MaterialTheme.typography.bodyLarge) }
     }
 }
 
-/** The collectors who recorded the hadith, in large type, worded as the author gives them («رواه مسلم»). */
+/** The collectors who recorded the hadith, worded as the author gives them («رواه مسلم»): a short note under the matn. */
 @Composable
 fun MukhrijCard(takhrij: String) {
-    Card(
+    Text(
+        takhrij,
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(24.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
-    ) {
-        Text(
-            takhrij,
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 18.dp),
-            style = MaterialTheme.typography.headlineSmall,
-            color = MaterialTheme.colorScheme.onSecondaryContainer,
-        )
-    }
+        style = MatnCompactTextStyle,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
 }

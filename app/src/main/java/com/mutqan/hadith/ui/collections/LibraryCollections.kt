@@ -79,7 +79,7 @@ fun CollectButton(filed: Boolean, onClick: () -> Unit) {
     IconButton(onClick = onClick, modifier = Modifier.semantics { contentDescription = label }) {
         BookmarkIcon(
             filled = filed,
-            tint = if (filed) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant, // Redesign: the filled shape says "filed"; red ink is kept for the one action.
         )
     }
 }

@@ -1,5 +1,6 @@
 package com.mutqan.hadith.ui.review
 
+import androidx.compose.foundation.layout.height
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedContentTransitionScope.SlideDirection
 import androidx.compose.animation.AnimatedVisibility
@@ -138,6 +139,7 @@ fun ReviewScreen(
                         Text(
                             stringResource(R.string.review_progress, session.index + 1, session.queue.size),
                             style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.padding(horizontal = 16.dp),
                         )
                     }
@@ -175,8 +177,10 @@ fun ReviewContent(
         if (session.isBatched) BatchLabel(session)
         LinearProgressIndicator(
             progress = { session.index.toFloat() / session.queue.size },
-            modifier = Modifier.fillMaxWidth(),
-            trackColor = MaterialTheme.colorScheme.surfaceVariant,
+            modifier = Modifier.fillMaxWidth().height(2.dp),
+            trackColor = MaterialTheme.colorScheme.outlineVariant,
+            gapSize = 0.dp,
+            drawStopIndicator = {},
         )
         session.unlock?.let { unlock ->
             val links = session.queue.firstOrNull { it.hadithId == unlock.hadithId }?.links.orEmpty()

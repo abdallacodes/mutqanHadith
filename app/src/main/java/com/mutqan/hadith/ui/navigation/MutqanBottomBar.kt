@@ -1,5 +1,12 @@
 package com.mutqan.hadith.ui.navigation
 
+import androidx.compose.foundation.layout.Column
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBarItemDefaults
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
+import com.mutqan.hadith.ui.theme.MutqanTheme
 import androidx.annotation.StringRes
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Home
@@ -31,7 +38,18 @@ enum class TopLevelTab(val route: String, @StringRes val label: Int) {
 
 @Composable
 fun MutqanBottomBar(currentRoute: String?, onSelect: (TopLevelTab) -> Unit, modifier: Modifier = Modifier) {
-    NavigationBar(modifier) {
+    // Redesign: the bar is the page with a hairline above it; the open tab is in red ink, with no pill behind it.
+    val rubric = MutqanTheme.colors.rubric
+    val itemColors = NavigationBarItemDefaults.colors(
+        selectedIconColor = rubric,
+        selectedTextColor = rubric,
+        indicatorColor = Color.Transparent,
+        unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+        unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+    Column(modifier) {
+    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+    NavigationBar(containerColor = MaterialTheme.colorScheme.background, tonalElevation = 0.dp) {
         TopLevelTab.entries.forEach { tab ->
             NavigationBarItem(
                 selected = tab.route == currentRoute,
@@ -45,8 +63,10 @@ fun MutqanBottomBar(currentRoute: String?, onSelect: (TopLevelTab) -> Unit, modi
                 },
                 label = { Text(stringResource(tab.label)) },
                 alwaysShowLabel = true,
+                colors = itemColors,
             )
         }
+    }
     }
 }
 

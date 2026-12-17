@@ -103,28 +103,33 @@ fun MasteryBadge(label: String, mastery: Float?, modifier: Modifier = Modifier) 
     } else {
         stringResource(R.string.mastery_percent, (mastery * 100).roundToInt())
     }
+    // Redesign: a ring and a line of margin text on the paper, not a pill.
     Row(
         modifier = modifier
-            .clip(RoundedCornerShape(50))
-            .background(color.copy(alpha = 0.10f))
-            .border(1.dp, color.copy(alpha = 0.45f), RoundedCornerShape(50))
-            .padding(horizontal = 10.dp, vertical = 4.dp)
+            .padding(vertical = 2.dp)
             .semantics(mergeDescendants = true) {},
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        MasteryRing(progress = mastery ?: 0f, color = color, size = 18.dp)
+        MasteryRing(progress = mastery ?: 0f, color = color, size = 16.dp, strokeWidth = 2.5.dp)
         Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Text(value, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = color)
     }
 }
 
 @Composable
-fun InfoChip(text: String, modifier: Modifier = Modifier, container: Color = MaterialTheme.colorScheme.secondaryContainer, content: Color = MaterialTheme.colorScheme.onSecondaryContainer) {
-    Surface(modifier = modifier, shape = RoundedCornerShape(50), color = container, contentColor = content) {
+fun InfoChip(text: String, modifier: Modifier = Modifier, container: Color = Color.Transparent, content: Color = MaterialTheme.colorScheme.onSurfaceVariant) {
+    // Redesign: a small tag with a hairline, no fill unless a caller asks for one (a drill's state).
+    Surface(
+        modifier = modifier,
+        shape = RoundedCornerShape(6.dp),
+        color = container,
+        contentColor = content,
+        border = if (container == Color.Transparent) androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant) else null,
+    ) {
         Text(
             text,
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 3.dp),
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 1.dp),
             style = MaterialTheme.typography.labelMedium,
         )
     }
@@ -134,7 +139,7 @@ fun InfoChip(text: String, modifier: Modifier = Modifier, container: Color = Mat
 @Composable
 fun MutqanTopBar(title: String, onBack: (() -> Unit)?, actions: @Composable RowScope.() -> Unit = {}) {
     CenterAlignedTopAppBar(
-        title = { Text(title, style = MaterialTheme.typography.titleLarge) },
+        title = { Text(title, style = MaterialTheme.typography.titleLarge, color = MutqanTheme.colors.rubric) },
         navigationIcon = {
             if (onBack != null) {
                 IconButton(onClick = onBack) {
@@ -237,15 +242,21 @@ fun ChainNode(
         ChainNodeState.Correct -> colors.correctContainer.copy(alpha = 0.55f)
         ChainNodeState.Masked -> scheme.primaryContainer.copy(alpha = 0.45f)
         ChainNodeState.Highlighted -> scheme.primaryContainer.copy(alpha = 0.7f)
-        ChainNodeState.Normal -> scheme.surfaceContainerLowest
+        ChainNodeState.Normal -> Color.Transparent
     }
     val line = scheme.outlineVariant
 
     Row(modifier = modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         Column(Modifier.width(32.dp).fillMaxHeight(), horizontalAlignment = Alignment.CenterHorizontally) {
             Box(Modifier.width(2.dp).height(10.dp).background(if (isFirst) Color.Transparent else line))
+            // Redesign: the step is an outlined ring on the paper, its number in red ink; a drill state fills it.
+            val filled = state != ChainNodeState.Normal && state != ChainNodeState.Highlighted
             Box(
-                Modifier.size(28.dp).clip(CircleShape).background(if (state == ChainNodeState.Normal) scheme.primary else accent),
+                Modifier
+                    .size(26.dp)
+                    .clip(CircleShape)
+                    .background(if (filled) accent else scheme.background)
+                    .border(1.dp, if (filled) accent else colors.rubric.copy(alpha = 0.6f), CircleShape),
                 contentAlignment = Alignment.Center,
             ) {
                 if (position != null) {
@@ -253,10 +264,10 @@ fun ChainNode(
                         position.toString(),
                         style = MaterialTheme.typography.labelMedium,
                         fontWeight = FontWeight.Bold,
-                        color = scheme.onPrimary,
+                        color = if (filled) scheme.onPrimary else colors.rubric,
                     )
                 } else {
-                    Box(Modifier.size(10.dp).clip(CircleShape).background(scheme.onPrimary))
+                    Box(Modifier.size(8.dp).clip(CircleShape).background(if (filled) scheme.onPrimary else colors.rubric))
                 }
             }
             Box(Modifier.width(2.dp).weight(1f).background(if (isLast) Color.Transparent else line))
@@ -270,9 +281,10 @@ fun ChainNode(
                 .then(if (onClick != null) Modifier.clip(shape).clickable(role = Role.Button, onClick = onClick) else Modifier),
             shape = shape,
             color = container,
-            border = androidx.compose.foundation.BorderStroke(if (state == ChainNodeState.Normal) 1.dp else 2.dp, accent),
+            border = if (state == ChainNodeState.Normal) null else androidx.compose.foundation.BorderStroke(if (state == ChainNodeState.Highlighted) 1.dp else 2.dp, accent),
         ) {
-            Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            val inset = if (state == ChainNodeState.Normal) 4.dp else 14.dp
+            Column(Modifier.fillMaxWidth().padding(horizontal = inset, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 if (name == null) {
                     Text(
                         stringResource(R.string.missing_masked),
@@ -287,10 +299,13 @@ fun ChainNode(
                         Text(fullName, style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
                     }
                 }
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                    if (!tier.isNullOrBlank()) InfoChip(tierLabel(tier), container = scheme.surfaceVariant, content = scheme.onSurfaceVariant)
-                    if (!term.isNullOrBlank()) InfoChip(term)
-                    if (!badge.isNullOrBlank()) InfoChip(badge, container = scheme.primary, content = scheme.onPrimary)
+                // One line of margin text: the transmission term in red ink, then the tier and any badge.
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    if (!term.isNullOrBlank()) {
+                        Text(term, style = com.mutqan.hadith.ui.theme.MarginNoteStyle, fontWeight = FontWeight.Medium, color = colors.rubric)
+                    }
+                    val note = listOfNotNull(tier?.takeIf { it.isNotBlank() }?.let { tierLabel(it) }, badge?.takeIf { it.isNotBlank() })
+                    if (note.isNotEmpty()) MarginNote(note)
                     if (state == ChainNodeState.Missed) {
                         Spacer(Modifier.weight(1f))
                         Text(
@@ -333,9 +348,7 @@ fun StatTile(
 ) {
     Column(
         modifier
-            .clip(RoundedCornerShape(14.dp))
-            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f))
-            .padding(horizontal = 10.dp, vertical = 12.dp)
+            .padding(horizontal = 8.dp, vertical = 8.dp)
             .semantics(mergeDescendants = true) {},
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(2.dp),

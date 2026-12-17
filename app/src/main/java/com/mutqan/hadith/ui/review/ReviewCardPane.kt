@@ -1,5 +1,9 @@
 package com.mutqan.hadith.ui.review
 
+import com.mutqan.hadith.ui.common.MarginNote
+import com.mutqan.hadith.ui.common.MatnFrame
+import com.mutqan.hadith.ui.common.PageSection
+import com.mutqan.hadith.ui.theme.MutqanTheme
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -94,21 +98,11 @@ internal fun CardPane(
     val core = !layer.opensSanad
     val matn = if (core && frame.hideTashkeel) ArabicNormalizer.stripDiacritics(card.matn) else card.matn
     Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            InfoChip(card.sourceBook)
-            InfoChip(
-                stringResource(R.string.hadith_number, card.hadithNumber),
-                container = MaterialTheme.colorScheme.primaryContainer,
-                content = MaterialTheme.colorScheme.onPrimaryContainer,
-            )
-            if (card.grade.isNotBlank()) {
-                InfoChip(card.grade, container = MaterialTheme.colorScheme.surfaceVariant, content = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-        }
-        if (!frame.practice) LayerBadge(card.layer)
+        // Redesign: the card's facts are one line of margin text; the layer waits until the matn is on screen (P1-2).
+        MarginNote(listOf(card.sourceBook, stringResource(R.string.hadith_number, card.hadithNumber), card.grade))
         // At layer 1 the Companion and the takhrij are cues for the matn: given as hints while it is being recalled,
         // and in full once it is on screen.
         if (core) {
@@ -118,15 +112,9 @@ internal fun CardPane(
             SahabiCard(card.sahabi, onOpen = companionOpener(card.hadithId))
         }
 
-        Card(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clickable(enabled = stage != card.finalStage, onClick = onReveal),
-            shape = RoundedCornerShape(24.dp),
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest),
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-        ) {
-            Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        // The matn in its ruled frame; a tap anywhere on it turns the card over.
+        MatnFrame(Modifier.clickable(enabled = stage != card.finalStage, onClick = onReveal)) {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 AnimatedVisibility(stage == CardStage.RECALL, enter = fadeIn(), exit = fadeOut() + shrinkVertically()) {
                     Box(Modifier.fillMaxWidth().heightIn(min = 160.dp), contentAlignment = Alignment.Center) {
                         Text(
@@ -147,11 +135,11 @@ internal fun CardPane(
                 }
                 AnimatedVisibility(stage == CardStage.MATN && !core, enter = fadeIn(), exit = fadeOut()) {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        HorizontalDivider()
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                         Text(
                             stringResource(R.string.review_reveal_sanad),
                             style = MaterialTheme.typography.titleSmall,
-                            color = MaterialTheme.colorScheme.primary,
+                            color = MutqanTheme.colors.rubric,
                             modifier = Modifier.fillMaxWidth(),
                             textAlign = TextAlign.Center,
                         )
@@ -165,18 +153,14 @@ internal fun CardPane(
 
         // And the collectors last, after the matn, once it is on screen.
         if (stage != CardStage.RECALL && card.takhrij.isNotBlank()) MukhrijCard(card.takhrij)
+        if (!frame.practice && stage != CardStage.RECALL) LayerBadge(card.layer, showProgress = false)
 
         if (core) {
             if (stage != CardStage.RECALL) TashkeelToggle(frame.hideTashkeel, onToggleTashkeel)
             SanadLockedPanel(onExplainLock, card, canPeek = stage != CardStage.RECALL)
         } else if (stage == CardStage.SANAD && !frame.practice) {
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(stringResource(R.string.home_drills), style = MaterialTheme.typography.titleMedium)
-                Text(
-                    stringResource(R.string.review_drills_hint),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+            PageSection(title = stringResource(R.string.home_drills)) {
+                MarginNote(listOf(stringResource(R.string.review_drills_hint)))
                 SanadDrillButtons(card.hadithId, SanadDrillPolicy.openDrills(card.layer, card.links), onSanadBuilder, onMissingLink, onOrderChain)
             }
         }

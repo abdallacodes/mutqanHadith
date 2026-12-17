@@ -84,7 +84,7 @@
     <string name="review_title_new">Learn New</string>
     <string name="review_title_single">Review Hadith</string>
     <string name="review_title_narrator">Narrator\'s Hadiths</string>
-    <string name="review_progress">%1$d / %2$d</string>
+    <string name="review_progress">%1$d of %2$d</string>
     <string name="review_recall_prompt">Recall the matn from memory, then tap to reveal it</string>
     <string name="review_reveal_sanad">Tap to reveal the sanad</string>
     <string name="review_sanad_title">Sanad</string>

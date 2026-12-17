@@ -1,5 +1,15 @@
 package com.mutqan.hadith.ui.study
 
+import androidx.compose.foundation.background
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.IconButton
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
+import com.mutqan.hadith.ui.common.MarginNote
+import com.mutqan.hadith.ui.common.MatnFrame
+import com.mutqan.hadith.ui.common.PageSection
+import com.mutqan.hadith.ui.theme.MarginNoteStyle
+import com.mutqan.hadith.ui.theme.MutqanTheme
 import android.content.ClipData
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
@@ -215,47 +225,38 @@ private fun StudyContent(
     onOrderChain: (Long) -> Unit = {},
 ) {
     val hadith = ui.study.hadith.hadith
+    // Redesign: page first. The Companion, the framed matn and its takhrij lead; the chain, the stage and the
+    // drills follow as ruled sections of the margin (review P1-1, P1-8).
     Column(
-        modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
+        modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(20.dp),
     ) {
         StudyHeader(hadith, ui.study.band)
         if (hadith.sahabi.isNotBlank()) SahabiCard(NarratorAliases.canonicalName(hadith.sahabi), onOpen = companionOpener(hadith.id))
-        ui.study.companionBio?.let { CompanionBioCard(it) }
-        ui.study.layer?.let { LayerCard(hadith.id, it, ui.study.hadith.sanad, onSanadBuilder, onMissingLink, onOrderChain) }
-        MatnCard(hadith, ui.textScale, ui.showTashkeel, onSmaller, onLarger)
-        if (hadith.takhrij.isNotBlank()) MukhrijCard(hadith.takhrij)
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            MatnCard(hadith, ui.textScale, ui.showTashkeel, onSmaller, onLarger)
+            if (hadith.takhrij.isNotBlank()) MukhrijCard(hadith.takhrij)
+        }
         SanadCard(ui.study)
+        ui.study.layer?.let { LayerCard(hadith.id, it, ui.study.hadith.sanad, onSanadBuilder, onMissingLink, onOrderChain) }
+        ui.study.companionBio?.let { CompanionBioCard(it) }
+        Spacer(Modifier.height(8.dp))
     }
 }
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun StudyHeader(hadith: HadithEntity, band: RecallBand?) {
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
         Text(hadith.sourceBook, style = MaterialTheme.typography.headlineSmall)
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            InfoChip(
+        MarginNote(
+            listOfNotNull(
                 stringResource(R.string.hadith_number, hadith.hadithNumber),
-                container = MaterialTheme.colorScheme.primaryContainer,
-                content = MaterialTheme.colorScheme.onPrimaryContainer,
-            )
-            if (hadith.grade.isNotBlank()) {
-                InfoChip(
-                    stringResource(R.string.study_grade, hadith.grade),
-                    container = MaterialTheme.colorScheme.surfaceVariant,
-                    content = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            band?.let { InfoChip(stringResource(R.string.band_chip, stringResource(it.labelRes))) }
-        }
-        if (hadith.chapter.isNotBlank()) {
-            Text(
-                stringResource(R.string.study_chapter, hadith.chapter),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
+                hadith.grade.takeIf { it.isNotBlank() }?.let { stringResource(R.string.study_grade, it) },
+                band?.let { stringResource(R.string.band_chip, stringResource(it.labelRes)) },
+            ),
+        )
+        if (hadith.chapter.isNotBlank()) MarginNote(listOf(stringResource(R.string.study_chapter, hadith.chapter)))
     }
 }
 
@@ -271,26 +272,18 @@ private fun LayerCard(
 ) {
     var explainingLock by rememberSaveable { mutableStateOf(false) }
     if (explainingLock) LayerLockSheet(onDismiss = { explainingLock = false })
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(24.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-    ) {
-        Column(Modifier.padding(horizontal = 16.dp, vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text(stringResource(R.string.study_layer_title), style = MaterialTheme.typography.titleLarge)
-            LayerBadge(status)
-            Text(
-                stringResource(status.layer.descriptionRes),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            if (status.layer.opensSanad) {
-                Text(stringResource(R.string.home_drills), style = MaterialTheme.typography.titleMedium)
-                SanadDrillButtons(hadithId, SanadDrillPolicy.openDrills(status, chain), onSanadBuilder, onMissingLink, onOrderChain)
-            } else {
-                LockedHint(stringResource(R.string.study_drills_locked), onClick = { explainingLock = true })
-            }
+    PageSection(title = stringResource(R.string.study_layer_title)) {
+        LayerBadge(status)
+        Text(
+            stringResource(status.layer.descriptionRes),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        if (status.layer.opensSanad) {
+            Text(stringResource(R.string.home_drills), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 8.dp))
+            SanadDrillButtons(hadithId, SanadDrillPolicy.openDrills(status, chain), onSanadBuilder, onMissingLink, onOrderChain)
+        } else {
+            LockedHint(stringResource(R.string.study_drills_locked), onClick = { explainingLock = true })
         }
     }
 }
@@ -317,40 +310,9 @@ private fun MatnCard(hadith: HadithEntity, scale: Float, showTashkeel: Boolean, 
     val smaller = stringResource(R.string.study_text_smaller)
     val larger = stringResource(R.string.study_text_larger)
 
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(24.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-    ) {
-        Column(Modifier.padding(horizontal = 20.dp, vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text(stringResource(R.string.study_matn_title), style = MaterialTheme.typography.titleLarge)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                OutlinedIconButton(
-                    onClick = onSmaller,
-                    enabled = MatnScale.canShrink(scale),
-                    modifier = Modifier.semantics { contentDescription = smaller },
-                ) { Text("−", style = MaterialTheme.typography.titleLarge) }
-                Text(
-                    stringResource(R.string.study_text_size, (scale * 100).roundToInt()),
-                    style = MaterialTheme.typography.labelLarge,
-                    textAlign = TextAlign.Center,
-                )
-                OutlinedIconButton(
-                    onClick = onLarger,
-                    enabled = MatnScale.canGrow(scale),
-                    modifier = Modifier.semantics { contentDescription = larger },
-                ) { Text("+", style = MaterialTheme.typography.titleLarge) }
-                Box(Modifier.weight(1f))
-                TextButton(
-                    onClick = {
-                        scope.launch {
-                            clipboard.setClipEntry(ClipEntry(ClipData.newPlainText(hadith.sourceBook, copyText)))
-                            copied = true
-                        }
-                    },
-                ) { Text(stringResource(if (copied) R.string.study_copied else R.string.study_copy)) }
-            }
+    // Redesign: the matn alone sits in the ruled frame; its size and copy controls are a quiet line under it.
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        MatnFrame {
             // The matn follows the text size; the line height follows it too, so stacked tashkeel never touches the line above.
             SelectionContainer {
                 Text(
@@ -360,6 +322,33 @@ private fun MatnCard(hadith: HadithEntity, scale: Float, showTashkeel: Boolean, 
                 )
             }
         }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            IconButton(
+                onClick = onSmaller,
+                enabled = MatnScale.canShrink(scale),
+                modifier = Modifier.semantics { contentDescription = smaller },
+            ) { Text("−", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+            Text(
+                stringResource(R.string.study_text_size, (scale * 100).roundToInt()),
+                style = MarginNoteStyle,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+            )
+            IconButton(
+                onClick = onLarger,
+                enabled = MatnScale.canGrow(scale),
+                modifier = Modifier.semantics { contentDescription = larger },
+            ) { Text("+", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+            Box(Modifier.weight(1f))
+            TextButton(
+                onClick = {
+                    scope.launch {
+                        clipboard.setClipEntry(ClipEntry(ClipData.newPlainText(hadith.sourceBook, copyText)))
+                        copied = true
+                    }
+                },
+            ) { Text(stringResource(if (copied) R.string.study_copied else R.string.study_copy)) }
+        }
     }
 }
 
@@ -368,40 +357,22 @@ private fun SanadCard(study: HadithStudy) {
     val hadith = study.hadith
     // Hidden until asked for: the chain is something to recall, not to read off the page.
     var shown by rememberSaveable(hadith.hadith.id) { mutableStateOf(false) }
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(24.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-    ) {
-        Column(Modifier.padding(horizontal = 16.dp, vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text(stringResource(R.string.study_sanad_title), style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
-                TextButton(onClick = { shown = !shown }) {
-                    Text(stringResource(if (shown) R.string.study_sanad_hide else R.string.study_sanad_show))
-                }
+    PageSection(
+        title = stringResource(R.string.study_sanad_title),
+        action = {
+            TextButton(onClick = { shown = !shown }) {
+                Text(stringResource(if (shown) R.string.study_sanad_hide else R.string.study_sanad_show))
             }
-            if (shown) {
-                Text(
-                    stringResource(R.string.study_sanad_hint),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                SanadTimeline(collector = hadith.hadith.collector, links = hadith.sanad)
-                if (hadith.hadith.sanadSource.isNotBlank()) {
-                    Text(
-                        stringResource(R.string.study_sanad_source, hadith.hadith.sanadSource),
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-                if (hadith.sanad.size == 1) {
-                    Text(
-                        stringResource(R.string.study_sanad_short_note),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
+        },
+    ) {
+        if (shown) {
+            MarginNote(listOf(stringResource(R.string.study_sanad_hint)))
+            SanadTimeline(collector = hadith.hadith.collector, links = hadith.sanad)
+            if (hadith.hadith.sanadSource.isNotBlank()) {
+                MarginNote(listOf(stringResource(R.string.study_sanad_source, hadith.hadith.sanadSource)))
+            }
+            if (hadith.sanad.size == 1) {
+                MarginNote(listOf(stringResource(R.string.study_sanad_short_note)))
             }
         }
     }
@@ -411,9 +382,11 @@ private fun SanadCard(study: HadithStudy) {
 @Composable
 private fun StudyFooter(ui: HadithStudyUi, onStart: () -> Unit, onReview: (Long) -> Unit) {
     val study = ui.study
-    Surface(tonalElevation = 3.dp, shadowElevation = 6.dp, color = MaterialTheme.colorScheme.surface) {
+    // Redesign: flat. A hairline separates the action from the page; no lift, no shadow.
+    Column(Modifier.background(MaterialTheme.colorScheme.background)) {
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
         Column(
-            Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 16.dp, vertical = 12.dp),
+            Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 20.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
@@ -444,11 +417,11 @@ private fun RetentionSummary(study: HadithStudy) {
     val layer = study.layer?.layer ?: MemorizationLayer.LAYER_3_TRANSMISSION_TERMS
     // The weaker component is what decides how urgent a review is, so it is the headline number;
     // while the chain is not part of the memorization yet only the matn counts.
-    val overall = retention.weakestIn(layer)
+    // Redesign: no headline number. One line names what is measured; the due state is said in red ink.
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-        Column(Modifier.weight(1f)) {
-            Text(stringResource(R.string.study_retention_title), style = MaterialTheme.typography.labelLarge)
-            Text(
+        MarginNote(
+            listOf(
+                stringResource(R.string.study_retention_title),
                 if (layer.opensSanad) {
                     stringResource(
                         R.string.study_retention_detail,
@@ -458,28 +431,17 @@ private fun RetentionSummary(study: HadithStudy) {
                 } else {
                     stringResource(R.string.study_retention_detail_matn, (retention.matn * 100).roundToInt())
                 },
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-        if (study.isDue) {
-            InfoChip(
-                stringResource(R.string.badge_due),
-                container = MaterialTheme.colorScheme.primaryContainer,
-                content = MaterialTheme.colorScheme.onPrimaryContainer,
-            )
-        }
-        Text(
-            stringResource(R.string.mastery_percent, (overall * 100).roundToInt()),
-            style = MaterialTheme.typography.headlineSmall,
-            fontWeight = FontWeight.Bold,
-            color = masteryColor(overall),
+            ),
+            modifier = Modifier.weight(1f),
         )
+        if (study.isDue) {
+            Text(stringResource(R.string.badge_due), style = MaterialTheme.typography.labelLarge, color = MutqanTheme.colors.rubric)
+        }
     }
 }
 
 private const val GLYPH_WITH_TASHKEEL = "\u0628\u064E" // ba with a fatha
 private const val GLYPH_WITHOUT_TASHKEEL = "\u0628" // ba bare
-private const val MATN_BASE_SP = 24f
-private const val MATN_BASE_LINE_SP = 46f
+private const val MATN_BASE_SP = 25f
+private const val MATN_BASE_LINE_SP = 48f
 private const val COPIED_FOR_MS = 2_000L

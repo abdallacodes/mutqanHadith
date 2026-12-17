@@ -1,5 +1,9 @@
 package com.mutqan.hadith.ui.home
 
+import androidx.compose.material3.HorizontalDivider
+import com.mutqan.hadith.ui.common.MarginNote
+import com.mutqan.hadith.ui.common.PageSection
+import com.mutqan.hadith.ui.theme.MarginNoteStyle
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -138,8 +142,8 @@ fun HomeScreen(
 fun HomeContent(dashboard: StudyDashboard, actions: HomeActions, modifier: Modifier = Modifier) {
     LazyColumn(
         modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
+        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(24.dp),
     ) {
         // Only a running streak is worth a card; an invitation to start one is noise on a screen that already says what to do.
         if (dashboard.streak.current > 0) item { StreakHeader(dashboard.streak) }
@@ -155,8 +159,7 @@ fun HomeContent(dashboard: StudyDashboard, actions: HomeActions, modifier: Modif
 /** The test on the whole book: a self-graded pass over every hadith that leaves each one with the status it earned. */
 @Composable
 private fun BookTestSection(onStart: () -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        SectionTitle(stringResource(R.string.booktest_section_title))
+    PageSection(title = stringResource(R.string.booktest_section_title)) {
         Text(
             stringResource(R.string.booktest_section_body),
             style = MaterialTheme.typography.bodyMedium,
@@ -166,73 +169,46 @@ private fun BookTestSection(onStart: () -> Unit) {
     }
 }
 
-@Composable
-private fun SectionTitle(text: String) {
-    Text(text, style = MaterialTheme.typography.titleLarge)
-}
-
+/** Redesign: a running streak is one line of margin text at the head of the page, not a gold card. */
 @Composable
 private fun StreakHeader(streak: StudyStreak) {
-    val scheme = MaterialTheme.colorScheme
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(24.dp),
-        colors = CardDefaults.cardColors(containerColor = scheme.secondaryContainer, contentColor = scheme.onSecondaryContainer),
-    ) {
-        Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(
-                if (streak.current > 0) {
-                    pluralStringResource(R.plurals.home_streak_days, streak.current, streak.current)
-                } else {
-                    stringResource(R.string.home_streak_none)
-                },
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold,
-            )
-            if (streak.current > 0) {
-                Text(
-                    stringResource(if (streak.studiedToday) R.string.analytics_streak_today_done else R.string.analytics_streak_today_pending),
-                    style = MaterialTheme.typography.bodyMedium,
-                )
-            }
-        }
-    }
+    MarginNote(
+        listOf(
+            pluralStringResource(R.plurals.home_streak_days, streak.current, streak.current),
+            stringResource(if (streak.studiedToday) R.string.analytics_streak_today_done else R.string.analytics_streak_today_pending),
+        ),
+    )
 }
 
 @Composable
 private fun DailyReviewSection(dashboard: StudyDashboard, onStart: () -> Unit, onStartAhead: () -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        SectionTitle(stringResource(R.string.home_review_title))
+    // Redesign: the day's review is the first section of the page, on the paper; its button is the one red action.
+    PageSection(title = stringResource(R.string.home_review_title), rule = false) {
         when {
-            dashboard.dueCount > 0 -> Card(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(24.dp),
-                colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.primaryContainer,
-                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                ),
-            ) {
-                Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                    if (ReviewBatching.isBacklog(dashboard.dueCount)) {
-                        val batch = ReviewBatching.nextBatchSize(dashboard.dueCount)
-                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Text(
-                                pluralStringResource(R.plurals.home_review_batch, batch, batch, dashboard.dueCount),
-                                style = MaterialTheme.typography.titleMedium,
-                            )
-                            Text(stringResource(R.string.home_review_backlog_note), style = MaterialTheme.typography.bodyMedium)
-                        }
-                    } else {
+            dashboard.dueCount > 0 -> Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                if (ReviewBatching.isBacklog(dashboard.dueCount)) {
+                    val batch = ReviewBatching.nextBatchSize(dashboard.dueCount)
+                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         Text(
-                            pluralStringResource(R.plurals.home_review_due, dashboard.dueCount, dashboard.dueCount),
-                            style = MaterialTheme.typography.titleMedium,
+                            pluralStringResource(R.plurals.home_review_batch, batch, batch, dashboard.dueCount),
+                            style = MaterialTheme.typography.bodyLarge,
+                        )
+                        Text(
+                            stringResource(R.string.home_review_backlog_note),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
-                    SessionEstimate(dashboard.dueCount)
-                    Button(onClick = onStart, modifier = Modifier.fillMaxWidth().height(52.dp)) {
-                        Text(stringResource(R.string.home_review_start), style = MaterialTheme.typography.titleMedium)
-                    }
+                } else {
+                    Text(
+                        pluralStringResource(R.plurals.home_review_due, dashboard.dueCount, dashboard.dueCount),
+                        style = MaterialTheme.typography.bodyLarge,
+                    )
                 }
+                Button(onClick = onStart, modifier = Modifier.fillMaxWidth().height(52.dp)) {
+                    Text(stringResource(R.string.home_review_start), style = MaterialTheme.typography.titleMedium)
+                }
+                SessionEstimate(dashboard.dueCount)
             }
             dashboard.studiedCount > 0 -> ReviewDoneBadge()
             else -> Text(
@@ -271,7 +247,8 @@ private fun SessionEstimate(dueCount: Int) {
             pluralStringResource(R.plurals.hadith_count, hadiths, hadiths),
             pluralStringResource(R.plurals.home_review_minutes, minutes, minutes),
         ),
-        style = MaterialTheme.typography.labelLarge,
+        style = MarginNoteStyle,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = Modifier.fillMaxWidth(),
         textAlign = TextAlign.Center,
     )
@@ -281,31 +258,16 @@ private fun SessionEstimate(dueCount: Int) {
 @Composable
 private fun ReviewDoneBadge() {
     val colors = MutqanTheme.colors
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(24.dp),
-        color = colors.correctContainer.copy(alpha = 0.55f),
-        border = BorderStroke(1.dp, colors.correct.copy(alpha = 0.5f)),
-    ) {
-        Row(
-            Modifier.padding(horizontal = 20.dp, vertical = 16.dp),
-            horizontalArrangement = Arrangement.spacedBy(14.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Icon(Icons.Filled.CheckCircle, contentDescription = null, tint = colors.correct, modifier = Modifier.size(32.dp))
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(
-                    stringResource(R.string.home_review_done),
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface,
-                )
-                Text(
-                    stringResource(R.string.home_review_done_hint),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
+    // Redesign: a quiet line with a check, no tinted box.
+    Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+        Icon(Icons.Filled.CheckCircle, contentDescription = null, tint = colors.correct, modifier = Modifier.size(24.dp))
+        Column(verticalArrangement = Arrangement.spacedBy(0.dp)) {
+            Text(stringResource(R.string.home_review_done), style = MaterialTheme.typography.titleMedium)
+            Text(
+                stringResource(R.string.home_review_done_hint),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
     }
 }
@@ -313,65 +275,46 @@ private fun ReviewDoneBadge() {
 /** The first Hadith not yet started, in curriculum order; the button is the primary one once no review is waiting. */
 @Composable
 private fun NextStepSection(next: NextToLearn?, primary: Boolean, onStudy: (Long) -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        SectionTitle(stringResource(R.string.home_next_title))
+    // Redesign: the next hadith is a passage on the page (its number in red ink, the Companion, three lines of
+    // matn), not a card with a coloured number disc.
+    PageSection(title = stringResource(R.string.home_next_title)) {
         if (next == null) {
             Text(
                 stringResource(R.string.home_nothing_new),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            return@Column
+            return@PageSection
         }
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(24.dp),
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest),
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-        ) {
-            Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Surface(
-                        modifier = Modifier.size(44.dp).clip(CircleShape),
-                        shape = CircleShape,
-                        color = MaterialTheme.colorScheme.primary,
-                        contentColor = MaterialTheme.colorScheme.onPrimary,
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Text(next.hadithNumber.toString(), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                        }
-                    }
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text(stringResource(R.string.home_next_number, next.hadithNumber), style = MaterialTheme.typography.titleMedium)
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                            if (next.sahabiName.isNotBlank()) {
-                                NarratorNameText(
-                                    stringResource(R.string.sahabi_label, next.sahabiName),
-                                    MaterialTheme.typography.bodyMedium,
-                                    MaterialTheme.colorScheme.onSurfaceVariant,
-                                    Modifier.weight(1f, fill = false),
-                                    onOpen = companionOpener(next.hadithId),
-                                )
-                            }
-                        }
-                    }
-                }
-                Text(
-                    next.matn,
-                    style = MatnCompactTextStyle,
-                    maxLines = PREVIEW_LINES,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.fillMaxWidth(),
+        Column(verticalArrangement = Arrangement.spacedBy(0.dp)) {
+            Text(
+                stringResource(R.string.home_next_number, next.hadithNumber),
+                style = MaterialTheme.typography.titleMedium,
+                color = MutqanTheme.colors.rubric,
+            )
+            if (next.sahabiName.isNotBlank()) {
+                NarratorNameText(
+                    stringResource(R.string.sahabi_label, next.sahabiName),
+                    MaterialTheme.typography.bodyMedium,
+                    MaterialTheme.colorScheme.onSurfaceVariant,
+                    onOpen = companionOpener(next.hadithId),
                 )
-                if (primary) {
-                    Button(onClick = { onStudy(next.hadithId) }, modifier = Modifier.fillMaxWidth()) {
-                        Text(stringResource(R.string.home_next_start))
-                    }
-                } else {
-                    FilledTonalButton(onClick = { onStudy(next.hadithId) }, modifier = Modifier.fillMaxWidth()) {
-                        Text(stringResource(R.string.home_next_start))
-                    }
-                }
+            }
+        }
+        Text(
+            next.matn,
+            style = MatnCompactTextStyle,
+            maxLines = PREVIEW_LINES,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        if (primary) {
+            Button(onClick = { onStudy(next.hadithId) }, modifier = Modifier.fillMaxWidth().height(52.dp)) {
+                Text(stringResource(R.string.home_next_start), style = MaterialTheme.typography.titleMedium)
+            }
+        } else {
+            OutlinedButton(onClick = { onStudy(next.hadithId) }, modifier = Modifier.fillMaxWidth()) {
+                Text(stringResource(R.string.home_next_start))
             }
         }
     }
@@ -382,6 +325,7 @@ private const val PREVIEW_LINES = 3
 @Composable
 private fun QuickStatsRow(dashboard: StudyDashboard) {
     val retention = dashboard.retention
+    PageSection(title = null) {
     Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         StatTile(
             dashboard.learningCount.toString(),
@@ -400,6 +344,7 @@ private fun QuickStatsRow(dashboard: StudyDashboard) {
             valueColor = if (retention == null) MaterialTheme.colorScheme.onSurface else masteryColor(retention),
         )
     }
+    }
 }
 
 @Composable
@@ -410,15 +355,13 @@ private fun DrillActions(dashboard: StudyDashboard, actions: HomeActions) {
         if (dashboard.studiedCount > 0) {
             // A chain opened but too short for any drill is another thing to wait for than a chain not yet opened.
             val chainOpened = dashboard.items.any { !it.isNew && it.layer.layer.opensSanad }
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(stringResource(R.string.home_drills), style = MaterialTheme.typography.titleMedium)
+            PageSection(title = stringResource(R.string.home_drills)) {
                 LockedHint(stringResource(if (chainOpened) R.string.home_drills_short else R.string.home_drills_locked))
             }
         }
         return
     }
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(stringResource(R.string.home_drills), style = MaterialTheme.typography.titleMedium)
+    PageSection(title = stringResource(R.string.home_drills)) {
         SanadDrillButtons(target, dashboard.drillSuggestionDrills, actions.onSanadBuilder, actions.onMissingLink, actions.onOrderChain)
     }
 }

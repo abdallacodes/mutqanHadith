@@ -6,10 +6,12 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material3.Button
@@ -62,10 +64,11 @@ val MemorizationLayer.descriptionRes: Int
 @Composable
 fun LayerBadge(status: LayerStatus, modifier: Modifier = Modifier, showProgress: Boolean = true) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        InfoChip(
+        // Redesign: the layer is named in red ink, not boxed.
+        Text(
             stringResource(status.layer.badgeRes),
-            container = MaterialTheme.colorScheme.primaryContainer,
-            content = MaterialTheme.colorScheme.onPrimaryContainer,
+            style = MaterialTheme.typography.labelLarge,
+            color = com.mutqan.hadith.ui.theme.MutqanTheme.colors.rubric,
         )
         if (showProgress) LayerProgress(status)
     }
@@ -89,8 +92,10 @@ fun LayerProgress(status: LayerStatus, modifier: Modifier = Modifier) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
         LinearProgressIndicator(
             progress = { status.progress },
-            modifier = Modifier.fillMaxWidth(),
-            trackColor = MaterialTheme.colorScheme.surfaceVariant,
+            modifier = Modifier.fillMaxWidth().height(3.dp),
+            trackColor = MaterialTheme.colorScheme.outlineVariant,
+            gapSize = 0.dp,
+            drawStopIndicator = {},
         )
         Text(
             stringResource(
@@ -166,16 +171,30 @@ fun SanadDrillButtons(
     onOrderChain: (Long) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = modifier.fillMaxWidth()) {
+    Column(verticalArrangement = Arrangement.spacedBy(0.dp), modifier = modifier.fillMaxWidth()) {
         for (drill in open) {
             val (labelRes, onClick) = when (drill) {
                 SanadDrill.MISSING_NARRATOR -> R.string.drill_missing_link to onMissingLink
                 SanadDrill.ORDER_CHAIN -> R.string.drill_order_chain to onOrderChain
                 SanadDrill.SANAD_BUILDER -> R.string.drill_sanad_builder to onSanadBuilder
             }
-            OutlinedButton(onClick = { onClick(hadithId) }, modifier = Modifier.fillMaxWidth()) {
-                Text(stringResource(labelRes), textAlign = TextAlign.Center)
+            // Redesign: each drill is a line of the page with a hairline under it, not a button.
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 48.dp)
+                    .clickable(role = Role.Button) { onClick(hadithId) },
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(stringResource(labelRes), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+                Icon(
+                    Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                    contentDescription = null,
+                    tint = com.mutqan.hadith.ui.theme.MutqanTheme.colors.rubric,
+                    modifier = Modifier.size(20.dp),
+                )
             }
+            androidx.compose.material3.HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
         }
         val hint = when {
             open.isEmpty() -> stringResource(R.string.drills_short_none)
