@@ -383,10 +383,10 @@ class DailyDashboardScreensTest {
         compose.onNodeWithText("شبكة الرواة").assertExists()
         compose.onNodeWithText("تحليلات الإتقان").assertExists()
         compose.onNodeWithText("سجل الذاكرة").assertExists()
-        // Mastery analytics: how well each component holds, and how much of the library is mastered.
+        // Mastery analytics: how well each component holds, and how much of what is in study is mastered.
         compose.onNodeWithText("82٪").assertExists()
         compose.onNodeWithText("64٪").assertExists()
-        compose.onNodeWithText("3 من 9 متقن").assertExists()
+        compose.onNodeWithText("3 من 5 في حفظك متقن").assertExists()
         // Memory clocks: the streak, and how long each component's memory holds.
         compose.onNodeWithText("سلسلة الحفظ: 5 أيام").assertExists()
         compose.onNodeWithText("ساعة المتن: 12.3 يوم").assertExists()
@@ -420,7 +420,7 @@ class DailyDashboardScreensTest {
         compose.onNodeWithText("ابدأ سلسلة الحفظ اليوم").assertDoesNotExist()
         compose.onNodeWithText("ساعة المتن: —").assertExists()
         compose.onNodeWithText("ساعة السند: —").assertExists()
-        compose.onNodeWithText("0 من 10 متقن").assertExists()
+        compose.onNodeWithText("لم تبدأ حفظ حديث بعد").assertExists()
     }
 
     @Test

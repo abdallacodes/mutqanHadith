@@ -215,7 +215,8 @@
     <string name="analytics_insight_matn">Your matn is weaker than your sanad, so practise recalling the matns</string>
     <string name="analytics_insight_balanced">Your matn and sanad are about equally stable</string>
     <string name="analytics_status_title">Memorization Status</string>
-    <string name="analytics_status_summary">%1$d of %2$d mastered</string>
+    <string name="analytics_status_summary">%1$d of the %2$d you are memorizing mastered</string>
+    <string name="analytics_status_none">You have not started memorizing a hadith yet</string>
     <string name="analytics_status_mastered">Mastered</string>
     <string name="analytics_status_learning">Consolidating</string>
     <string name="analytics_status_unseen">New</string>

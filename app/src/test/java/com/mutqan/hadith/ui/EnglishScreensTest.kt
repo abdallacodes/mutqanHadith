@@ -234,7 +234,7 @@ class EnglishScreensTest {
 
         listOf(
             "Network & Insights", "Narrator Network", "Mastery Analytics", "Memory Clocks",
-            "Matn", "Sanad", "82%", "64%", "3 of 9 mastered",
+            "Matn", "Sanad", "82%", "64%", "3 of the 5 you are memorizing mastered",
             "Memorization streak: 5 days", "Matn clock: 12.3 days", "Sanad clock: 5 days",
         ).forEach { compose.onNodeWithText(it).assertExists() }
     }

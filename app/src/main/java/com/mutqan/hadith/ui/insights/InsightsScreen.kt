@@ -49,6 +49,7 @@ import com.mutqan.hadith.domain.usecase.ComponentRetention
 import com.mutqan.hadith.domain.usecase.MasteryAnalytics
 import com.mutqan.hadith.ui.analytics.WeekStrip
 import com.mutqan.hadith.ui.analytics.formatDays
+import com.mutqan.hadith.ui.analytics.statusSummary
 import com.mutqan.hadith.ui.common.InfoChip
 import com.mutqan.hadith.ui.common.MutqanTopBar
 import com.mutqan.hadith.ui.common.NetworkIcon
@@ -154,7 +155,7 @@ private fun AnalyticsSummary(state: UiState<MasteryAnalytics>, onOpen: () -> Uni
                     RetentionTile(stringResource(R.string.badge_sanad), analytics.retention.sanad, Modifier.weight(1f).fillMaxHeight())
                 }
                 Text(
-                    stringResource(R.string.analytics_status_summary, analytics.status.mastered, analytics.status.total),
+                    statusSummary(analytics.status),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

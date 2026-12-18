@@ -105,7 +105,7 @@ class SettingsAnalyticsScreensTest {
         compose.onNodeWithText("متوسط الثبات: 5 يوم").assertExists()
         // Library status
         compose.onNodeWithText("حالة المحفوظات").assertExists()
-        compose.onNodeWithText("3 من 9 متقن").assertExists()
+        compose.onNodeWithText("3 من 5 في حفظك متقن").assertExists()
         compose.onNodeWithText("متقن").assertExists()
         compose.onNodeWithText("قيد التثبيت").assertExists()
         compose.onNodeWithText("جديد").assertExists()
@@ -171,7 +171,7 @@ class SettingsAnalyticsScreensTest {
         // No streak, no streak card: it shows once there is one.
         compose.onNodeWithText("ابدأ سلسلتك اليوم").assertDoesNotExist()
         compose.onAllNodesWithText("لم يُراجع بعد").assertCountEquals(2)
-        compose.onNodeWithText("0 من 10 متقن").assertExists()
+        compose.onNodeWithText("لم تبدأ حفظ حديث بعد").assertExists()
         compose.onNodeWithText("لا يوجد بعد راوٍ تكرّر خطؤك فيه. ستظهر هنا أكثر الأسماء تفلّتًا من ذاكرتك بعد بضع مراجعات.").assertExists()
     }
 

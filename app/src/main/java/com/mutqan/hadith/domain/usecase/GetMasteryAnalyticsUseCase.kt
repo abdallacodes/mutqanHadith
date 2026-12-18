@@ -40,7 +40,10 @@ data class DualRetention(val matn: ComponentRetention?, val sanad: ComponentRete
 }
 
 /** The library split by how far each Hadith has come; the three parts add up to [total]. */
-data class LibraryStatus(val total: Int, val unseen: Int, val learning: Int, val mastered: Int)
+data class LibraryStatus(val total: Int, val unseen: Int, val learning: Int, val mastered: Int) {
+    /** The hadiths taken into study: what "mastered" is counted against, not the whole library (P1-8). */
+    val started: Int get() = learning + mastered
+}
 
 data class WeakNarrator(
     val narratorId: Long,

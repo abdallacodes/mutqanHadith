@@ -252,6 +252,15 @@ private fun RetentionRing(label: String, component: ComponentRetention?) {
     }
 }
 
+/** How many of the hadiths in study are mastered; the library's size would be a number nobody moves (P1-8). */
+@Composable
+internal fun statusSummary(status: LibraryStatus): String =
+    if (status.started == 0) {
+        stringResource(R.string.analytics_status_none)
+    } else {
+        stringResource(R.string.analytics_status_summary, status.mastered, status.started)
+    }
+
 /** 0.4 → "0.4", 12.34 → "12.3", 120 → "120"; digits stay Western like the rest of the app. */
 internal fun formatDays(days: Float): String =
     if (days >= 100f) days.roundToInt().toString() else String.format(Locale.ROOT, "%.1f", days).removeSuffix(".0")
@@ -259,14 +268,12 @@ internal fun formatDays(days: Float): String =
 @Composable
 private fun StatusCard(status: LibraryStatus) {
     val colors = MutqanTheme.colors
-    val track = MaterialTheme.colorScheme.outlineVariant
     AnalyticsSection(
         title = stringResource(R.string.analytics_status_title),
-        hint = stringResource(R.string.analytics_status_summary, status.mastered, status.total),
+        hint = statusSummary(status),
     ) {
-        StatusBar(
-            segments = listOf(status.mastered to colors.masteryHigh, status.learning to colors.masteryMid, status.unseen to track),
-        )
+        // Mastered against learning, among the hadiths in study: next to the whole library both would be a sliver (P1-8).
+        StatusBar(segments = listOf(status.mastered to colors.masteryHigh, status.learning to colors.masteryMid))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             StatTile(status.mastered.toString(), stringResource(R.string.analytics_status_mastered), Modifier.weight(1f), colors.masteryHigh)
             StatTile(status.learning.toString(), stringResource(R.string.analytics_status_learning), Modifier.weight(1f), colors.masteryMid)

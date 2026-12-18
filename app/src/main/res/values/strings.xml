@@ -223,7 +223,8 @@
     <string name="analytics_insight_matn">متنك أضعف من سندك، فأعد استحضار المتون</string>
     <string name="analytics_insight_balanced">المتن والسند متقاربان في الثبات</string>
     <string name="analytics_status_title">حالة المحفوظات</string>
-    <string name="analytics_status_summary">%1$d من %2$d متقن</string>
+    <string name="analytics_status_summary">%1$d من %2$d في حفظك متقن</string>
+    <string name="analytics_status_none">لم تبدأ حفظ حديث بعد</string>
     <string name="analytics_status_mastered">متقن</string>
     <string name="analytics_status_learning">قيد التثبيت</string>
     <string name="analytics_status_unseen">جديد</string>
