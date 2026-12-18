@@ -38,9 +38,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.mutqan.hadith.R
@@ -78,6 +83,8 @@ internal data class CardFrame(
     val canHint: Boolean,
     /** A collection practice card: its chain is read, not marked, and it offers no drills (they record reviews). */
     val practice: Boolean = false,
+    /** How much of a new hadith's matn is hidden while it is learned; null when none is. */
+    val learnStep: LearnStep? = null,
 )
 
 @Composable
@@ -141,12 +148,17 @@ internal fun CardPane(
                     }
                 }
                 AnimatedVisibility(stage != CardStage.RECALL, enter = fadeIn() + expandVertically(), exit = fadeOut()) {
-                    Text(
-                        matn,
-                        style = MatnTextStyle,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
+                    val step = frame.learnStep
+                    if (step == null) {
+                        Text(
+                            matn,
+                            style = MatnTextStyle,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    } else {
+                        FadedMatn(matn, step)
+                    }
                 }
                 AnimatedVisibility(stage == CardStage.MATN && !core, enter = fadeIn(), exit = fadeOut()) {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -182,6 +194,29 @@ internal fun CardPane(
         }
     }
 }
+
+/**
+ * A new hadith's matn while it is learned, with the words of [step] hidden. A hidden word keeps its place and width, a
+ * block of dim paper, so the lines do not move from one stage to the next; a screen reader hears «…» in its place.
+ */
+@Composable
+private fun FadedMatn(matn: String, step: LearnStep) {
+    val pieces = LearnFading.pieces(matn)
+    val hidden = LearnFading.hidden(pieces, step)
+    val blank = SpanStyle(color = Color.Transparent, background = MaterialTheme.colorScheme.secondaryContainer)
+    val text = buildAnnotatedString {
+        pieces.forEachIndexed { i, piece -> if (i in hidden) withStyle(blank) { append(piece) } else append(piece) }
+    }
+    val spoken = pieces.mapIndexed { i, piece -> if (i in hidden) HIDDEN_WORD else piece }.joinToString("")
+    Text(
+        text,
+        style = MatnTextStyle,
+        color = MaterialTheme.colorScheme.onSurface,
+        modifier = Modifier.fillMaxWidth().clearAndSetSemantics { contentDescription = spoken },
+    )
+}
+
+private const val HIDDEN_WORD = "…"
 
 /**
  * The Companion and the takhrij of a hadith. While the matn is being recalled they are held back and given one hint at

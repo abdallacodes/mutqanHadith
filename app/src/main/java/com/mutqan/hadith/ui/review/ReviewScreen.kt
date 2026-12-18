@@ -197,7 +197,7 @@ fun ReviewContent(
             AnimatedContent(
                 targetState = CardFrame(
                     card, session.stage, session.missedNarratorIds, session.heatmaps[card.hadithId], session.hideTashkeel, session.termsRevealed,
-                    session.shownHints, session.canHint,
+                    session.shownHints, session.canHint, learnStep = session.learnStep,
                 ),
                 contentKey = { it.card.hadithId },
                 transitionSpec = {
@@ -227,6 +227,7 @@ fun ReviewContent(
             onSanad = { onEvent(ReviewEvent.RateSanad(it)) },
             onSubmit = { onEvent(ReviewEvent.Submit) },
             onReveal = { onEvent(ReviewEvent.Reveal) },
+            onSkipLearning = { onEvent(ReviewEvent.SkipLearning) },
         )
     }
 }
@@ -270,6 +271,8 @@ private fun RatingPanel(
     onSubmit: () -> Unit,
     /** Turns the card to its next stage: hides a new hadith for a first real recall, or shows the matn or the chain. */
     onReveal: () -> Unit,
+    /** Leaves a new hadith's learning stages for the recall prompt. */
+    onSkipLearning: () -> Unit,
 ) {
     val card = session.current
     // Redesign: a hairline over the paper colour, no raised panel.
@@ -281,16 +284,36 @@ private fun RatingPanel(
         ) {
             // A new hadith is not graded while it is on screen to be read: one button hides it, and the grade comes
             // after the attempt to recall it (P0-2).
+            // A matn long enough is then hidden a stage at a time, one tap each, and the learner can go to the recall at
+            // any stage (learning plan, 2026-12-18).
             if (session.stage == CardStage.LEARN) {
+                val step = session.learnStep
+                val left = session.learnStepsLeft
+                val total = card?.learnSteps?.size ?: 0
+                val hint = when {
+                    step == null -> stringResource(if (left > 0) R.string.review_learn_read else R.string.review_learn_hint)
+                    else -> stringResource(if (step == LearnStep.OPENINGS) R.string.review_learn_openings else R.string.review_learn_fill) +
+                        " · " + stringResource(R.string.review_learn_step, session.learnStepsTaken, total)
+                }
                 Text(
-                    stringResource(R.string.review_learn_hint),
+                    hint,
                     style = MarginNoteStyle,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center,
                     modifier = Modifier.fillMaxWidth(),
                 )
                 Button(onClick = onReveal, modifier = Modifier.fillMaxWidth()) {
-                    Text(stringResource(R.string.review_learn_done))
+                    val action = when {
+                        left == 0 -> R.string.review_learn_done
+                        step == null -> R.string.review_learn_hide_some
+                        else -> R.string.review_learn_hide_more
+                    }
+                    Text(stringResource(action))
+                }
+                if (left > 0) {
+                    TextButton(onClick = onSkipLearning, modifier = Modifier.fillMaxWidth()) {
+                        Text(stringResource(R.string.review_learn_skip))
+                    }
                 }
                 return@Column
             }
