@@ -96,7 +96,7 @@ abstract class UiTour(private val mode: TourMode) {
         container = AppContainer(
             context,
             openDatabase = { MutqanDatabase.builder(it, name = null).allowMainThreadQueries().setQueryExecutor { command -> command.run() }.build() },
-            openLibrary = { LibraryFixture.open(it) },
+            openLibrary = { LibraryFixture.open(it, onCallingThread = true) },
         )
         if (progress) runBlocking { seedProgress() }
         shooter.show {

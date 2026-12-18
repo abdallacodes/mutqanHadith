@@ -1,6 +1,7 @@
 package com.mutqan.hadith.data.library
 
 import android.content.Context
+import androidx.room.Room
 import java.io.File
 
 /**
@@ -35,12 +36,22 @@ object LibraryFixture {
         RIYAD_1_NO_CHAIN, RIYAD_2_NO_CHAIN,
     )
 
-    /** The fixture copied out of the test resources and opened; close it with [LibraryDatabase.close]. */
-    fun open(context: Context, name: String = "library-test.db"): LibraryDatabase {
+    /**
+     * The fixture copied out of the test resources and opened; close it with [LibraryDatabase.close]. [onCallingThread]
+     * runs every query on the thread that asks, as a UI test needs: there a query on Room's own threads finishes after
+     * Compose reports idle, so the screen still shows the page before.
+     */
+    fun open(context: Context, name: String = "library-test.db", onCallingThread: Boolean = false): LibraryDatabase {
         val file = File(context.cacheDir, "library_fixture.db")
         LibraryFixture::class.java.classLoader!!.getResourceAsStream("library_fixture.db")!!.use { input ->
             file.outputStream().use { input.copyTo(it) }
         }
-        return LibraryDatabase.fromFile(context, file, name = name)
+        if (!onCallingThread) return LibraryDatabase.fromFile(context, file, name = name)
+        return Room.databaseBuilder(context, LibraryDatabase::class.java, name)
+            .createFromFile(file)
+            .fallbackToDestructiveMigration(dropAllTables = true)
+            .allowMainThreadQueries()
+            .setQueryExecutor { command -> command.run() }
+            .build()
     }
 }
