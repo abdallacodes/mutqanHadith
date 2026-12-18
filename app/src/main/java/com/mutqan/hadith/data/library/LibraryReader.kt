@@ -122,8 +122,8 @@ class LibraryReader(private val dao: LibraryDao) {
     }
 
     /**
-     * The words of the hadith after its chain: the story that leads to the Prophet's words (sunnah.com leaves it in the
-     * chain's section, after the last narrator: «أن رسول الله ﷺ مر على رجل… فقال: دعه»), then the matn sections. A
+     * The words of the hadith from its Companion on (sunnah.com leaves them in the chain's section: «عن ابن عمر أن رسول الله
+     * ﷺ مر على رجل… فقال: دعه»; see [narrativeAfterChain]), then the matn sections. A
      * hadith with no marked matn is its unmarked text. A quotation mark left alone at an edge is dropped.
      */
     private fun matnOf(sections: List<LibrarySectionEntity>, links: List<LibraryChainLinkEntity>): String {
@@ -135,23 +135,41 @@ class LibraryReader(private val dao: LibraryDao) {
     }
 
     /**
-     * What [isnad] says after its last narrator, without a blessing on him; blank when no narrator is found in it. When
-     * the words that lead to the last narrator are already the story («قال رقيت مع أبي هريرة على ظهر المسجد»), it starts
-     * with them, his name and all.
+     * The end of [isnad] from its Companion on, as a hadith is quoted («عن عائشة زوج النبي ﷺ أن النبي ﷺ كان…»): the word
+     * that leads to him, his name and what follows. A Companion the chain names only as a relative («عن أبيه», «عن جده»)
+     * starts one narrator earlier, so that he is known. A chain whose Companion is not found keeps what is said after its
+     * last narrator, without a blessing on him; blank when no narrator is found at all. When the words that lead to the
+     * narrator it starts at are already the story («قال رقيت مع أبي هريرة على ظهر المسجد»), it starts with them.
      */
     private fun narrativeAfterChain(isnad: String, links: List<LibraryChainLinkEntity>): String {
         var end = -1
         var last: LibraryChainLinkEntity? = null
         var lastAt = -1
+        val found = mutableListOf<Pair<LibraryChainLinkEntity, Int>>()
         for (link in links) {
             val at = isnad.indexOf(link.shownName, (end).coerceAtLeast(0))
             if (link.shownName.isNotBlank() && at >= 0) {
                 end = at + link.shownName.length
                 last = link
                 lastAt = at
+                found += link to at
             }
         }
         if (end < 0) return ""
+        var from = found.size
+        while (from > 0 && found[from - 1].first.role == "sahabi") from--
+        if (from < found.size) {
+            while (from > 0 && isRelative(found[from].first.shownName)) from--
+            val (link, nameAt) = found[from]
+            var at = nameAt
+            while (at > 0 && !isnad[at - 1].isWhitespace() && isnad[at - 1] !in LEADING_JUNK) at--
+            if (isStory(link.gapText)) {
+                val gapAt = isnad.lastIndexOf(link.gapText, at)
+                if (gapAt >= 0) return isnad.substring(gapAt).trim(*LEADING_JUNK)
+            }
+            val before = isnad.substring(0, at).trimEnd(*LEADING_JUNK)
+            return isnad.substring(before.lastIndexOf(' ') + 1).trim(*LEADING_JUNK)
+        }
         if (last != null && isStory(last.gapText)) {
             val gapAt = isnad.lastIndexOf(last.gapText, lastAt)
             if (gapAt >= 0) return isnad.substring(gapAt).trim(*LEADING_JUNK)
@@ -175,6 +193,13 @@ class LibraryReader(private val dao: LibraryDao) {
         if (words.size < 3) return false
         val lastWord = words.last().let { if (it.startsWith('و') && it.drop(1) in TRANSMISSION_WORDS) it.drop(1) else it }
         return lastWord !in TRANSMISSION_WORDS
+    }
+
+    /** Whether a chain names a narrator only as someone's relative: one word such as «أبيه», «جده» or «عمته». */
+    private fun isRelative(shownName: String): Boolean {
+        val word = ArabicNormalizer.stripDiacritics(shownName).replace('أ', 'ا').trim(*LEADING_JUNK)
+        if (' ' in word) return false
+        return listOf("ها", "ه").any { word.endsWith(it) && word.dropLast(it.length) in RELATIVES }
     }
 
     /** [text] without the quotation mark left alone at an edge, when its marks do not pair up. */
@@ -207,7 +232,6 @@ class LibraryReader(private val dao: LibraryDao) {
         /** SQLite takes at most 999 arguments in one statement. */
         private const val CHUNK = 500
 
-        /** What may stand between the last narrator and the story: punctuation and the dashes around a blessing. */
         /** Words that end the lead-in to a narrator when it only says how the hadith reached the one after. */
         private val TRANSMISSION_WORDS = setOf(
             "عن", "أن", "أنه", "أنها", "سمع", "سمعت", "سمعنا", "سمعا", "حدثنا", "حدثني", "حدثه", "حدثهم", "حدثتني",
@@ -215,6 +239,10 @@ class LibraryReader(private val dao: LibraryDao) {
             "قال", "قالت", "كلاهما", "كلهم", "جميعا", "رفعه", "يرفعه", "يبلغ", "به", "عنه", "جده", "أباه", "أبيه", "أمه",
         )
 
+        /** A relative's word without its «ه»/«ها», hamza dropped from the alif: «أبيه» -> «ابي». */
+        private val RELATIVES = setOf("ابي", "ابا", "ابو", "جد", "ام", "عم", "عمت", "خال", "خالت", "اخي", "اخا", "اخو", "اخت", "جدت")
+
+        /** What may stand between the last narrator and the story: punctuation and the dashes around a blessing. */
         private val LEADING_JUNK = charArrayOf(' ', '،', ',', '.', ':', 'ـ', '-', '\u2013')
 
         /** More than any collection holds. */
