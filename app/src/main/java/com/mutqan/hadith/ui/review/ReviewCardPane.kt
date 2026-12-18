@@ -55,6 +55,7 @@ import com.mutqan.hadith.domain.model.LayerStatus
 import com.mutqan.hadith.domain.usecase.ChainHeatmap
 import com.mutqan.hadith.ui.common.ChainNode
 import com.mutqan.hadith.ui.common.ChainNodeState
+import com.mutqan.hadith.ui.common.ChainSourceNote
 import com.mutqan.hadith.ui.common.companionOpener
 import com.mutqan.hadith.ui.common.narratorOpener
 import com.mutqan.hadith.ui.common.InfoChip
@@ -317,7 +318,7 @@ internal fun SanadLockedPanel(onExplain: () -> Unit, card: ReviewCard, canPeek: 
                     }
                 }
             }
-            if (shown && canPeek) SanadTimeline(collector = card.collector, links = card.links)
+            if (shown && canPeek) SanadTimeline(collector = card.collector, links = card.links, source = card.chainSource)
             LockedHint(stringResource(R.string.layer_sanad_locked_hint), onClick = onExplain)
         }
     }
@@ -333,6 +334,7 @@ internal fun SanadBlock(card: ReviewCard, frame: CardFrame, onToggleMissed: (Lon
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         HorizontalDivider()
         Text(stringResource(R.string.review_sanad_title), style = MaterialTheme.typography.titleLarge)
+        card.chainSource?.let { ChainSourceNote(it) }
         if (!frame.practice) {
             Text(
                 stringResource(R.string.review_sanad_hint),

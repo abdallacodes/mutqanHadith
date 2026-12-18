@@ -185,6 +185,12 @@ abstract class UiTour(private val mode: TourMode) {
 
     @Test fun s06_studyLongChain() { openApp(); go("hadith_study/${longChain.hadith.id}"); shot("06_study_long_chain") }
 
+    @Test fun s06b_studyBorrowedChain() {
+        openApp(); go("hadith_study/${LibraryFixture.FORTY_3_BORROWED}")
+        tap(R.string.study_sanad_show)
+        shot("06b_study_borrowed_chain")
+    }
+
     @Test fun s13_studyChainOpen() {
         openApp(); go("hadith_study/${longChain.hadith.id}")
         tap(R.string.study_sanad_show)

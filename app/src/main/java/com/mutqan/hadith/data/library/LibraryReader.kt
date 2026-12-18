@@ -16,6 +16,7 @@ import com.mutqan.hadith.domain.narrator.NarratorNormalizer
 class LibraryReader(private val dao: LibraryDao) {
     @Volatile
     private var shelf: Map<String, LibraryCollectionEntity>? = null
+    private var ownChains: Set<String>? = null
 
     suspend fun hadith(id: Long): HadithWithFullSanad? = hadiths(listOf(id)).firstOrNull()
 
@@ -38,13 +39,17 @@ class LibraryReader(private val dao: LibraryDao) {
         val people = primary.values.flatten().map { it.narratorId }.distinct().chunked(CHUNK)
             .flatMap { dao.narrators(it) }.associateBy { it.id }
         val shelf = collections()
+        // The hadiths a Forty hadith's chain is borrowed from, to name them under it.
+        val sources = found.mapNotNull { it.chainFrom }.distinct().chunked(CHUNK).flatMap { dao.hadiths(it) }.associateBy { it.id }
         return found.map { h ->
             val chain = primary.getValue(h.id).mapNotNull { link ->
                 val person = people[link.narratorId] ?: return@mapNotNull null
                 SanadLink(link.orderIndex, link.term.orEmpty(), person.inChain(link))
             }
             val words = matnOf(sections[h.id].orEmpty(), links[h.id].orEmpty())
-            HadithWithFullSanad(hadithOf(h, words, grades[h.id].orEmpty(), chapters[h.chapterId], chain, shelf[h.collectionId]), chain)
+            val source = h.chainFrom?.let(sources::get)
+            val hadith = hadithOf(h, words, grades[h.id].orEmpty(), chapters[h.chapterId], chain, shelf[h.collectionId])
+            HadithWithFullSanad(if (source == null) hadith else hadith.borrowing(source, shelf[source.collectionId]), chain)
         }
     }
 
@@ -52,16 +57,17 @@ class LibraryReader(private val dao: LibraryDao) {
     suspend fun hadithIdsInBook(bookId: Long): List<Long> = dao.hadithsInBook(bookId).map { it.id }
 
     /**
-     * The hadiths of a book worth memorizing, in its order (UI review P1-4): without, in a collection that gives chains,
+     * The hadiths of a book worth memorizing, in its order (UI review P1-4): without, in a collection that gives its own chains,
      * one sunnah.com does not split into chain and matn (a note, a chain quoted without its isnad, a repeat narration
      * «… بهذا»), or one whose matn only points back to the hadith before it ([MatnText.pointsBack]).
      */
     suspend fun hadithIdsToLearnInBook(bookId: Long): List<Long> {
         val rows = dao.hadithsInBook(bookId)
-        val shelf = collections()
+        val own = ownChains ?: dao.collectionsWithOwnChains().toSet().also { ownChains = it }
         val sections = rows.map { it.id }.chunked(CHUNK).flatMap { dao.sections(it) }.groupBy { it.hadithId }
         return rows.filter { h ->
-            if (shelf[h.collectionId]?.hasChains == false) return@filter true
+            // A collection that carries no chains of its own (Riyad; the Forty, whose chains are borrowed) is never split.
+            if (h.collectionId !in own) return@filter true
             val matn = sections[h.id].orEmpty().filter { it.kind == "matn" }
             matn.isNotEmpty() && !MatnText.pointsBack(matn.joinToString(" ") { it.text })
         }.map { it.id }
@@ -95,7 +101,11 @@ class LibraryReader(private val dao: LibraryDao) {
             CatalogGroupEntity(-c.position.toLong(), null, c.title ?: c.id, "", c.position, c.hadithCount, c.hasChains)
         } + books.mapNotNull { b ->
             val parent = collectionGroup[b.collectionId] ?: return@mapNotNull null
-            CatalogGroupEntity(b.id, parent, b.title ?: b.bookNumber, "", b.position, b.hadithCount, chained[b.collectionId] != false)
+            val collectionChained = chained[b.collectionId] != false
+            CatalogGroupEntity(
+                b.id, parent, b.title ?: b.bookNumber, "", b.position, b.hadithCount, collectionChained && b.hasChains,
+                showsTextOnly = collectionChained && !b.hasChains,
+            )
         }
     }
 
@@ -144,6 +154,14 @@ class LibraryReader(private val dao: LibraryDao) {
             hasChain = collection?.hasChains != false && h.primaryChain != null,
         )
     }
+
+    /** [this] with the chain of [source]: headed by its collector, and naming it. */
+    private fun HadithEntity.borrowing(source: LibraryHadithEntity, collection: LibraryCollectionEntity?) = copy(
+        collector = collection?.title ?: source.collectionId,
+        chainFromId = source.id,
+        chainFromCollection = source.collectionId,
+        chainFromNumber = HadithNumbers.display(source.hadithNumber),
+    )
 
     /**
      * The words of the hadith from its Companion on (sunnah.com leaves them in the chain's section: «عن ابن عمر أن رسول الله

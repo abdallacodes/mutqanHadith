@@ -350,9 +350,9 @@
     <string name="about_method_pivots">• المدارات والرواة: شبكة الأسانيد وقائمة أكثر الرواة تفلّتًا توجّه مراجعتك إلى مواضع الضعف.</string>
     <string name="about_method_privacy">• بياناتك لك: كل شيء يعمل دون إنترنت ودون حساب، ونسخك الاحتياطية ملف JSON بيدك. وإن سجّلت الدخول بحساب Google حُفظ تقدّمك في حسابك مع اسمك وبريدك، ويمكنك حذفه من الإعدادات في أي وقت. أما المكتبة فعامة وتتجدد من الإنترنت.</string>
     <string name="about_sources_title">المصادر</string>
-    <string name="about_sources_lk">• أسانيد الأحاديث: مدوّنة LK للحديث. منها تُقرأ سلسلة الرواة لكل حديث وُجدت روايته في كتب الحديث الستة، ويُذكر مع السند الكتاب الذي أُخذت منه.</string>
-    <string name="about_sources_text">• نصوص الأربعين النووية وتخريجها: مجموعة بيانات مفتوحة بلا قيد من الترخيص.</string>
-    <string name="about_sources_credits" translatable="false">LK Hadith Corpus: Altammami, Atwell &amp; Alsalka, “The Arabic-English Parallel Corpus of Authentic Hadith”, IJASAT, 2019.\nfawazahmed0/hadith-api (ara-nawawi), Unlicense.</string>
+    <string name="about_sources_lk">• نصوص الأحاديث وأسانيدها ورواتها: موقع «سنّة دوت كوم»، ومنه الكتب الستة وغيرها من كتب الحديث.</string>
+    <string name="about_sources_text">• أسانيد الأربعين النووية: لكل حديث سندُ الرواية التي نقل النووي لفظها من الكتب الستة، كما يحيل إليها موقع «سنّة دوت كوم» أو تخريج النووي، ويُذكر مع السند الكتاب الذي أُخذ منه.</string>
+    <string name="about_sources_credits" translatable="false">sunnah.com: the hadith collections in Arabic, with their chains, narrators and grades.</string>
     <string name="about_ok">حسنًا</string>
 
     <!-- Layers: the staged memorization of a hadith (core, Sanad tree, transmission terms) -->
@@ -370,6 +370,13 @@
     <string name="layer_all_open">فُتحت جميع الطبقات</string>
     <!-- A hadith the library has no chain for: it is memorized by its matn alone (UI review P0-3). -->
     <string name="text_only">المتن فقط</string>
+    <string name="sanad_borrowed">السند من رواية %1$s (%2$s)</string>
+    <string name="collector_bukhari">البخاري</string>
+    <string name="collector_muslim">مسلم</string>
+    <string name="collector_abudawud">أبي داود</string>
+    <string name="collector_tirmidhi">الترمذي</string>
+    <string name="collector_nasai">النسائي</string>
+    <string name="collector_ibnmajah">ابن ماجه</string>
     <string name="layer_text_only_note">لا سند لهذا الحديث في المكتبة، فيُحفظ متنه وحده</string>
     <string name="layer_sanad_locked_hint">أتقن المتن لفتح السند</string>
     <string name="layer_terms_locked_hint">ثبّت السند لفتح صيغ الأداء</string>

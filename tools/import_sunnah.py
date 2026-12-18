@@ -263,6 +263,7 @@ class Hadith:
     chains: list[Chain]
     updated_at: str | None
     names: dict[int, str]          # narrator id -> canonical name (tooltip), as this row gives it
+    chain_from: int | None = None  # the six-book hadith whose chain this one borrows (the Forty, D-035)
 
     @property
     def primary_chain(self) -> int | None:
@@ -393,12 +394,13 @@ CREATE TABLE meta(key TEXT PRIMARY KEY, value TEXT NOT NULL);
 CREATE TABLE collection(id TEXT PRIMARY KEY, position INTEGER NOT NULL, title TEXT,
   hasChains INTEGER NOT NULL, hadithCount INTEGER NOT NULL);
 CREATE TABLE book(id INTEGER PRIMARY KEY, collectionId TEXT NOT NULL, bookNumber TEXT NOT NULL,
-  position INTEGER NOT NULL, title TEXT, hadithCount INTEGER NOT NULL, UNIQUE(collectionId, bookNumber));
+  position INTEGER NOT NULL, title TEXT, hadithCount INTEGER NOT NULL, hasChains INTEGER NOT NULL,
+  UNIQUE(collectionId, bookNumber));
 CREATE TABLE chapter(id INTEGER PRIMARY KEY, bookId INTEGER NOT NULL, babId REAL NOT NULL,
   position INTEGER NOT NULL, number TEXT, title TEXT NOT NULL, UNIQUE(bookId, babId));
 CREATE TABLE hadith(id INTEGER PRIMARY KEY, collectionId TEXT NOT NULL, bookId INTEGER NOT NULL,
   chapterId INTEGER NOT NULL, position INTEGER NOT NULL, numberInBook INTEGER NOT NULL,
-  hadithNumber TEXT NOT NULL, primaryChain INTEGER, sourceUpdatedAt TEXT);
+  hadithNumber TEXT NOT NULL, primaryChain INTEGER, sourceUpdatedAt TEXT, chainFrom INTEGER);
 CREATE INDEX hadith_book ON hadith(bookId, numberInBook);
 CREATE INDEX hadith_chapter ON hadith(chapterId);
 CREATE UNIQUE INDEX hadith_order ON hadith(collectionId, position);
@@ -471,7 +473,8 @@ def write_library(hadiths: list[Hadith], out: Path, source: dict, titles: dict) 
             b_title = c_titles.get("books", {}).get(number)
             if not b_title:
                 missing_titles.append(f"{name}/{number}")
-            db.execute("INSERT INTO book VALUES(?,?,?,?,?,?)", (book_id, name, number, b_pos, b_title, len(in_book)))
+            db.execute("INSERT INTO book VALUES(?,?,?,?,?,?,?)",
+                       (book_id, name, number, b_pos, b_title, len(in_book), int(any(h.chains for h in in_book))))
             chapters: dict[float, int] = {}
             for bab in sorted({h.bab_id for h in in_book}):
                 chapter_id += 1
@@ -481,8 +484,9 @@ def write_library(hadiths: list[Hadith], out: Path, source: dict, titles: dict) 
                            (chapter_id, book_id, bab, len(chapters), first.chapter_number, first.chapter_title))
             for n, h in enumerate(in_book, start=1):
                 position += 1
-                db.execute("INSERT INTO hadith VALUES(?,?,?,?,?,?,?,?,?)",
-                           (h.id, name, book_id, chapters[h.bab_id], position, n, h.hadith_number, h.primary_chain, h.updated_at))
+                db.execute("INSERT INTO hadith VALUES(?,?,?,?,?,?,?,?,?,?)",
+                           (h.id, name, book_id, chapters[h.bab_id], position, n, h.hadith_number, h.primary_chain, h.updated_at,
+                            h.chain_from))
                 db.executemany("INSERT INTO hadith_section VALUES(?,?,?,?)",
                                [(h.id, i, kind, text) for i, (kind, text) in enumerate(h.sections)])
                 db.executemany("INSERT INTO grade VALUES(?,?,?,?)",
@@ -535,6 +539,7 @@ def audit(path: Path) -> list[str]:
         "primary chain that does not reach the Companion": "SELECT h.id FROM hadith h JOIN chain c ON c.hadithId=h.id AND c.chainIndex=h.primaryChain WHERE c.reachesCompanion=0 LIMIT 5",
         "co-narrator opening a chain": "SELECT hadithId FROM chain_link WHERE orderIndex=0 AND coNarrator=1 LIMIT 5",
         "narrator with an empty name": "SELECT id FROM narrator WHERE trim(name)='' LIMIT 5",
+        "borrowed chain from a missing hadith": "SELECT id FROM hadith WHERE chainFrom IS NOT NULL AND (primaryChain IS NULL OR chainFrom NOT IN (SELECT id FROM hadith)) LIMIT 5",
     }
     for label, sql in checks.items():
         rows = q(sql)
@@ -714,6 +719,7 @@ def cmd_build(args: argparse.Namespace) -> int:
         print("No dump is pinned yet; build with --accept-new-source to pin this one.", file=sys.stderr)
         return 1
     hadiths, rows, max_updated = load_hadiths(dump)
+    borrowed = borrow_chains(hadiths, load_borrowed())
     source = {"url": DUMP_URL, "sha256": digest, "rows": rows, "maxUpdatedAt": max_updated,
               "note": "Downloaded by hand in a browser (the URL sits behind a browser check). Refresh monthly."}
     if source != pinned:
@@ -723,6 +729,7 @@ def cmd_build(args: argparse.Namespace) -> int:
     written = write_library(hadiths, out, source, load_titles())
     problems = audit(out)
     text = report(hadiths, out, written, source)
+    text += f"\nThe Forty: {borrowed} hadiths borrow the chain of a six-book narration (tools/data/sunnah/forty_links.json).\n"
     if problems:
         text += "\n## Broken invariants\n" + "\n".join(f"- {p}" for p in problems) + "\n"
     out.with_name("report.md").write_text(text, encoding="utf-8")
@@ -763,7 +770,9 @@ def cmd_fixture(args: argparse.Namespace) -> int:
         raise SystemExit(f"not in the dump: {absent}")
     source = json.loads(SOURCE.read_text(encoding="utf-8"))
     built = FIXTURE_OUT.with_name("library_fixture.build.sqlite")
-    write_library([to_hadith(r) for r in chosen], built, source, load_titles())
+    hadiths = [to_hadith(r) for r in chosen]
+    borrow_chains(hadiths, load_borrowed(), partial=True)
+    write_library(hadiths, built, source, load_titles())
     try:
         problems = audit(built)
         if problems:
@@ -1004,6 +1013,41 @@ def keep_decisions(new: list[dict], old: list[dict]) -> list[dict]:
     for e in new:
         e["accepted"] = decided.get((e["forty"], e["source"]))
     return new
+
+
+def borrowed_links(entries: list[dict]) -> list[tuple[int, int]]:
+    """(Forty id, source id) for every link taken: by the tool, or by the owner after review."""
+    return [(e["forty"], e["source"]) for e in entries
+            if e["source"] and (e["status"] == "auto" or (e["status"] == "review" and e["accepted"] is True))]
+
+
+def borrow_chains(hadiths: list[Hadith], links: list[tuple[int, int]], partial: bool = False) -> int:
+    """
+    Gives each Forty hadith of [links] the primary chain of its source, which then reads as its own (D-035). With
+    [partial] (the fixture) a link whose hadiths are not both there is passed over; otherwise it stops the build.
+    """
+    by_id = {h.id: h for h in hadiths}
+    done = 0
+    for forty_id, source_id in links:
+        forty, source = by_id.get(forty_id), by_id.get(source_id)
+        if forty is None or source is None:
+            if partial:
+                continue
+            raise SystemExit(f"forty_links.json names a hadith the dump lacks: {forty_id} -> {source_id}")
+        primary = source.primary_chain
+        if forty.chains or primary is None:
+            raise SystemExit(f"cannot borrow {source_id}'s chain for {forty_id}: it has a chain, or the source none")
+        chain = source.chains[primary]
+        forty.chains = [Chain(section_idx=0, links=[Link(**vars(link)) for link in chain.links])]
+        for link in chain.links:
+            forty.names.setdefault(link.narrator_id, source.names.get(link.narrator_id, link.shown_name))
+        forty.chain_from = source.id
+        done += 1
+    return done
+
+
+def load_borrowed() -> list[tuple[int, int]]:
+    return borrowed_links(json.loads(FORTY_LINKS.read_text(encoding="utf-8"))) if FORTY_LINKS.exists() else []
 
 
 def forty_report(entries: list[dict], texts: dict[int, str]) -> str:

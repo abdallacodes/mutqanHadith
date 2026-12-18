@@ -5,6 +5,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.IconButton
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
+import com.mutqan.hadith.ui.common.borrowedChain
 import com.mutqan.hadith.ui.common.MarginNote
 import com.mutqan.hadith.ui.common.MatnFrame
 import com.mutqan.hadith.ui.common.PageSection
@@ -373,7 +374,7 @@ private fun SanadCard(study: HadithStudy) {
     ) {
         if (shown) {
             MarginNote(listOf(stringResource(R.string.study_sanad_hint)))
-            SanadTimeline(collector = hadith.hadith.collector, links = hadith.sanad)
+            SanadTimeline(collector = hadith.hadith.collector, links = hadith.sanad, source = hadith.hadith.borrowedChain)
             if (hadith.sanad.size == 1) {
                 MarginNote(listOf(stringResource(R.string.study_sanad_short_note)))
             }

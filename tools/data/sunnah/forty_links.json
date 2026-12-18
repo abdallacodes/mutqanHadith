@@ -512,7 +512,7 @@
   "status": "review",
   "source": 172680,
   "ref": "bukhari 3483",
-  "accepted": null,
+  "accepted": true,
   "candidates": [
    {
     "source": 172680,
@@ -681,7 +681,7 @@
   "status": "review",
   "source": 946100,
   "ref": "abudawud 4607",
-  "accepted": null,
+  "accepted": true,
   "candidates": [
    {
     "source": 946100,
@@ -731,7 +731,7 @@
   "status": "review",
   "source": 1342400,
   "ref": "ibnmajah 4102",
-  "accepted": null,
+  "accepted": true,
   "candidates": [
    {
     "source": 1342400,
@@ -890,7 +890,7 @@
   "status": "review",
   "source": 1321240,
   "ref": "ibnmajah 2045",
-  "accepted": null,
+  "accepted": true,
   "candidates": [
    {
     "source": 1321240,

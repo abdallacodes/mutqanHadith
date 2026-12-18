@@ -45,10 +45,10 @@ class LibraryDatabaseTest {
     @Test
     fun shelf_isInSunnahComOrder_withTitles() = runBlocking {
         val shelf = dao.collections()
-        assertEquals(listOf("bukhari", "muslim", "abudawud", "tirmidhi", "riyadussalihin"), shelf.map { it.id })
+        assertEquals(listOf("bukhari", "muslim", "abudawud", "tirmidhi", "riyadussalihin", "forty"), shelf.map { it.id })
         assertEquals("صحيح البخاري", shelf.first().title)
         assertTrue(shelf.first().hasChains)
-        assertEquals(false, shelf.last().hasChains)
+        assertEquals(false, shelf.single { it.id == "riyadussalihin" }.hasChains)
         val books = dao.books("bukhari")
         assertEquals(listOf("1", "2"), books.map { it.bookNumber })
         assertEquals("كتاب بدء الوحى", books.first().title)

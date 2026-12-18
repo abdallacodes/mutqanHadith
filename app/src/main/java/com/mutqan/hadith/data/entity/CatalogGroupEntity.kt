@@ -15,4 +15,9 @@ data class CatalogGroupEntity(
     val hadithCount: Int = 0,
     /** False for a collection that gives no chains, and for its books: their hadiths are memorized by the matn alone. */
     val hasChains: Boolean = true,
+    /**
+     * The shelf says «المتن فقط» on it: a collection without chains, or a book without them in a collection that has some
+     * (the Forty's Qudsi and ad-Dihlawi books beside an-Nawawi's).
+     */
+    val showsTextOnly: Boolean = !hasChains && parentId == null,
 )

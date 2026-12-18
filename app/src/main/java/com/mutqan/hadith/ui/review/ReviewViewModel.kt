@@ -1,5 +1,7 @@
 package com.mutqan.hadith.ui.review
 
+import com.mutqan.hadith.ui.common.BorrowedChain
+import com.mutqan.hadith.ui.common.borrowedChain
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.mutqan.hadith.data.relation.HadithWithFullSanad
@@ -70,6 +72,8 @@ data class ReviewCard(
     val collector: String = "",
     /** The title of its chapter (باب), the hadith's name and its first cue; blank when it has none. */
     val chapter: String = "",
+    /** The six-book narration its chain is borrowed from (an-Nawawi's Forty); null when the chain is its own. */
+    val chainSource: BorrowedChain? = null,
 ) {
     val activeLayer: MemorizationLayer get() = layer.layer
 
@@ -93,6 +97,7 @@ fun HadithWithFullSanad.toReviewCard(layer: LayerStatus = LayerStatus.Fresh) = R
     // A hadith without a chain is matn only from its first card on, before its record says so.
     layer = if (hadith.hasChain) layer else layer.copy(textOnly = true),
     collector = hadith.collector,
+    chainSource = hadith.borrowedChain,
     chapter = hadith.chapter,
 )
 

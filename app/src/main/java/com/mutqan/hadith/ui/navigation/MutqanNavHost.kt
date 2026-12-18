@@ -89,6 +89,7 @@ import com.mutqan.hadith.ui.settings.SettingsViewModel
 import com.mutqan.hadith.ui.settingsViewModelFactory
 import com.mutqan.hadith.ui.study.HadithStudyRoute
 import com.mutqan.hadith.ui.study.HadithStudyViewModel
+import com.mutqan.hadith.ui.common.LocalOpenHadith
 import com.mutqan.hadith.ui.common.LocalOpenNarrator
 import com.mutqan.hadith.ui.narrator.NarratorPageRoute
 import com.mutqan.hadith.ui.narrator.NarratorPageViewModel
@@ -215,7 +216,12 @@ private fun MutqanDestinations(container: AppContainer, navController: NavHostCo
             Unit
         }
     }
-    CompositionLocalProvider(LocalOpenNarrator provides openNarrator, LocalOpenCompanion provides openCompanion) {
+    val openHadith = remember(navController) { { id: Long -> navController.navigate(Routes.hadithStudy(id)) } }
+    CompositionLocalProvider(
+        LocalOpenNarrator provides openNarrator,
+        LocalOpenCompanion provides openCompanion,
+        LocalOpenHadith provides openHadith,
+    ) {
         MutqanNavGraph(container, navController, askStartingPoint, modifier)
     }
 }

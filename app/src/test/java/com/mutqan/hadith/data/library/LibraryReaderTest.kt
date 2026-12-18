@@ -39,7 +39,8 @@ class LibraryReaderTest {
     fun aHadithHasAChainOnlyWhenItsCollectionGivesChainsAndOneReachesTheCompanion() = runBlocking {
         val noChain = setOf(
             LibraryFixture.BUKHARI_4_NO_CHAIN, LibraryFixture.MUSLIM_8B_NO_CHAIN,
-            LibraryFixture.RIYAD_1_NO_CHAIN, LibraryFixture.RIYAD_2_NO_CHAIN,
+            LibraryFixture.RIYAD_1_NO_CHAIN, LibraryFixture.RIYAD_2_NO_CHAIN, LibraryFixture.FORTY_30_NO_CHAIN,
+            LibraryFixture.QUDSI_3, LibraryFixture.QUDSI_30, LibraryFixture.DIHLAWI_3, LibraryFixture.DIHLAWI_30,
         )
         val all = reader.hadiths(LibraryFixture.ALL_HADITHS)
 
@@ -56,7 +57,34 @@ class LibraryReaderTest {
         assertEquals("riyadussalihin", library.libraryDao().collections().single { -it.position.toLong() == riyad.id }.id)
         assertTrue(groups.filter { it.parentId == riyad.id }.isNotEmpty())
         assertTrue(groups.filter { it.parentId == riyad.id }.none { it.hasChains })
-        assertTrue(groups.filter { it.parentId != riyad.id && it.id != riyad.id }.all { it.hasChains })
+        // The Forty's Qudsi and ad-Dihlawi books (8 and 9) give none either, though their collection does.
+        assertTrue(groups.filter { it.parentId != riyad.id && it.id != riyad.id && it.id != 8L && it.id != 9L }.all { it.hasChains })
+    }
+
+    @Test
+    fun theShelfSaysTextOnlyOnACollectionWithoutChainsAndOnABookWithoutThemInACollectionThatHasSome() = runBlocking {
+        val groups = reader.groups()
+        val forty = groups.single { it.parentId == null && it.title == "الأربعينات" }
+        val riyad = groups.single { it.parentId == null && it.title == "رياض الصالحين" }
+
+        assertTrue(forty.hasChains)
+        assertFalse(forty.showsTextOnly)
+        assertTrue(riyad.showsTextOnly)
+        assertFalse(groups.single { it.parentId == riyad.id }.showsTextOnly)
+        // an-Nawawi's book has the borrowed chains; the other two have none.
+        groups.single { it.id == 7L }.let {
+            assertEquals(forty.id, it.parentId)
+            assertTrue(it.hasChains)
+            assertFalse(it.showsTextOnly)
+        }
+        listOf(8L, 9L).forEach { id ->
+            val book = groups.single { it.id == id }
+            assertEquals(forty.id, book.parentId)
+            assertFalse(book.hasChains)
+            assertTrue(book.showsTextOnly)
+        }
+        // Nothing else on the shelf says it.
+        assertEquals(setOf(riyad.id, 8L, 9L), groups.filter { it.showsTextOnly }.map { it.id }.toSet())
     }
 
     // -- Hadiths by id -----------------------------------------------------------------------------------------------
@@ -147,6 +175,49 @@ class LibraryReaderTest {
         }
     }
 
+    @Test
+    fun aFortyHadithBorrowsTheChainOfTheNarrationItQuotesAndKeepsItsOwnWords() = runBlocking {
+        val forty = reader.hadith(LibraryFixture.FORTY_3_BORROWED)!!
+        val source = reader.hadith(LibraryFixture.BUKHARI_8)!!
+
+        assertTrue(forty.hadith.hasChain)
+        assertTrue(forty.sanad.isNotEmpty())
+        assertEquals(source.sanad.map { it.narrator.id }, forty.sanad.map { it.narrator.id })
+        assertEquals(source.hadith.sahabi, forty.hadith.sahabi)
+        assertTrue(forty.hadith.sahabi.isNotEmpty())
+        // The chain is headed by its collector, and the hadith says where it is taken from.
+        assertEquals(source.hadith.sourceBook, forty.hadith.collector)
+        assertEquals(LibraryFixture.BUKHARI_8, forty.hadith.chainFromId)
+        assertEquals("bukhari", forty.hadith.chainFromCollection)
+        assertEquals("8", forty.hadith.chainFromNumber)
+        // The words are an-Nawawi's, filed in his book.
+        assertEquals("الأربعينات", forty.hadith.sourceBook)
+        assertTrue(forty.hadith.matnWithTashkeel, forty.hadith.matnWithTashkeel.contains("وَحَجِّ الْبَيْتِ"))
+        assertFalse(forty.hadith.matnWithTashkeel == source.hadith.matnWithTashkeel)
+        // A hadith whose chain is its own names no source.
+        assertNull(source.hadith.chainFromId)
+        assertEquals("", source.hadith.chainFromCollection)
+        assertEquals("", source.hadith.chainFromNumber)
+    }
+
+    @Test
+    fun aFortyHadithWithoutALinkedNarrationAndTheBooksWithoutChainsHaveNoChain() = runBlocking {
+        listOf(
+            LibraryFixture.FORTY_30_NO_CHAIN, LibraryFixture.QUDSI_3, LibraryFixture.QUDSI_30,
+            LibraryFixture.DIHLAWI_3, LibraryFixture.DIHLAWI_30,
+        ).forEach { id ->
+            val hadith = reader.hadith(id)!!
+            assertFalse("$id has no chain", hadith.hadith.hasChain)
+            assertTrue("$id has no chain", hadith.sanad.isEmpty())
+            assertNull(hadith.hadith.chainFromId)
+        }
+        val forty = listOf(
+            LibraryFixture.FORTY_3_BORROWED, LibraryFixture.FORTY_30_NO_CHAIN, LibraryFixture.QUDSI_3, LibraryFixture.QUDSI_30,
+            LibraryFixture.DIHLAWI_3, LibraryFixture.DIHLAWI_30,
+        )
+        assertEquals((forty - LibraryFixture.FORTY_3_BORROWED).toSet(), reader.textOnlyHadithIds(forty))
+    }
+
     // -- What is written about a hadith -----------------------------------------------------------------------------
 
     @Test
@@ -211,7 +282,8 @@ class LibraryReaderTest {
 
     @Test
     fun noMatnHasAQuotationMarkLeftAlone() = runBlocking {
-        reader.hadiths(LibraryFixture.ALL_HADITHS).forEach { h ->
+        // Qudsi 3 is the dump's own text, with a quotation inside a quotation and three marks in all.
+        reader.hadiths(LibraryFixture.ALL_HADITHS - LibraryFixture.QUDSI_3).forEach { h ->
             val matn = h.hadith.matnWithTashkeel
             assertEquals("${h.hadith.id}: $matn", 0, matn.count { it == '"' } % 2)
             assertFalse("${h.hadith.id} starts with a lone mark", matn.startsWith("\"") && matn.count { it == '"' } == 1)
@@ -285,6 +357,8 @@ class LibraryReaderTest {
         // A collection without chains splits none, and all of its hadiths are offered.
         assertEquals(reader.hadithIdsInBook(RIYAD_BOOK), reader.hadithIdsToLearnInBook(RIYAD_BOOK))
         assertTrue(reader.hadithIdsInBook(RIYAD_BOOK).isNotEmpty())
+        // The Forty's chains are borrowed, its rows unsplit: all of an-Nawawi's are offered, with a chain or without.
+        assertEquals(listOf(LibraryFixture.FORTY_3_BORROWED, LibraryFixture.FORTY_30_NO_CHAIN), reader.hadithIdsToLearnInBook(7))
     }
 
     // -- Finding -----------------------------------------------------------------------------------------------------
@@ -322,22 +396,24 @@ class LibraryReaderTest {
 
         val collections = groups.filter { it.parentId == null }
         assertEquals(
-            listOf("صحيح البخاري", "صحيح مسلم", "سنن أبي داود", "جامع الترمذي", "رياض الصالحين"),
+            listOf("صحيح البخاري", "صحيح مسلم", "سنن أبي داود", "جامع الترمذي", "رياض الصالحين", "الأربعينات"),
             collections.map { it.title },
         )
-        assertEquals(listOf(5, 2, 1, 1, 2), collections.map { it.hadithCount })
+        assertEquals(listOf(5, 2, 1, 1, 2, 6), collections.map { it.hadithCount })
         assertEquals(collections, groups.take(collections.size))
         assertTrue("a collection has a negative id", collections.all { it.id < 0 })
 
         val books = groups.filter { it.parentId != null }.sortedBy { it.id }
-        assertEquals(listOf(1L, 2L, 3L, 4L, 5L, 6L), books.map { it.id })
+        assertEquals(listOf(1L, 2L, 3L, 4L, 5L, 6L, 7L, 8L, 9L), books.map { it.id })
         assertEquals(listOf("كتاب بدء الوحى", "كتاب الإيمان", "كتاب الإيمان", "كتاب السنة"), books.take(4).map { it.title })
-        assertEquals(listOf(4, 1, 2, 1, 1, 2), books.map { it.hadithCount })
+        assertEquals(listOf(4, 1, 2, 1, 1, 2, 2, 2, 2), books.map { it.hadithCount })
         val parentOf = books.associate { it.id to collections.first { c -> c.id == it.parentId }.title }
         assertEquals("صحيح البخاري", parentOf[1L])
         assertEquals("صحيح البخاري", parentOf[2L])
         assertEquals("صحيح مسلم", parentOf[3L])
         assertEquals("رياض الصالحين", parentOf[6L])
+        assertEquals("الأربعينات", parentOf[7L])
+        assertEquals("الأربعينات", parentOf[9L])
         assertEquals(collections.sumOf { it.hadithCount }, books.sumOf { it.hadithCount })
     }
 
@@ -387,6 +463,16 @@ class LibraryReaderTest {
         assertEquals(1, reader.hadithIdsThroughNarrator(5594, 1).size)
         assertEquals(setOf(5913L), reader.knownNarratorIds(listOf(5913L, 1L)))
         assertNotNull(reader.narrator(5913))
+    }
+
+    @Test
+    fun theHadithsThroughACompanionIncludeTheFortyHadithThatBorrowsTheChain() = runBlocking {
+        val companion = reader.hadith(LibraryFixture.BUKHARI_8)!!.sanad.last().narrator.id
+
+        val through = reader.hadithIdsThroughNarrator(companion, 50)
+
+        assertTrue(LibraryFixture.BUKHARI_8 in through)
+        assertTrue(LibraryFixture.FORTY_3_BORROWED in through)
     }
 
     private companion object {

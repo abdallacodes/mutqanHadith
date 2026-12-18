@@ -13,8 +13,13 @@ import java.io.File
  *     abudawud (book 4)  946100
  *     tirmidhi (book 5)  727010
  *     riyadussalihin (book 6)  1700010 1700020
+ *     forty (shelf position 6; no. 3 and no. 30 of each book)
+ *         book 7, an-Nawawi (chains borrowed)  1500030 1500300
+ *         book 8, the Qudsi hadiths (no chains)  1510030 1510300
+ *         book 9, ad-Dihlawi (no chains)  1530030 1530300
  *
- * 100040, 301030, 1700010 and 1700020 have no primary chain; the others do. Narrators: 469, 488, 490 and 1807 among
+ * 100040, 301030, 1700010, 1700020 and the five Forty hadiths other than 1500030 have no chain; the others do (1500030's is
+ * a copy of 100080's). Narrators: 469, 488, 490 and 1807 among
  * others; 2069 is a Companion.
  */
 object LibraryFixture {
@@ -29,11 +34,17 @@ object LibraryFixture {
     const val TIRMIDHI = 727010L
     const val RIYAD_1_NO_CHAIN = 1700010L
     const val RIYAD_2_NO_CHAIN = 1700020L
+    const val FORTY_3_BORROWED = 1500030L
+    const val FORTY_30_NO_CHAIN = 1500300L
+    const val QUDSI_3 = 1510030L
+    const val QUDSI_30 = 1510300L
+    const val DIHLAWI_3 = 1530030L
+    const val DIHLAWI_30 = 1530300L
 
     /** Every hadith of the fixture, in the order of the shelf. */
     val ALL_HADITHS = listOf(
         BUKHARI_1, BUKHARI_2, BUKHARI_3, BUKHARI_4_NO_CHAIN, BUKHARI_8, MUSLIM_8A, MUSLIM_8B_NO_CHAIN, ABU_DAWUD, TIRMIDHI,
-        RIYAD_1_NO_CHAIN, RIYAD_2_NO_CHAIN,
+        RIYAD_1_NO_CHAIN, RIYAD_2_NO_CHAIN, FORTY_3_BORROWED, FORTY_30_NO_CHAIN, QUDSI_3, QUDSI_30, DIHLAWI_3, DIHLAWI_30,
     )
 
     /**

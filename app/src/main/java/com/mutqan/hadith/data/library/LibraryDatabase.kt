@@ -41,7 +41,7 @@ abstract class LibraryDatabase : RoomDatabase() {
 
     companion object {
         /** The library's version: bump it with every refresh of the packed file. */
-        const val VERSION = 1
+        const val VERSION = 2
         const val ASSET = "library/library.db.gzip"
         private const val NAME = "library.db"
 

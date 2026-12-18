@@ -332,8 +332,8 @@
     <string name="about_method_pivots">• Pivots and narrators: the isnad network and the list of most slippery narrators point your review at your weak spots.</string>
     <string name="about_method_privacy">• Your data is yours: everything works offline and without an account, and your backups are JSON files you hold yourself. If you sign in with Google, your progress is saved in your account along with your name and email, and you can delete it from Settings at any time. The library itself is public and updates from the internet.</string>
     <string name="about_sources_title">Sources</string>
-    <string name="about_sources_lk">• The chains of the hadiths: the LK corpus of hadith. Each hadith\'s chain of narrators is read from it, from the narration found in the six books, and the book it comes from is shown with the chain.</string>
-    <string name="about_sources_text">• The text and takhrij of the Forty Hadith: an open dataset released without a licence restriction.</string>
+    <string name="about_sources_lk">• The text, chains and narrators of the hadiths: sunnah.com, which holds the six books and other collections.</string>
+    <string name="about_sources_text">• The chains of the Forty Hadith: each takes the chain of the narration in the six books whose wording an-Nawawi quotes, as sunnah.com or his takhrij points to it; the book it comes from is shown with the chain.</string>
     <string name="about_ok">OK</string>
 
     <!-- Layers: the staged memorization of a hadith (core, Sanad tree, transmission terms) -->
@@ -351,6 +351,13 @@
     <string name="layer_all_open">All layers are open</string>
     <!-- A hadith the library has no chain for: it is memorized by its matn alone (UI review P0-3). -->
     <string name="text_only">Matn only</string>
+    <string name="sanad_borrowed">The chain of %1$s\'s narration (%2$s)</string>
+    <string name="collector_bukhari">al-Bukhari</string>
+    <string name="collector_muslim">Muslim</string>
+    <string name="collector_abudawud">Abu Dawud</string>
+    <string name="collector_tirmidhi">at-Tirmidhi</string>
+    <string name="collector_nasai">an-Nasa\'i</string>
+    <string name="collector_ibnmajah">Ibn Majah</string>
     <string name="layer_text_only_note">The library has no chain for this hadith, so only its matn is memorized</string>
     <string name="layer_sanad_locked_hint">Master the matn to unlock the sanad</string>
     <string name="layer_terms_locked_hint">Firm up the sanad to unlock transmission terms</string>

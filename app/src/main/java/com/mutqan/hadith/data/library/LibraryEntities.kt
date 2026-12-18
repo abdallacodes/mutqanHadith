@@ -33,6 +33,8 @@ data class LibraryBookEntity(
     /** Null when sunnah.com gives none; the book is then shown by its number. */
     val title: String?,
     val hadithCount: Int,
+    /** Whether any of its hadiths has a chain; in the Forty, an-Nawawi's book has (borrowed) and the other two have not. */
+    val hasChains: Boolean,
 )
 
 /** A chapter (باب) of a book. Many are titled «باب» alone. */
@@ -73,6 +75,11 @@ data class LibraryHadithEntity(
     val primaryChain: Int?,
     /** When sunnah.com last changed the row. */
     val sourceUpdatedAt: String?,
+    /**
+     * The six-book hadith whose primary chain this one's chain is a copy of: a hadith of an-Nawawi's Forty, which keeps
+     * his wording and borrows the chain of the narration he quotes (D-035, tools/data/sunnah/forty_links.json).
+     */
+    val chainFrom: Long?,
 )
 
 /** One part of a hadith's words, in order: `isnad`, `matn`, `note` (the compiler's words after it) or `text` (unmarked). */

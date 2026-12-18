@@ -254,6 +254,24 @@ class FortyLinkTest(unittest.TestCase):
         e = imp.link_forty([self.forty(words), row(10, BUKHARI_1)])[0]
         self.assertEqual(("none", None), (e["status"], e["source"]))
 
+    def test_a_taken_link_gives_the_forty_hadith_its_sources_chain(self):
+        entries = [{"forty": 1, "source": 10, "status": "auto", "accepted": None},
+                   {"forty": 2, "source": 20, "status": "review", "accepted": None},
+                   {"forty": 3, "source": 30, "status": "review", "accepted": True},
+                   {"forty": 4, "source": None, "status": "none", "accepted": None}]
+        self.assertEqual([(1, 10), (3, 30)], imp.borrowed_links(entries))
+        forty, source = imp.to_hadith(self.forty(self.FORTY_1)), imp.to_hadith(row(10, BUKHARI_1))
+        self.assertEqual(1, imp.borrow_chains([forty, source], [(forty.id, 10)]))
+        self.assertEqual(10, forty.chain_from)
+        self.assertEqual([l.narrator_id for l in source.chains[0].links], [l.narrator_id for l in forty.chains[0].links])
+        self.assertEqual(0, forty.primary_chain)
+        self.assertEqual("عمر بن الخطاب العدوي", forty.names[5913])
+        with self.assertRaises(SystemExit):  # it has a chain now
+            imp.borrow_chains([forty, source], [(forty.id, 10)])
+        with self.assertRaises(SystemExit):
+            imp.borrow_chains([source], [(99, 10)])
+        self.assertEqual(0, imp.borrow_chains([source], [(99, 10)], partial=True))
+
     def test_the_owners_decision_stays_while_the_same_narration_is_proposed(self):
         old = [{"forty": 1, "source": 10, "accepted": True}, {"forty": 2, "source": 20, "accepted": False}]
         new = [{"forty": 1, "source": 10, "accepted": None}, {"forty": 2, "source": 21, "accepted": None}]

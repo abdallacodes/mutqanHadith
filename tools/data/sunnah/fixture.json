@@ -1,5 +1,5 @@
 {
-  "why": "Real rows of the pinned dump, one of each shape the app must handle: a book with several chapters (bukhari 1-4, 4 has no chain reaching a Companion), a second book (bukhari 8), taḥwīl (muslim 8 a), a row that is only a follow-up chain in a note (muslim 8 b), co-narrators and a compiler's note (tirmidhi 2516, abudawud 4607), an unmarked collection (riyadussalihin 1, 2).",
+  "why": "Real rows of the pinned dump, one of each shape the app must handle: a book with several chapters (bukhari 1-4, 4 has no chain reaching a Companion), a second book (bukhari 8), taḥwīl (muslim 8 a), a row that is only a follow-up chain in a note (muslim 8 b), co-narrators and a compiler's note (tirmidhi 2516, abudawud 4607), an unmarked collection (riyadussalihin 1, 2), and the Forty: number 3 of each of its three books (an-Nawawi 3 borrows bukhari 8's chain, the other two books have none) and number 30 (an-Nawawi 30 has no narration in the six books).",
   "rows": [
     {"collection": "bukhari", "hadithNumber": "1"},
     {"collection": "bukhari", "hadithNumber": "2"},
@@ -11,6 +11,8 @@
     {"collection": "abudawud", "hadithNumber": "4607"},
     {"collection": "tirmidhi", "hadithNumber": "2516"},
     {"collection": "riyadussalihin", "hadithNumber": "1"},
-    {"collection": "riyadussalihin", "hadithNumber": "2"}
+    {"collection": "riyadussalihin", "hadithNumber": "2"},
+    {"collection": "forty", "hadithNumber": "3"},
+    {"collection": "forty", "hadithNumber": "30"}
   ]
 }

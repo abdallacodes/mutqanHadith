@@ -15,6 +15,10 @@ interface LibraryDao {
     @Query("SELECT * FROM collection ORDER BY position")
     suspend fun collections(): List<LibraryCollectionEntity>
 
+    /** The collections whose rows carry their own chains, not only chains borrowed from another collection's. */
+    @Query("SELECT DISTINCT collectionId FROM hadith WHERE primaryChain IS NOT NULL AND chainFrom IS NULL")
+    suspend fun collectionsWithOwnChains(): List<String>
+
     @Query("SELECT * FROM book WHERE collectionId = :collectionId ORDER BY position")
     suspend fun books(collectionId: String): List<LibraryBookEntity>
 

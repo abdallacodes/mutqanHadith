@@ -410,7 +410,7 @@ private fun GroupCard(group: LibraryGroup, onClick: () -> Unit) {
                 MarginNote(
                     listOfNotNull(
                         groupSize(group),
-                        stringResource(R.string.text_only).takeIf { !group.group.hasChains && group.group.parentId == null },
+                        stringResource(R.string.text_only).takeIf { group.group.showsTextOnly },
                         stringResource(R.string.library_new_source_mark).takeIf { group.holdsNewHadiths },
                     ),
                 )

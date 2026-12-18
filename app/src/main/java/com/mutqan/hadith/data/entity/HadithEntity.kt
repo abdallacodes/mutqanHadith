@@ -35,4 +35,11 @@ data class HadithEntity(
      * its chains reaches the Companion. It is then memorized by its matn alone and never leaves layer 1 (UI review P0-3).
      */
     val hasChain: Boolean = true,
+    /**
+     * The six-book hadith its chain is borrowed from (an-Nawawi's Forty, D-035), with that hadith's collection id and
+     * number as shown («bukhari», «8»); null and blank for a hadith whose chain is its own.
+     */
+    val chainFromId: Long? = null,
+    val chainFromCollection: String = "",
+    val chainFromNumber: String = "",
 )
