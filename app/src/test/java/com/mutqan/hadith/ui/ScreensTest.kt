@@ -162,8 +162,9 @@ class ScreensTest {
 
         compose.onNodeWithText("استحضر المتن من ذاكرتك، ثم اضغط لكشفه").assertExists()
         compose.onNodeWithText("متن 1").assertDoesNotExist()
-        compose.onAllNodesWithText("جيد")[0].assertIsNotEnabled()
-        compose.onAllNodesWithText("جيد")[1].assertIsNotEnabled()
+        // Nothing to rate before the reveal: one button, no rating row (P1-5).
+        compose.onNodeWithText("جيد").assertDoesNotExist()
+        compose.onNodeWithText("اكشف المتن").assertExists()
 
         compose.onNodeWithText("استحضر المتن من ذاكرتك، ثم اضغط لكشفه").performClick()
         compose.waitForIdle()

@@ -290,7 +290,7 @@ class RetentionSuiteScreensTest {
         (1L..12L).forEach(::core)
         val vm = showReview(ReviewMode.DUE)
 
-        compose.onNodeWithText("دفعة 1 من 3 · 5 أحاديث").assertExists()
+        compose.onNodeWithText("1 من 5 · الدفعة 1 من 3").assertExists()
         vm.finishCards(5)
 
         // A small success, and the choice to go on or to stop.
@@ -298,19 +298,19 @@ class RetentionSuiteScreensTest {
         compose.onNodeWithText("المتبقي: 7 أحاديث").assertExists()
         compose.onNodeWithText("متابعة الدفعة التالية (5 أحاديث)").assertExists()
         compose.onNodeWithText("الاكتفاء بهذا الورد اليوم").assertExists()
-        compose.onNodeWithText("دفعة 1 من 3 · 5 أحاديث").assertDoesNotExist()
+        compose.onNodeWithText("1 من 5 · الدفعة 1 من 3").assertDoesNotExist()
 
         compose.onNodeWithText("متابعة الدفعة التالية (5 أحاديث)").performClick()
         compose.waitForIdle()
 
-        compose.onNodeWithText("دفعة 2 من 3 · 5 أحاديث").assertExists()
+        compose.onNodeWithText("1 من 5 · الدفعة 2 من 3").assertExists()
         vm.finishCards(5)
         compose.onNodeWithText("متابعة الدفعة التالية (حديثان)").assertExists()
         compose.onNodeWithText("المتبقي: حديثان").assertExists()
 
         compose.onNodeWithText("متابعة الدفعة التالية (حديثان)").performClick()
         compose.waitForIdle()
-        compose.onNodeWithText("دفعة 3 من 3 · حديثان").assertExists()
+        compose.onNodeWithText("1 من 2 · الدفعة 3 من 3").assertExists()
         vm.finishCards(2)
 
         // The last batch ends the session the usual way, counting every hadith reviewed.

@@ -139,8 +139,13 @@ fun ReviewScreen(
                 actions = {
                     val session = (state as? UiState.Success)?.data
                     if (session != null && !session.isFinished) {
+                        // One counter for the card and, in a long backlog, the batch it belongs to (P1-5).
                         Text(
-                            stringResource(R.string.review_progress, session.index + 1, session.queue.size),
+                            if (session.isBatched) {
+                                stringResource(R.string.review_progress_batch, session.index + 1, session.queue.size, session.batchNumber, session.batchCount)
+                            } else {
+                                stringResource(R.string.review_progress, session.index + 1, session.queue.size)
+                            },
                             style = MaterialTheme.typography.labelLarge,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.padding(horizontal = 16.dp),
@@ -177,7 +182,6 @@ fun ReviewContent(
     var explainingLock by rememberSaveable { mutableStateOf(false) }
     if (explainingLock) LayerLockSheet(onDismiss = { explainingLock = false })
     Column(modifier.fillMaxSize()) {
-        if (session.isBatched) BatchLabel(session)
         LinearProgressIndicator(
             progress = { session.index.toFloat() / session.queue.size },
             modifier = Modifier.fillMaxWidth().height(2.dp),
@@ -222,7 +226,7 @@ fun ReviewContent(
             onMatn = { onEvent(ReviewEvent.RateMatn(it)) },
             onSanad = { onEvent(ReviewEvent.RateSanad(it)) },
             onSubmit = { onEvent(ReviewEvent.Submit) },
-            onLearned = { onEvent(ReviewEvent.Reveal) },
+            onReveal = { onEvent(ReviewEvent.Reveal) },
         )
     }
 }
@@ -264,9 +268,10 @@ private fun RatingPanel(
     onMatn: (ReviewRating) -> Unit,
     onSanad: (ReviewRating) -> Unit,
     onSubmit: () -> Unit,
-    /** The learner knows the new hadith: hide it for a first real recall. */
-    onLearned: () -> Unit,
+    /** Turns the card to its next stage: hides a new hadith for a first real recall, or shows the matn or the chain. */
+    onReveal: () -> Unit,
 ) {
+    val card = session.current
     // Redesign: a hairline over the paper colour, no raised panel.
     Column(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.background)) {
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
@@ -284,16 +289,28 @@ private fun RatingPanel(
                     textAlign = TextAlign.Center,
                     modifier = Modifier.fillMaxWidth(),
                 )
-                Button(onClick = onLearned, modifier = Modifier.fillMaxWidth()) {
+                Button(onClick = onReveal, modifier = Modifier.fillMaxWidth()) {
                     Text(stringResource(R.string.review_learn_done))
                 }
                 return@Column
             }
-            // A component can only be rated once it has been shown, so an unseen card cannot be graded.
-            RatingRow(stringResource(R.string.badge_matn), session.matnRating, onMatn, enabled = session.stage != CardStage.RECALL)
-            // The chain is only graded once its layer is open; before that a card is rated on its Matn alone.
-            if (session.current?.activeLayer?.opensSanad == true) {
-                RatingRow(stringResource(R.string.badge_sanad), session.sanadRating, onSanad, enabled = session.stage == CardStage.SANAD)
+            // Before the reveal there is one thing to do, so one button and no rating that cannot be used yet (P1-5).
+            if (session.stage == CardStage.RECALL) {
+                Button(onClick = onReveal, modifier = Modifier.fillMaxWidth()) {
+                    Text(stringResource(R.string.review_reveal_matn))
+                }
+                return@Column
+            }
+            // A component is rated once it is on screen: the matn now, the chain (from its layer on) after its own reveal.
+            RatingRow(stringResource(R.string.badge_matn), session.matnRating, onMatn)
+            if (card != null && session.stage != card.finalStage) {
+                OutlinedButton(onClick = onReveal, modifier = Modifier.fillMaxWidth()) {
+                    Text(stringResource(R.string.review_reveal_sanad_action))
+                }
+                return@Column
+            }
+            if (card?.activeLayer?.opensSanad == true) {
+                RatingRow(stringResource(R.string.badge_sanad), session.sanadRating, onSanad)
             }
             Button(onClick = onSubmit, enabled = session.canSubmit, modifier = Modifier.fillMaxWidth()) {
                 Text(stringResource(if (isLast) R.string.action_finish else R.string.action_next))
@@ -390,22 +407,6 @@ private fun FinishedPanel(session: ReviewSession, onClose: () -> Unit, modifier:
         }
         Button(onClick = onClose) { Text(stringResource(R.string.action_back_home)) }
     }
-}
-
-/** Which batch of a long backlog is on, and how big it is. */
-@Composable
-private fun BatchLabel(session: ReviewSession) {
-    MarginNote(
-        listOf(
-            stringResource(
-                R.string.review_batch_label,
-                session.batchNumber,
-                session.batchCount,
-                pluralStringResource(R.plurals.hadith_count, session.queue.size, session.queue.size),
-            ),
-        ),
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp),
-    )
 }
 
 /** Between two batches: a small success, and the choice to go on or to stop for today. */

@@ -133,7 +133,7 @@ class RetentionSuiteEnglishScreensTest {
     fun review_workedThroughInBatchesWithABreak() {
         (1L..12L).forEach(::core)
         val vm = showReview()
-        compose.onNodeWithText("Batch 1 of 3 · 5 hadiths").assertExists()
+        compose.onNodeWithText("1 of 5 · batch 1 of 3").assertExists()
 
         compose.runOnIdle {
             repeat(5) {
@@ -147,7 +147,7 @@ class RetentionSuiteEnglishScreensTest {
         compose.onNodeWithText("Still waiting: 7 hadiths").assertExists()
         compose.onNodeWithText("Continue to the next batch (5 hadiths)").performClick()
         compose.waitForIdle()
-        compose.onNodeWithText("Batch 2 of 3 · 5 hadiths").assertExists()
+        compose.onNodeWithText("1 of 5 · batch 2 of 3").assertExists()
     }
 
     @Test
