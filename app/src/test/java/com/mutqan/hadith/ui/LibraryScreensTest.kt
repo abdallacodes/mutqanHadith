@@ -351,8 +351,9 @@ class LibraryScreensTest {
         compose.onNodeWithText("كتاب").assertExists()
         compose.onNodeWithText("حديث رقم 1").assertExists()
         compose.onNodeWithText("متفق عليه").assertExists()
-        compose.onNodeWithText("الدرجة: صحيح").assertExists()
-        compose.onNodeWithText("الباب: باب").assertExists()
+        compose.onNodeWithText("صحيح").assertExists()
+        // The chapter is the reader's title, and the book one fact of its margin line (UI review P2-3).
+        compose.onNodeWithText("باب باب").assertExists()
         compose.onNodeWithText("إِنَّمَا الْأَعْمَالُ بِالنِّيَّاتِ").assertExists()
         // The Companion is named twice: in his card at the top of the page and as the one link of the chain.
         compose.onNodeWithText("الصحابي الراوي").assertExists()

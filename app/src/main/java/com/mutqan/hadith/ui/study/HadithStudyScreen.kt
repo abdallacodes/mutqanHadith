@@ -245,16 +245,22 @@ private fun StudyContent(
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun StudyHeader(hadith: HadithEntity, band: RecallBand?) {
+    // The chapter is the hadith's name, so it is the title; the book, number and grade are one line of margin, as on
+    // the review card (UI review P2-3). A hadith without a chapter keeps its book as the title.
+    val named = hadith.chapter.isNotBlank()
     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        Text(hadith.sourceBook, style = MaterialTheme.typography.headlineSmall)
+        Text(
+            if (named) stringResource(R.string.study_chapter_title, hadith.chapter) else hadith.sourceBook,
+            style = MaterialTheme.typography.headlineSmall,
+        )
         MarginNote(
             listOfNotNull(
+                hadith.sourceBook.takeIf { named },
                 stringResource(R.string.hadith_number, hadith.hadithNumber),
-                hadith.grade.takeIf { it.isNotBlank() }?.let { stringResource(R.string.study_grade, it) },
+                hadith.grade.takeIf { it.isNotBlank() },
                 band?.let { stringResource(R.string.band_chip, stringResource(it.labelRes)) },
             ),
         )
-        if (hadith.chapter.isNotBlank()) MarginNote(listOf(stringResource(R.string.study_chapter, hadith.chapter)))
     }
 }
 
