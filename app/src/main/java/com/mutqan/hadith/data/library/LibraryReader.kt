@@ -128,7 +128,12 @@ class LibraryReader(private val dao: LibraryDao) {
      */
     private fun matnOf(sections: List<LibrarySectionEntity>, links: List<LibraryChainLinkEntity>): String {
         val first = sections.indexOfFirst { it.kind == "matn" }
-        if (first < 0) return balanced(sections.filter { it.kind == "text" }.joinToString(" ") { it.text.trim() })
+        if (first < 0) {
+            // Unmarked text, or failing that the notes: a hadith sunnah.com gives only as a note on the one before it
+            // («قال ابن شهاب وأخبرني أبو سلمة…») is all note.
+            val whole = sections.filter { it.kind == "text" }.ifEmpty { sections.filter { it.kind == "note" } }
+            return balanced(whole.joinToString(" ") { it.text.trim() })
+        }
         val lead = sections.getOrNull(first - 1)?.takeIf { it.kind == "isnad" }?.let { narrativeAfterChain(it.text, links) }.orEmpty()
         val matn = sections.filter { it.kind == "matn" }.joinToString(" ") { it.text.trim() }
         return balanced(listOf(lead, matn).filter { it.isNotBlank() }.joinToString(" "))
@@ -156,8 +161,10 @@ class LibraryReader(private val dao: LibraryDao) {
             }
         }
         if (end < 0) return ""
+        // The Companions at the end of the chain, with any co-narrator named beside them («عن المسور ومروان قالا»).
         var from = found.size
-        while (from > 0 && found[from - 1].first.role == "sahabi") from--
+        while (from > 0 && found[from - 1].first.let { it.role == "sahabi" || it.coNarrator }) from--
+        while (from < found.size && found[from].first.role != "sahabi") from++
         if (from < found.size) {
             while (from > 0 && isRelative(found[from].first.shownName)) from--
             val (link, nameAt) = found[from]
@@ -209,11 +216,14 @@ class LibraryReader(private val dao: LibraryDao) {
         return out
     }
 
-    /** A chapter's title without its leading «باب», which the screens say themselves; blank for «باب» alone. */
+    /**
+     * A chapter's title without its leading «باب», which the screens say themselves; blank for «باب» alone or with only
+     * marks after it («باب ) )»).
+     */
     private fun chapterName(title: String): String {
-        val words = title.trim().split(' ')
-        val named = if (ArabicNormalizer.normalize(words.first()) == "باب") words.drop(1) else words
-        return named.joinToString(" ").trim(' ', ':', '،', '-')
+        val words = title.trimStart(' ', '-', '\u2013', ':', '.').split(' ').filter { it.isNotBlank() }
+        val named = if (words.isNotEmpty() && ArabicNormalizer.normalize(words.first()) == "باب") words.drop(1) else words
+        return named.joinToString(" ").trim(' ', ':', '،', '-').takeIf { name -> name.any { it.isLetter() } }.orEmpty()
     }
 
     private fun LibraryNarratorEntity.inChain(link: LibraryChainLinkEntity) = NarratorEntity(
