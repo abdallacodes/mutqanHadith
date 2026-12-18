@@ -51,6 +51,7 @@ from __future__ import annotations
 
 import argparse
 import collections
+import difflib
 import gzip
 import hashlib
 import html
@@ -856,6 +857,194 @@ def cmd_titles(args: argparse.Namespace) -> int:
     return 0
 
 
+# ------------------------------------------------------------------------------------ the Forty's chains (D-035)
+
+FORTY_LINKS = DATA / "forty_links.json"
+DEFAULT_FORTY_REPORT = ROOT / "build" / "sunnah" / "forty_links.md"
+SIX = ("bukhari", "muslim", "abudawud", "tirmidhi", "nasai", "ibnmajah")
+# Wording bands (owner, 2026-12-18): taken as it is from 0.85, shown to the owner from 0.60, below that no chain.
+SAME_WORDING = 0.85
+NEAR_WORDING = 0.60
+
+_LINK = re.compile(r'href\s*=\s*"(?:https?://sunnah\.com)?/([a-z]+)/([0-9a-z]+)/([0-9a-z]+)"')
+_COLLECTORS = {"الترمذي": "tirmidhi", "ابن ماجه": "ibnmajah", "ابن ماجة": "ibnmajah", "ابو داود": "abudawud",
+               "النسائي": "nasai", "البخاري": "bukhari", "مسلم": "muslim"}
+_NUMBERED = re.compile(r"(" + "|".join(_COLLECTORS) + r")\s*\[\s*(راجع\s*)?رقم\s*:?\s*(\d+)\s*\]")
+_TAKHRIJ_TAIL = re.compile(r"\[|رواه|رويناه|حديث حسن|حديث صحيح")
+_HONORIFICS = re.compile(r"صلي الله عليه و ?سلم|ﷺ|رضي الله عن(?:ه|ها|هما|هم)")
+
+
+def _wording(text: str) -> list[str]:
+    """The words of a text as an-Nawawi's are compared with the books': normalized, without the honorific formulas."""
+    return search_tokens(_HONORIFICS.sub(" ", normalize(clean(text))))
+
+
+def nawawi_wording(text: str) -> list[str]:
+    """
+    His words: from the quote that opens the Prophet's words up to the takhrij; the whole text up to it when there is
+    no quote, or when the first mark is a lone closing one («قال: لا تغضب"»).
+    """
+    t = normalize(clean(text))
+    cut = _TAKHRIJ_TAIL.search(t)
+    t = t[:cut.start()] if cut else t
+    marks = [at for at in (t.find(m) for m in ('"', "“", "«")) if at >= 0]
+    quoted = _wording(t[min(marks) + 1:]) if marks else []
+    return quoted if len(quoted) >= 3 else _wording(t)
+
+
+def wording_score(his: list[str], theirs: list[str]) -> float:
+    """The share of his words found in order in theirs."""
+    if not his:
+        return 0.0
+    blocks = difflib.SequenceMatcher(None, his, theirs, autojunk=False).get_matching_blocks()
+    return sum(b.size for b in blocks) / len(his)
+
+
+def companion_opening(text: str) -> list[str]:
+    """The words of the opening «عن …» up to «رضي الله», where he names the Companion, without «ال»."""
+    t = normalize(clean(text))
+    end = t.find("رضي الله")
+    return [_bare_name(w) for w in search_tokens(t[:end] if end > 0 else t[:120])]
+
+
+def _bare_name(word: str) -> str:
+    return word[2:] if word.startswith("ال") and len(word) > 3 else word
+
+
+def _has_phrase(words: list[str], phrase: list[str]) -> bool:
+    return any(words[i:i + len(phrase)] == phrase for i in range(len(words) - len(phrase) + 1))
+
+
+def same_companion(canonical: str, opening: list[str]) -> bool:
+    """
+    Whether the Companion of a chain is the one an-Nawawi names: his own name («عمر», «عبد الله», «عائشة») stands in
+    the opening, and not as someone's father («بن عمر»); or the opening calls him «ابن عباس», «أبي هريرة» and his name
+    has the same «بن عباس», «أبو هريرة».
+    """
+    name = [_bare_name(w) for w in search_tokens(normalize(canonical))]
+    if not name:
+        return False
+    ism = name[:2] if name[0] == "عبد" else name[:1]
+    for i in range(len(opening) - len(ism) + 1):
+        if opening[i:i + len(ism)] == ism and (i == 0 or opening[i - 1] not in ("بن", "ابن")):
+            return True
+    for i, word in enumerate(opening[:-1]):
+        after = opening[i + 1]
+        if word == "ابن" and _has_phrase(name, ["بن", after]):
+            return True
+        if word in ("ابي", "ابو") and (_has_phrase(name, ["ابو", after]) or _has_phrase(name, ["ابي", after])):
+            return True
+        if word == "ام" and _has_phrase(name, ["ام", after]):
+            return True
+    return False
+
+
+def forty_candidates(forty: dict, by_link: dict, by_number: dict) -> tuple[str, list[dict]]:
+    """The narrations of the six books one Forty hadith points to: sunnah.com's links, else his numbered takhrij."""
+    linked = _LINK.findall(forty["arabicText"] or "") + _LINK.findall(forty["englishText"] or "")
+    rows = [by_link.get(key) for key in dict.fromkeys(linked) if key[0] in SIX]
+    missing = [f"{c}/{b}/{n}" for (c, b, n), r in zip(dict.fromkeys(linked), rows) if r is None and c in SIX]
+    if missing:
+        raise SystemExit(f"forty {forty['hadithNumber']}: links that resolve to nothing in the dump: {missing}")
+    if rows:
+        return "link", rows
+    tail = plain(clean(forty["arabicText"])).replace("أ", "ا").replace("إ", "ا").replace("ة", "ه")
+    found = []
+    for name, see, number in _NUMBERED.findall(tail):
+        r = by_number.get((_COLLECTORS[name], number))
+        if r is not None:
+            found.append(dict(r, _see=bool(see)))
+    return "takhrij", found
+
+
+def link_forty(rows: list[dict]) -> list[dict]:
+    """For each hadith of an-Nawawi's Forty (book 1 of `forty`), the narration in the six books whose wording he quotes."""
+    by_link = {(r["collection"], r["bookNumber"], (r["ourHadithNumber"] or "").strip()): r for r in rows if r["collection"] in SIX}
+    by_number = {(r["collection"], (r["hadithNumber"] or "").strip()): r for r in rows if r["collection"] in SIX}
+    out = []
+    for forty in sorted((r for r in rows if r["collection"] == "forty" and r["bookNumber"] == "1"),
+                        key=lambda r: int(re.sub(r"\D", "", r["hadithNumber"]) or 0)):
+        his = nawawi_wording(forty["arabicText"])
+        opening = companion_opening(forty["arabicText"])
+        tier, found = forty_candidates(forty, by_link, by_number)
+        candidates = []
+        for r in found:
+            h = to_hadith(r)
+            primary = h.primary_chain
+            sahabi = h.chains[primary].links[-1] if primary is not None else None
+            canonical = h.names.get(sahabi.narrator_id, sahabi.shown_name) if sahabi else ""
+            candidates.append({
+                "source": h.id, "ref": f"{h.collection} {h.hadith_number}",
+                "score": round(wording_score(his, _wording(" ".join(t for _, t in h.sections))), 3),
+                "companion": canonical,
+                "sameCompanion": bool(sahabi) and same_companion(canonical, opening),
+                "reachesCompanion": primary is not None,
+                "seeAlso": r.get("_see", False),
+            })
+        usable = [c for c in candidates if c["reachesCompanion"] and not c["seeAlso"]]
+        best = max(usable, key=lambda c: (c["sameCompanion"], c["score"]), default=None)
+        if best is None or best["score"] < NEAR_WORDING:
+            status = "none"
+        elif best["score"] >= SAME_WORDING and best["sameCompanion"]:
+            status = "auto"
+        else:
+            status = "review"
+        out.append({
+            "forty": int(forty["arabicURN"]), "number": forty["hadithNumber"].strip(), "tier": tier if candidates else "none",
+            "status": status, "source": best["source"] if best and status != "none" else None,
+            "ref": best["ref"] if best and status != "none" else None, "accepted": None,
+            "candidates": candidates,
+        })
+    return out
+
+
+def keep_decisions(new: list[dict], old: list[dict]) -> list[dict]:
+    """The owner's accept or reject of a reviewed link stays while the tool still proposes the same narration."""
+    decided = {(e["forty"], e["source"]): e["accepted"] for e in old if e.get("accepted") is not None}
+    for e in new:
+        e["accepted"] = decided.get((e["forty"], e["source"]))
+    return new
+
+
+def forty_report(entries: list[dict], texts: dict[int, str]) -> str:
+    counts = collections.Counter(e["status"] for e in entries)
+    lines = ["# The Forty's chains", "",
+             f"{counts['auto']} taken (wording >= {SAME_WORDING}, same Companion), {counts['review']} for review, "
+             f"{counts['none']} without a chain. Review: set `accepted` to true or false in tools/data/sunnah/forty_links.json.", "",
+             "| No. | status | pick | tier | candidates (score, Companion) |", "|---|---|---|---|---|"]
+    for e in entries:
+        cands = "<br>".join(f"{c['ref']} {c['score']:.2f} {c['companion']}{'' if c['sameCompanion'] else ' (Companion differs)'}"
+                            f"{'' if c['reachesCompanion'] else ' (no chain to the Companion)'}{' (راجع)' if c['seeAlso'] else ''}"
+                            for c in e["candidates"])
+        lines.append(f"| {e['number']} | {e['status']} | {e['ref'] or ''} | {e['tier']} | {cands} |")
+    for e in entries:
+        if e["status"] != "review":
+            continue
+        lines += ["", f"## {e['number']} -> {e['ref']}", "", "an-Nawawi:", "", "> " + clean(texts[e["forty"]]).replace("\n", " "),
+                  "", f"{e['ref']}:", "", "> " + clean(texts[e["source"]]).replace("\n", " ")]
+    return "\n".join(lines) + "\n"
+
+
+def cmd_link_forty(args: argparse.Namespace) -> int:
+    dump = Path(args.dump)
+    check_pinned(dump)
+    text = read_text(dump)
+    rows = [dict(zip(COLUMNS, r)) for r in parse_values(text)]
+    entries = link_forty(rows)
+    old = json.loads(FORTY_LINKS.read_text(encoding="utf-8")) if FORTY_LINKS.exists() else []
+    entries = keep_decisions(entries, old)
+    FORTY_LINKS.write_text(json.dumps(entries, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    wanted = {e["forty"] for e in entries} | {e["source"] for e in entries if e["source"]}
+    texts = {int(r["arabicURN"]): r["arabicText"] for r in rows if int(r["arabicURN"]) in wanted}
+    report_text = forty_report(entries, texts)
+    out = Path(args.report)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(report_text, encoding="utf-8")
+    sys.stdout.reconfigure(encoding="utf-8")
+    print(report_text.split("\n\n## ")[0])
+    return 0
+
+
 def main(argv: list[str]) -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     sub = parser.add_subparsers(dest="command", required=True)
@@ -871,8 +1060,12 @@ def main(argv: list[str]) -> int:
     k.add_argument("--out", default=str(DEFAULT_PACKED))
     f = sub.add_parser("fixture", help="build the small library the app's tests open")
     f.add_argument("dump", help="path to the pinned HadithTable.sql.gz")
+    lf = sub.add_parser("link-forty", help="choose the six-book narration whose chain each of the Forty borrows")
+    lf.add_argument("dump", help="path to the pinned HadithTable.sql.gz")
+    lf.add_argument("--report", default=str(DEFAULT_FORTY_REPORT))
     args = parser.parse_args(argv)
-    commands = {"titles": cmd_titles, "build": cmd_build, "audit": cmd_audit, "pack": cmd_pack, "fixture": cmd_fixture}
+    commands = {"titles": cmd_titles, "build": cmd_build, "audit": cmd_audit, "pack": cmd_pack, "fixture": cmd_fixture,
+                "link-forty": cmd_link_forty}
     return commands[args.command](args)
 
 

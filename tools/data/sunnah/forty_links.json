@@ -1,0 +1,956 @@
+[
+ {
+  "forty": 1500010,
+  "number": "1",
+  "tier": "link",
+  "status": "auto",
+  "source": 350700,
+  "ref": "muslim 1907 a",
+  "accepted": null,
+  "candidates": [
+   {
+    "source": 100010,
+    "ref": "bukhari 1",
+    "score": 0.677,
+    "companion": "عمر بن الخطاب العدوي",
+    "sameCompanion": true,
+    "reachesCompanion": true,
+    "seeAlso": false
+   },
+   {
+    "source": 350700,
+    "ref": "muslim 1907 a",
+    "score": 0.871,
+    "companion": "عمر بن الخطاب العدوي",
+    "sameCompanion": true,
+    "reachesCompanion": true,
+    "seeAlso": false
+   },
+   {
+    "source": 158030,
+    "ref": "bukhari 6689",
+    "score": 0.839,
+    "companion": "عمر بن الخطاب العدوي",
+    "sameCompanion": true,
+    "reachesCompanion": true,
+    "seeAlso": false
+   }
+  ]
+ },
+ {
+  "forty": 1500020,
+  "number": "2",
+  "tier": "link",
+  "status": "auto",
+  "source": 301020,
+  "ref": "muslim 8 a",
+  "accepted": null,
+  "candidates": [
+   {
+    "source": 301020,
+    "ref": "muslim 8 a",
+    "score": 0.988,
+    "companion": "عمر بن الخطاب العدوي",
+    "sameCompanion": true,
+    "reachesCompanion": true,
+    "seeAlso": false
+   }
+  ]
+ },
+ {
+  "forty": 1500030,
+  "number": "3",
+  "tier": "link",
+  "status": "auto",
+  "source": 100080,
+  "ref": "bukhari 8",
+  "accepted": null,
+  "candidates": [
+   {
+    "source": 100080,
+    "ref": "bukhari 8",
+    "score": 0.909,
+    "companion": "عبد الله بن عمر العدوي",
+    "sameCompanion": true,
+    "reachesCompanion": true,
+    "seeAlso": false
+   },
+   {
+    "source": 301220,
+    "ref": "muslim 16 c",
+    "score": 0.909,
+    "companion": "عبد الله بن عمر العدوي",
+    "sameCompanion": true,
+    "reachesCompanion": true,
+    "seeAlso": false
+   }
+  ]
+ },
+ {
+  "forty": 1500040,
+  "number": "4",
+  "tier": "link",
+  "status": "auto",
+  "source": 369310,
+  "ref": "muslim 2643 a",
+  "accepted": null,
+  "candidates": [
+   {
+    "source": 129250,
+    "ref": "bukhari 3208",
+    "score": 0.571,
+    "companion": "عبد الله بن مسعود",
+    "sameCompanion": true,
+    "reachesCompanion": true,
+    "seeAlso": false
+   },
+   {
+    "source": 369310,
+    "ref": "muslim 2643 a",
+    "score": 0.94,
+    "companion": "عبد الله بن مسعود",
+    "sameCompanion": true,
+    "reachesCompanion": true,
+    "seeAlso": false
+   }
+  ]
+ },
+ {
+  "forty": 1500050,
+  "number": "5",
+  "tier": "link",
+  "status": "auto",
+  "source": 346250,
+  "ref": "muslim 1718 a",
+  "accepted": null,
+  "candidates": [
+   {
+    "source": 126250,
+    "ref": "bukhari 2697",
+    "score": 0.9,
+    "companion": "عائشة بنت أبي بكر الصديق",
+    "sameCompanion": true,
+    "reachesCompanion": true,
+    "seeAlso": false
+   },
+   {
+    "source": 346250,
+    "ref": "muslim 1718 a",
+    "score": 1.0,
+    "companion": "عائشة بنت أبي بكر الصديق",
+    "sameCompanion": true,
+    "reachesCompanion": true,
+    "seeAlso": false
+   },
+   {
+    "source": 346260,
+    "ref": "muslim 1718 b",
+    "score": 0.4,
+    "companion": "عائشة بنت أبي بكر الصديق",
+    "sameCompanion": true,
+    "reachesCompanion": true,
+    "seeAlso": false
+   }
+  ]
+ },
+ {
+  "forty": 1500060,
+  "number": "6",
+  "tier": "link",
+  "status": "auto",
+  "source": 342030,
+  "ref": "muslim 1599 a",
+  "accepted": null,
+  "candidates": [
+   {
+    "source": 100520,
+    "ref": "bukhari 52",
+    "score": 0.766,
+    "companion": "النعمان بن بشير الأنصاري",
+    "sameCompanion": true,
+    "reachesCompanion": true,
+    "seeAlso": false
+   },
+   {
+    "source": 342030,
+    "ref": "muslim 1599 a",
+    "score": 0.969,
+    "companion": "النعمان بن بشير الأنصاري",
+    "sameCompanion": true,
+    "reachesCompanion": true,
+    "seeAlso": false
+   }
+  ]
+ },
+ {
+  "forty": 1500070,
+  "number": "7",
+  "tier": "link",
+  "status": "auto",
+  "source": 302050,
+  "ref": "muslim 55 a",
+  "accepted": null,
+  "candidates": [
+   {
+    "source": 302050,
+    "ref": "muslim 55 a",
+    "score": 1.0,
+    "companion": "تميم بن أوس الدارى",
+    "sameCompanion": true,
+    "reachesCompanion": true,
+    "seeAlso": false
+   }
+  ]
+ },
+ {
+  "forty": 1500080,
+  "number": "8",
+  "tier": "link",
+  "status": "auto",
+  "source": 100250,
+  "ref": "bukhari 25",
+  "accepted": null,
+  "candidates": [
+   {
+    "source": 100250,
+    "ref": "bukhari 25",
+    "score": 0.97,
+    "companion": "عبد الله بن عمر العدوي",
+    "sameCompanion": true,
+    "reachesCompanion": true,
+    "seeAlso": false
+   },
+   {
+    "source": 301380,
+    "ref": "muslim 22",
+    "score": 0.879,
+    "companion": "عبد الله بن عمر العدوي",
+    "sameCompanion": true,
+    "reachesCompanion": true,
+    "seeAlso": false
+   }
+  ]
+ },
+ {
+  "forty": 1500090,
+  "number": "9",
+  "tier": "link",
+  "status": "auto",
+  "source": 362970,
+  "ref": "muslim 1337 b",
+  "accepted": null,
+  "candidates": [
+   {
+    "source": 164050,
+    "ref": "bukhari 7288",
+    "score": 0.381,
+    "companion": "أبو هريرة الدوسي",
+    "sameCompanion": true,
+    "reachesCompanion": true,
+    "seeAlso": false
+   },
+   {
+    "source": 333390,
+    "ref": "muslim 1337",
+    "score": 0.286,
+    "companion": "أبو هريرة الدوسي",
+    "sameCompanion": true,
+    "reachesCompanion": true,
+    "seeAlso": false
+   },
+   {
+    "source": 362970,
+    "ref": "muslim 1337 b",
+    "score": 0.952,
+    "companion": "أبو هريرة الدوسي",
+    "sameCompanion": true,
+    "reachesCompanion": true,
+    "seeAlso": false
+   }
+  ]
+ },
+ {
+  "forty": 1500100,
+  "number": "10",
+  "tier": "link",
+  "status": "auto",
+  "source": 323920,
+  "ref": "muslim 1015",
+  "accepted": null,
+  "candidates": [
+   {
+    "source": 323920,
+    "ref": "muslim 1015",
+    "score": 0.952,
+    "companion": "أبو هريرة الدوسي",
+    "sameCompanion": true,
+    "reachesCompanion": true,
+    "seeAlso": false
+   }
+  ]
+ },
+ {
+  "forty": 1500110,
+  "number": "11",
+  "tier": "link",
+  "status": "auto",
+  "source": 1156970,
+  "ref": "nasai 5711",
+  "accepted": null,
+  "candidates": [
+   {
+    "source": 1156970,
+    "ref": "nasai 5711",
+    "score": 1.0,
+    "companion": "الحسن بن علي الهاشمي",
+    "sameCompanion": true,
+    "reachesCompanion": true,
+    "seeAlso": false
+   }
+  ]
+ },
+ {
+  "forty": 1500120,
+  "number": "12",
+  "tier": "takhrij",
+  "status": "auto",
+  "source": 1341100,
+  "ref": "ibnmajah 3976",
+  "accepted": null,
+  "candidates": [
+   {
+    "source": 724830,
+    "ref": "tirmidhi 2318",
+    "score": 1.0,
+    "companion": "",
+    "sameCompanion": false,
+    "reachesCompanion": false,
+    "seeAlso": false
+   },
+   {
+    "source": 1341100,
+    "ref": "ibnmajah 3976",
+    "score": 1.0,
+    "companion": "أبو هريرة الدوسي",
+    "sameCompanion": true,
+    "reachesCompanion": true,
+    "seeAlso": false
+   }
+  ]
+ },
+ {
+  "forty": 1500130,
+  "number": "13",
+  "tier": "link",
+  "status": "auto",
+  "source": 100130,
+  "ref": "bukhari 13",
+  "accepted": null,
+  "candidates": [
+   {
+    "source": 100130,
+    "ref": "bukhari 13",
+    "score": 1.0,
+    "companion": "أنس بن مالك الأنصاري",
+    "sameCompanion": true,
+    "reachesCompanion": true,
+    "seeAlso": false
+   },
+   {
+    "source": 301790,
+    "ref": "muslim 45 a",
+    "score": 1.0,
+    "companion": "أنس بن مالك الأنصاري",
+    "sameCompanion": true,
+    "reachesCompanion": true,
+    "seeAlso": false
+   }
+  ]
+ },
+ {
+  "forty": 1500140,
+  "number": "14",
+  "tier": "link",
+  "status": "auto",
+  "source": 159930,
+  "ref": "bukhari 6878",
+  "accepted": null,
+  "candidates": [
+   {
+    "source": 159930,
+    "ref": "bukhari 6878",
+    "score": 1.0,
+    "companion": "عبد الله بن مسعود",
+    "sameCompanion": true,
+    "reachesCompanion": true,
+    "seeAlso": false
+   },
+   {
+    "source": 345030,
+    "ref": "muslim 1676 a",
+    "score": 1.0,
+    "companion": "عبد الله بن مسعود",
+    "sameCompanion": true,
+    "reachesCompanion": true,
+    "seeAlso": false
+   }
+  ]
+ },
+ {
+  "forty": 1500150,
+  "number": "15",
+  "tier": "link",
+  "status": "auto",
+  "source": 301820,
+  "ref": "muslim 47 a",
+  "accepted": null,
+  "candidates": [
+   {
+    "source": 173250,
+    "ref": "bukhari 6018",
+    "score": 0.385,
+    "companion": "أبو هريرة الدوسي",
+    "sameCompanion": true,
+    "reachesCompanion": true,
+    "seeAlso": false
+   },
+   {
+    "source": 301820,
+    "ref": "muslim 47 a",
+    "score": 1.0,
+    "companion": "أبو هريرة الدوسي",
+    "sameCompanion": true,
+    "reachesCompanion": true,
+    "seeAlso": false
+   }
+  ]
+ },
+ {
+  "forty": 1500160,
+  "number": "16",
+  "tier": "link",
+  "status": "auto",
+  "source": 174310,
+  "ref": "bukhari 6116",
+  "accepted": null,
+  "candidates": [
+   {
+    "source": 174310,
+    "ref": "bukhari 6116",
+    "score": 1.0,
+    "companion": "أبو هريرة الدوسي",
+    "sameCompanion": true,
+    "reachesCompanion": true,
+    "seeAlso": false
+   }
+  ]
+ },
+ {
+  "forty": 1500170,
+  "number": "17",
+  "tier": "link",
+  "status": "auto",
+  "source": 352020,
+  "ref": "muslim 1955 a",
+  "accepted": null,
+  "candidates": [
+   {
+    "source": 352020,
+    "ref": "muslim 1955 a",
+    "score": 0.9,
+    "companion": "شداد بن أوس الأنصاري",
+    "sameCompanion": true,
+    "reachesCompanion": true,
+    "seeAlso": false
+   }
+  ]
+ },
+ {
+  "forty": 1500180,
+  "number": "18",
+  "tier": "takhrij",
+  "status": "auto",
+  "source": 721100,
+  "ref": "tirmidhi 1987",
+  "accepted": null,
+  "candidates": [
+   {
+    "source": 721100,
+    "ref": "tirmidhi 1987",
+    "score": 1.0,
+    "companion": "أبو ذر الغفاري",
+    "sameCompanion": true,
+    "reachesCompanion": true,
+    "seeAlso": false
+   }
+  ]
+ },
+ {
+  "forty": 1500190,
+  "number": "19",
+  "tier": "takhrij",
+  "status": "auto",
+  "source": 727010,
+  "ref": "tirmidhi 2516",
+  "accepted": null,
+  "candidates": [
+   {
+    "source": 727010,
+    "ref": "tirmidhi 2516",
+    "score": 0.984,
+    "companion": "عبد الله بن العباس القرشي",
+    "sameCompanion": true,
+    "reachesCompanion": true,
+    "seeAlso": false
+   }
+  ]
+ },
+ {
+  "forty": 1500200,
+  "number": "20",
+  "tier": "link",
+  "status": "review",
+  "source": 172680,
+  "ref": "bukhari 3483",
+  "accepted": null,
+  "candidates": [
+   {
+    "source": 172680,
+    "ref": "bukhari 3483",
+    "score": 0.786,
+    "companion": "أبو مسعود الأنصاري",
+    "sameCompanion": true,
+    "reachesCompanion": true,
+    "seeAlso": false
+   }
+  ]
+ },
+ {
+  "forty": 1500210,
+  "number": "21",
+  "tier": "link",
+  "status": "auto",
+  "source": 301680,
+  "ref": "muslim 38",
+  "accepted": null,
+  "candidates": [
+   {
+    "source": 301680,
+    "ref": "muslim 38",
+    "score": 0.9,
+    "companion": "سفيان بن عبد الله الثقفي",
+    "sameCompanion": true,
+    "reachesCompanion": true,
+    "seeAlso": false
+   }
+  ]
+ },
+ {
+  "forty": 1500220,
+  "number": "22",
+  "tier": "link",
+  "status": "none",
+  "source": null,
+  "ref": null,
+  "accepted": null,
+  "candidates": [
+   {
+    "source": 301170,
+    "ref": "muslim 15 a",
+    "score": 0.4,
+    "companion": "جابر بن عبد الله الأنصاري",
+    "sameCompanion": true,
+    "reachesCompanion": true,
+    "seeAlso": false
+   }
+  ]
+ },
+ {
+  "forty": 1500230,
+  "number": "23",
+  "tier": "link",
+  "status": "auto",
+  "source": 305560,
+  "ref": "muslim 223",
+  "accepted": null,
+  "candidates": [
+   {
+    "source": 305560,
+    "ref": "muslim 223",
+    "score": 0.973,
+    "companion": "أبو مالك الأشعري",
+    "sameCompanion": true,
+    "reachesCompanion": true,
+    "seeAlso": false
+   }
+  ]
+ },
+ {
+  "forty": 1500240,
+  "number": "24",
+  "tier": "link",
+  "status": "auto",
+  "source": 367750,
+  "ref": "muslim 2577 a",
+  "accepted": null,
+  "candidates": [
+   {
+    "source": 367750,
+    "ref": "muslim 2577 a",
+    "score": 0.987,
+    "companion": "أبو ذر الغفاري",
+    "sameCompanion": true,
+    "reachesCompanion": true,
+    "seeAlso": false
+   }
+  ]
+ },
+ {
+  "forty": 1500250,
+  "number": "25",
+  "tier": "link",
+  "status": "auto",
+  "source": 323750,
+  "ref": "muslim 1006",
+  "accepted": null,
+  "candidates": [
+   {
+    "source": 323750,
+    "ref": "muslim 1006",
+    "score": 0.964,
+    "companion": "أبو ذر الغفاري",
+    "sameCompanion": true,
+    "reachesCompanion": true,
+    "seeAlso": false
+   }
+  ]
+ },
+ {
+  "forty": 1500260,
+  "number": "26",
+  "tier": "link",
+  "status": "auto",
+  "source": 323810,
+  "ref": "muslim 1009",
+  "accepted": null,
+  "candidates": [
+   {
+    "source": 170050,
+    "ref": "bukhari 2989",
+    "score": 0.756,
+    "companion": "أبو هريرة الدوسي",
+    "sameCompanion": true,
+    "reachesCompanion": true,
+    "seeAlso": false
+   },
+   {
+    "source": 323810,
+    "ref": "muslim 1009",
+    "score": 0.951,
+    "companion": "أبو هريرة الدوسي",
+    "sameCompanion": true,
+    "reachesCompanion": true,
+    "seeAlso": false
+   }
+  ]
+ },
+ {
+  "forty": 1500270,
+  "number": "27",
+  "tier": "link",
+  "status": "auto",
+  "source": 367180,
+  "ref": "muslim 2553 a",
+  "accepted": null,
+  "candidates": [
+   {
+    "source": 367180,
+    "ref": "muslim 2553 a",
+    "score": 1.0,
+    "companion": "نواس بن سمعان الكلابي",
+    "sameCompanion": true,
+    "reachesCompanion": true,
+    "seeAlso": false
+   }
+  ]
+ },
+ {
+  "forty": 1500280,
+  "number": "28",
+  "tier": "link",
+  "status": "review",
+  "source": 946100,
+  "ref": "abudawud 4607",
+  "accepted": null,
+  "candidates": [
+   {
+    "source": 946100,
+    "ref": "abudawud 4607",
+    "score": 0.725,
+    "companion": "العرباض بن سارية السلمي",
+    "sameCompanion": true,
+    "reachesCompanion": true,
+    "seeAlso": false
+   }
+  ]
+ },
+ {
+  "forty": 1500290,
+  "number": "29",
+  "tier": "takhrij",
+  "status": "auto",
+  "source": 728200,
+  "ref": "tirmidhi 2616",
+  "accepted": null,
+  "candidates": [
+   {
+    "source": 728200,
+    "ref": "tirmidhi 2616",
+    "score": 0.945,
+    "companion": "معاذ بن جبل الأنصاري",
+    "sameCompanion": true,
+    "reachesCompanion": true,
+    "seeAlso": false
+   }
+  ]
+ },
+ {
+  "forty": 1500300,
+  "number": "30",
+  "tier": "none",
+  "status": "none",
+  "source": null,
+  "ref": null,
+  "accepted": null,
+  "candidates": []
+ },
+ {
+  "forty": 1500310,
+  "number": "31",
+  "tier": "takhrij",
+  "status": "review",
+  "source": 1342400,
+  "ref": "ibnmajah 4102",
+  "accepted": null,
+  "candidates": [
+   {
+    "source": 1342400,
+    "ref": "ibnmajah 4102",
+    "score": 0.727,
+    "companion": "سهل بن سعد الساعدي",
+    "sameCompanion": true,
+    "reachesCompanion": true,
+    "seeAlso": false
+   }
+  ]
+ },
+ {
+  "forty": 1500320,
+  "number": "32",
+  "tier": "takhrij",
+  "status": "none",
+  "source": null,
+  "ref": null,
+  "accepted": null,
+  "candidates": [
+   {
+    "source": 1324320,
+    "ref": "ibnmajah 2341",
+    "score": 1.0,
+    "companion": "عبد الله بن العباس القرشي",
+    "sameCompanion": false,
+    "reachesCompanion": true,
+    "seeAlso": true
+   }
+  ]
+ },
+ {
+  "forty": 1500330,
+  "number": "33",
+  "tier": "none",
+  "status": "none",
+  "source": null,
+  "ref": null,
+  "accepted": null,
+  "candidates": []
+ },
+ {
+  "forty": 1500340,
+  "number": "34",
+  "tier": "link",
+  "status": "auto",
+  "source": 301860,
+  "ref": "muslim 49 a",
+  "accepted": null,
+  "candidates": [
+   {
+    "source": 301860,
+    "ref": "muslim 49 a",
+    "score": 1.0,
+    "companion": "أبو سعيد الخدري",
+    "sameCompanion": true,
+    "reachesCompanion": true,
+    "seeAlso": false
+   }
+  ]
+ },
+ {
+  "forty": 1500350,
+  "number": "35",
+  "tier": "link",
+  "status": "auto",
+  "source": 367440,
+  "ref": "muslim 2564 a",
+  "accepted": null,
+  "candidates": [
+   {
+    "source": 367440,
+    "ref": "muslim 2564 a",
+    "score": 0.942,
+    "companion": "أبو هريرة الدوسي",
+    "sameCompanion": true,
+    "reachesCompanion": true,
+    "seeAlso": false
+   }
+  ]
+ },
+ {
+  "forty": 1500360,
+  "number": "36",
+  "tier": "link",
+  "status": "auto",
+  "source": 370660,
+  "ref": "muslim 2699 a",
+  "accepted": null,
+  "candidates": [
+   {
+    "source": 370660,
+    "ref": "muslim 2699 a",
+    "score": 0.957,
+    "companion": "أبو هريرة الدوسي",
+    "sameCompanion": true,
+    "reachesCompanion": true,
+    "seeAlso": false
+   }
+  ]
+ },
+ {
+  "forty": 1500370,
+  "number": "37",
+  "tier": "link",
+  "status": "auto",
+  "source": 303550,
+  "ref": "muslim 131 a",
+  "accepted": null,
+  "candidates": [
+   {
+    "source": 156020,
+    "ref": "bukhari 6491",
+    "score": 0.941,
+    "companion": "عبد الله بن العباس القرشي",
+    "sameCompanion": true,
+    "reachesCompanion": true,
+    "seeAlso": false
+   },
+   {
+    "source": 303550,
+    "ref": "muslim 131 a",
+    "score": 1.0,
+    "companion": "عبد الله بن العباس القرشي",
+    "sameCompanion": true,
+    "reachesCompanion": true,
+    "seeAlso": false
+   }
+  ]
+ },
+ {
+  "forty": 1500380,
+  "number": "38",
+  "tier": "link",
+  "status": "auto",
+  "source": 156130,
+  "ref": "bukhari 6502",
+  "accepted": null,
+  "candidates": [
+   {
+    "source": 156130,
+    "ref": "bukhari 6502",
+    "score": 0.94,
+    "companion": "أبو هريرة الدوسي",
+    "sameCompanion": true,
+    "reachesCompanion": true,
+    "seeAlso": false
+   }
+  ]
+ },
+ {
+  "forty": 1500390,
+  "number": "39",
+  "tier": "takhrij",
+  "status": "review",
+  "source": 1321240,
+  "ref": "ibnmajah 2045",
+  "accepted": null,
+  "candidates": [
+   {
+    "source": 1321240,
+    "ref": "ibnmajah 2045",
+    "score": 0.818,
+    "companion": "عبد الله بن العباس القرشي",
+    "sameCompanion": true,
+    "reachesCompanion": true,
+    "seeAlso": false
+   }
+  ]
+ },
+ {
+  "forty": 1500400,
+  "number": "40",
+  "tier": "link",
+  "status": "auto",
+  "source": 155240,
+  "ref": "bukhari 6416",
+  "accepted": null,
+  "candidates": [
+   {
+    "source": 155240,
+    "ref": "bukhari 6416",
+    "score": 0.967,
+    "companion": "عبد الله بن عمر العدوي",
+    "sameCompanion": true,
+    "reachesCompanion": true,
+    "seeAlso": false
+   }
+  ]
+ },
+ {
+  "forty": 1500410,
+  "number": "41",
+  "tier": "none",
+  "status": "none",
+  "source": null,
+  "ref": null,
+  "accepted": null,
+  "candidates": []
+ },
+ {
+  "forty": 1500420,
+  "number": "42",
+  "tier": "takhrij",
+  "status": "auto",
+  "source": 733870,
+  "ref": "tirmidhi 3540",
+  "accepted": null,
+  "candidates": [
+   {
+    "source": 733870,
+    "ref": "tirmidhi 3540",
+    "score": 0.978,
+    "companion": "أنس بن مالك الأنصاري",
+    "sameCompanion": true,
+    "reachesCompanion": true,
+    "seeAlso": false
+   }
+  ]
+ }
+]
