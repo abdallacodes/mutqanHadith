@@ -74,17 +74,22 @@ class LibraryReader(private val dao: LibraryDao) {
         val collections = dao.collections()
         val books = dao.allBooks()
         val collectionGroup = collections.associate { c -> c.id to -c.position.toLong() }
+        val chained = collections.associate { c -> c.id to c.hasChains }
         return collections.map { c ->
-            CatalogGroupEntity(-c.position.toLong(), null, c.title ?: c.id, "", c.position, c.hadithCount)
+            CatalogGroupEntity(-c.position.toLong(), null, c.title ?: c.id, "", c.position, c.hadithCount, c.hasChains)
         } + books.mapNotNull { b ->
             val parent = collectionGroup[b.collectionId] ?: return@mapNotNull null
-            CatalogGroupEntity(b.id, parent, b.title ?: b.bookNumber, "", b.position, b.hadithCount)
+            CatalogGroupEntity(b.id, parent, b.title ?: b.bookNumber, "", b.position, b.hadithCount, chained[b.collectionId] != false)
         }
     }
 
     /** The ones of [ids] that are hadiths of the library. */
     suspend fun knownHadithIds(ids: Collection<Long>): Set<Long> =
         ids.distinct().chunked(CHUNK).flatMapTo(HashSet()) { dao.knownHadithIds(it) }
+
+    /** The ones of [ids] the library has no chain for; see [HadithEntity.hasChain]. */
+    suspend fun textOnlyHadithIds(ids: Collection<Long>): Set<Long> =
+        ids.distinct().chunked(CHUNK).flatMapTo(HashSet()) { dao.textOnlyHadithIds(it) }
 
     /** The ones of [ids] that are narrators of the library. */
     suspend fun knownNarratorIds(ids: Collection<Long>): Set<Long> =
@@ -118,6 +123,8 @@ class LibraryReader(private val dao: LibraryDao) {
             sahabi = chain.lastOrNull()?.takeIf { it.narrator.tier == COMPANION_TIER }?.narrator?.fullName.orEmpty(),
             groupId = h.bookId,
             position = (collection?.position ?: 0) * SHELF_STRIDE + h.position,
+            // The same rule as textOnlyHadithIds.
+            hasChain = collection?.hasChains != false && h.primaryChain != null,
         )
     }
 

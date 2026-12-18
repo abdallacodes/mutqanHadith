@@ -52,10 +52,10 @@ class GetDueHadithsUseCase(
             DueHadith(
                 hadith = hadith,
                 mastery = record,
-                metrics = scheduler.metrics(record),
+                metrics = scheduler.metrics(record, hadith.hadith.hasChain),
                 retrievability = scheduler.retrievability(record, at),
                 overdueMillis = at - record.nextReviewDue,
-                layer = scheduler.layerStatus(record),
+                layer = scheduler.layerStatus(record, hadith.hadith.hasChain),
             )
         }.sortedWith(
             compareBy<DueHadith> { it.retrievability.weakestIn(it.layer.layer) }

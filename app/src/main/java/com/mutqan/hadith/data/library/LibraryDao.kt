@@ -72,6 +72,13 @@ interface LibraryDao {
     @Query("SELECT id AS hadithId, bookId AS groupId FROM hadith WHERE id IN (:ids)")
     suspend fun placements(ids: Collection<Long>): List<com.mutqan.hadith.data.relation.HadithPlacement>
 
+    /** The ones of [ids] the library has no chain for: their collection gives none, or no chain reaches the Companion. */
+    @Query(
+        "SELECT h.id FROM hadith h JOIN collection c ON c.id = h.collectionId " +
+            "WHERE h.id IN (:ids) AND (c.hasChains = 0 OR h.primaryChain IS NULL)",
+    )
+    suspend fun textOnlyHadithIds(ids: Collection<Long>): List<Long>
+
     @Query("SELECT id FROM hadith WHERE id IN (:ids)")
     suspend fun knownHadithIds(ids: Collection<Long>): List<Long>
 

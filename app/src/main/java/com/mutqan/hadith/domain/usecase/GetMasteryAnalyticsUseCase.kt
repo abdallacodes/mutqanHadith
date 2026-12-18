@@ -77,7 +77,8 @@ class GetMasteryAnalyticsUseCase(
         val libraryTotal = hadiths.observeGroups().first().filter { it.parentId == null }.sumOf { it.hadithCount }
         val mastery = reviews.getAllMastery()
 
-        val metrics = mastery.map { it to scheduler.metrics(it) }
+        val textOnly = hadiths.getTextOnlyIds(mastery.map { it.hadithId })
+        val metrics = mastery.map { it to scheduler.metrics(it, hasChain = it.hadithId !in textOnly) }
         val mastered = metrics.count { (_, m) -> m.overallMastery >= MASTERED_AT }
         val status = LibraryStatus(
             total = libraryTotal,

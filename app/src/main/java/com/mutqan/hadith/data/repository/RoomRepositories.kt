@@ -62,6 +62,8 @@ class LibraryHadithRepository(
 
     override suspend fun getPlacements(hadithIds: Collection<Long>): List<HadithPlacement> = reader.placements(hadithIds)
 
+    override suspend fun getTextOnlyIds(hadithIds: Collection<Long>): Set<Long> = reader.textOnlyHadithIds(hadithIds)
+
     override fun getHadithsInGroup(groupId: Long): Flow<List<HadithEntity>> =
         flow { emit(if (groupId < 0) emptyList() else reader.hadithsInBook(groupId)) }
 

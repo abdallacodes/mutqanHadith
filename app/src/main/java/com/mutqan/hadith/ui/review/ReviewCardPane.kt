@@ -172,7 +172,8 @@ internal fun CardPane(
 
         if (core) {
             if (stage != CardStage.RECALL) TashkeelToggle(frame.hideTashkeel, onToggleTashkeel)
-            SanadLockedPanel(onExplainLock, card, canPeek = stage != CardStage.RECALL)
+            // No chain to wait for on a hadith without one: what the layer line says is enough.
+            if (!card.layer.textOnly) SanadLockedPanel(onExplainLock, card, canPeek = stage != CardStage.RECALL)
         } else if (stage == CardStage.SANAD && !frame.practice) {
             PageSection(title = stringResource(R.string.home_drills)) {
                 MarginNote(listOf(stringResource(R.string.review_drills_hint)))

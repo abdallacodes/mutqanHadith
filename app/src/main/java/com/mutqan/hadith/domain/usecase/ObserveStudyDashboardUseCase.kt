@@ -89,13 +89,13 @@ class ObserveStudyDashboardUseCase(
             val inCurriculumOrder = library.sortedWith(compareBy(CurriculumOrder) { it.hadith })
             val items = inCurriculumOrder.map { h ->
                 val record = masteryById[h.hadith.id]
-                val layer = scheduler.layerStatus(record)
+                val layer = scheduler.layerStatus(record, h.hadith.hasChain)
                 DashboardItem(
                     hadithId = h.hadith.id,
                     hadithNumber = h.hadith.hadithNumber,
                     sourceBook = h.hadith.sourceBook,
                     sahabiName = h.hadith.sahabi,
-                    metrics = record?.let(scheduler::metrics),
+                    metrics = record?.let { scheduler.metrics(it, h.hadith.hasChain) },
                     isDue = record != null && record.nextReviewDue <= at,
                     layer = layer,
                     drills = SanadDrillPolicy.openDrills(layer.takeIf { record != null }, h.sanad),

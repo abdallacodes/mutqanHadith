@@ -48,6 +48,7 @@ class GetHadithsByNarratorUseCase(
         val through = hadiths.getThroughNarrator(narratorId)
         if (through.isEmpty()) return emptyList()
         val outcomes = reviews.getOutcomeCountsByHadith(narratorId).associateBy { it.hadithId }
+        // Every hadith listed here has the narrator in its chain, so the default (a chain) is right for each.
         val metrics = reviews.getAllMastery().associate { it.hadithId to scheduler.metrics(it) }
 
         return through.map { h ->

@@ -30,4 +30,9 @@ data class HadithEntity(
     val groupId: Long? = null,
     /** Its place on the whole shelf: the collection's place times a million, plus its place in the collection. */
     val position: Long = 0,
+    /**
+     * False when the library has no chain for it: its collection gives none («رياض الصالحين», the Forty…), or none of
+     * its chains reaches the Companion. It is then memorized by its matn alone and never leaves layer 1 (UI review P0-3).
+     */
+    val hasChain: Boolean = true,
 )

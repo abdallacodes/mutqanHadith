@@ -402,7 +402,15 @@ private fun GroupCard(group: LibraryGroup, onClick: () -> Unit) {
         ) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(group.group.displayTitle(), style = MaterialTheme.typography.titleLarge)
-                MarginNote(listOf(groupSize(group)))
+                // A collection without chains says so on the shelf (P0-3); the book new hadiths come from, and the
+                // collection it is in, say that (P1-3).
+                MarginNote(
+                    listOfNotNull(
+                        groupSize(group),
+                        stringResource(R.string.text_only).takeIf { !group.group.hasChains && group.group.parentId == null },
+                        stringResource(R.string.library_new_source_mark).takeIf { group.holdsNewHadiths },
+                    ),
+                )
                 if (group.status.total > 0) StatusChips(group.status, group.dueCount)
             }
             Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = MutqanTheme.colors.rubric)

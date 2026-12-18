@@ -50,11 +50,11 @@ class GetHadithStudyUseCase(
             val record = records.firstOrNull { it.hadithId == hadithId }
             HadithStudy(
                 hadith = hadith,
-                metrics = record?.let(scheduler::metrics),
+                metrics = record?.let { scheduler.metrics(it, hadith.hadith.hasChain) },
                 retention = record?.let { scheduler.retrievability(it, at) },
                 nextReviewDue = record?.nextReviewDue,
                 isDue = record != null && record.nextReviewDue <= at,
-                layer = record?.let(scheduler::layerStatus),
+                layer = record?.let { scheduler.layerStatus(it, hadith.hadith.hasChain) },
             )
         }
 }

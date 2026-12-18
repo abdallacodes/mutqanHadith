@@ -45,6 +45,8 @@ data class LibraryGroup(
     val dueCount: Int,
     /** How many sections it has directly. */
     val sectionCount: Int,
+    /** It is, or holds, the book new hadiths are taken from (UI review P1-3). */
+    val holdsNewHadiths: Boolean = false,
 )
 
 /**
@@ -82,13 +84,17 @@ class GetLibraryPageUseCase(
     private val hadiths: HadithRepository,
     private val reviews: ReviewRepository,
     private val scheduler: SpacedRepetitionScheduler,
+    /** The book new hadiths come from; null for the first book of the shelf, as [HadithRepository.getUnseen] reads it. */
+    private val newHadithsBook: Flow<Long?> = flowOf(null),
     private val now: () -> Long = System::currentTimeMillis,
 ) {
     @OptIn(ExperimentalCoroutinesApi::class)
     operator fun invoke(groupId: Long? = null, query: String = ""): Flow<LibraryPage> =
-        hadiths.observeGroups().flatMapLatest { groups ->
+        combine(hadiths.observeGroups(), newHadithsBook) { groups, chosen -> groups to chosen }.flatMapLatest { (groups, chosen) ->
             val tree = GroupTree(groups)
             val open = groupId?.let(tree::get)
+            val newSource = chosen?.takeIf { tree.get(it)?.parentId != null }
+                ?: tree.sections(tree.sections(null).firstOrNull()?.id ?: Long.MIN_VALUE).firstOrNull()?.id
             val listed: Flow<List<HadithEntity>> = when {
                 query.isNotBlank() -> hadiths.searchInGroups(tree.subtree(open?.id), query)
                 open != null -> hadiths.getHadithsInGroup(open.id)
@@ -97,7 +103,8 @@ class GetLibraryPageUseCase(
             combine(listed, reviews.observeAllMastery()) { found, mastery ->
                 val at = now()
                 val records = mastery.associateBy { it.hadithId }
-                val metrics = records.mapValues { (_, record) -> scheduler.metrics(record) }
+                val textOnly = hadiths.getTextOnlyIds(records.keys)
+                val metrics = records.mapValues { (id, record) -> scheduler.metrics(record, hasChain = id !in textOnly) }
                 fun progressOf(id: Long) = hadithProgress(metrics[id])
                 fun isDue(id: Long) = records[id]?.let { it.nextReviewDue <= at } ?: false
 
@@ -120,7 +127,10 @@ class GetLibraryPageUseCase(
                     } else {
                         tree.sections(open?.id).map { section ->
                             val ids = idsUnder(section.id)
-                            LibraryGroup(section, statusOf(section.id, ids), ids.count(::isDue), tree.sections(section.id).size)
+                            LibraryGroup(
+                                section, statusOf(section.id, ids), ids.count(::isDue), tree.sections(section.id).size,
+                                holdsNewHadiths = newSource != null && newSource in tree.subtree(section.id),
+                            )
                         }
                     },
                     hadiths = found.map { LibraryHadith(it, metrics[it.id], isDue(it.id)) },

@@ -35,6 +35,13 @@ interface HadithRepository {
     /** The shelf: every collection and its books, among their siblings' order. */
     fun observeGroups(): Flow<List<CatalogGroupEntity>>
 
+    /**
+     * The ones of [hadithIds] the library has no chain for ([HadithEntity.hasChain] false): learned by the matn alone. One
+     * bounded query, for the screens that have only the learner's records in hand.
+     */
+    suspend fun getTextOnlyIds(hadithIds: Collection<Long>): Set<Long> =
+        getWithSanad(hadithIds).filter { !it.hadith.hasChain }.mapTo(HashSet()) { it.hadith.id }
+
     /** Where each of [hadithIds] is filed. */
     suspend fun getPlacements(hadithIds: Collection<Long>): List<HadithPlacement>
 

@@ -60,13 +60,13 @@ val MemorizationLayer.descriptionRes: Int
         MemorizationLayer.LAYER_3_TRANSMISSION_TERMS -> R.string.layer_3_desc
     }
 
-/** The layer a hadith is in, as a chip, with how far it is from the next one. */
+/** The layer a hadith is in, as a chip, with how far it is from the next one. A hadith without a chain is «المتن فقط». */
 @Composable
 fun LayerBadge(status: LayerStatus, modifier: Modifier = Modifier, showProgress: Boolean = true) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
         // Redesign: the layer is named in red ink, not boxed.
         Text(
-            stringResource(status.layer.badgeRes),
+            stringResource(if (status.textOnly) R.string.text_only else status.layer.badgeRes),
             style = MaterialTheme.typography.labelLarge,
             color = com.mutqan.hadith.ui.theme.MutqanTheme.colors.rubric,
         )
@@ -74,9 +74,21 @@ fun LayerBadge(status: LayerStatus, modifier: Modifier = Modifier, showProgress:
     }
 }
 
-/** How close the memory is to opening the next layer; a note that everything is open at the last one. */
+/**
+ * How close the memory is to opening the next layer; a note that everything is open at the last one, or that there is
+ * no chain to open (P0-3).
+ */
 @Composable
 fun LayerProgress(status: LayerStatus, modifier: Modifier = Modifier) {
+    if (status.textOnly) {
+        Text(
+            stringResource(R.string.layer_text_only_note),
+            modifier = modifier,
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        return
+    }
     val next = status.layer.next
     if (next == null) {
         Text(

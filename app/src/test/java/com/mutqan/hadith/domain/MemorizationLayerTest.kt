@@ -92,6 +92,43 @@ class MemorizationLayerTest {
         assertEquals(0f, LayerStatus.Fresh.progress, 0f)
     }
 
+    // -- a hadith without a chain (UI review P0-3) -----------------------------------------------------------------
+
+    @Test
+    fun aHadithWithoutAChainStaysOnLayerOneForGood_withTheSameIntervals() {
+        val chained = Run()
+        val plain = Run()
+        repeat(12) {
+            val a = chained.review(EASY)
+            val result = plain.engine.schedule(ScheduleRequest(1, plain.record, EASY, null, plain.now, 0, 0, hasChain = false))
+            plain.record = result.record
+            plain.layers += plain.engine.layerStatus(result.record, hasChain = false).layer
+            plain.now += result.matnInterval.inWholeMilliseconds
+            // Only the Sanad's due time differs: the Matn's interval is the scheduler's own, untouched.
+            assertEquals(a.matnInterval, result.matnInterval)
+            assertEquals(a.record.matnStability, result.record.matnStability, 0f)
+            // No chain ever falls due: the next review is the Matn's.
+            assertEquals(result.record.matnLastReviewedAt!! + result.matnInterval.inWholeMilliseconds, result.record.nextReviewDue)
+        }
+        assertTrue(LAYER_2_SANAD_TREE in chained.layers)
+        assertTrue(plain.layers.all { it == LAYER_1_CORE })
+        val status = scheduler.layerStatus(plain.record, hasChain = false)
+        assertEquals(LayerStatus.TextOnly, status)
+        assertTrue(status.textOnly)
+    }
+
+    @Test
+    fun aHadithWithoutAChainIsNotOpenedByTheAdvancedChoice_andIsMasteredByItsMatn() {
+        val advanced = DualDecayScheduler(unlockAllLayers = kotlinx.coroutines.flow.MutableStateFlow(true))
+        val held = record(matn = 60f, sanad = 0f, sanadAt = null)
+
+        assertEquals(LAYER_1_CORE, advanced.layerStatus(held, hasChain = false).layer)
+        assertEquals(LAYER_3_TRANSMISSION_TERMS, advanced.layerStatus(held).layer)
+        val metrics = scheduler.metrics(held, hasChain = false)
+        assertEquals(metrics.matnMastery, metrics.overallMastery, 0f)
+        assertEquals(0f, scheduler.metrics(held).overallMastery, 0f)
+    }
+
     @Test
     fun weakestIn_leavesTheChainOutUntilItsLayerOpens() {
         val recall = Retrievability(matn = 0.9f, sanad = 0f)

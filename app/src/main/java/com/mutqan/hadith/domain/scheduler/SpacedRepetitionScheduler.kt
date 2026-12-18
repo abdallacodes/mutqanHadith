@@ -17,6 +17,7 @@ import kotlinx.coroutines.flow.flowOf
  * @property sanadRating null when the Sanad was not tested in this review.
  * @property brokenLinks narrators in the chain that were dropped or misplaced during this review.
  * @property chainLength number of narrators in the chain; scales the weakest-link penalty.
+ * @property hasChain false for a hadith the library has no chain for: it stays on layer 1, so its Sanad never falls due.
  */
 data class ScheduleRequest(
     val hadithId: Long,
@@ -26,6 +27,7 @@ data class ScheduleRequest(
     val now: Long,
     val brokenLinks: Int = 0,
     val chainLength: Int = 0,
+    val hasChain: Boolean = true,
 ) {
     init {
         require(matnRating != null || sanadRating != null) { "A review must test the Matn, the Sanad, or both" }
@@ -53,20 +55,23 @@ interface SpacedRepetitionScheduler {
      * The record of a hadith the learner says they hold at [band], as if its Matn had been reviewed at [now] and come
      * out with the band's stability, whatever it was before (a test can lower it as well as raise it). Without a
      * [previous] record the Sanad is left unlearned and opens by the usual rules; with one, its Sanad is kept as it is.
+     * A hadith without a chain ([hasChain] false) stays on layer 1.
      */
-    fun place(hadithId: Long, band: RecallBand, now: Long, previous: MasteryRecordEntity? = null): MasteryRecordEntity
+    fun place(hadithId: Long, band: RecallBand, now: Long, previous: MasteryRecordEntity? = null, hasChain: Boolean = true): MasteryRecordEntity
 
     /** Recall probability of each component at [now], from the stored state. */
     fun retrievability(record: MasteryRecordEntity, now: Long): Retrievability
 
-    fun metrics(record: MasteryRecordEntity): StabilityMetrics
+    /** For a hadith without a chain ([hasChain] false) the overall mastery is its Matn's: there is no Sanad to hold. */
+    fun metrics(record: MasteryRecordEntity, hasChain: Boolean = true): StabilityMetrics
 
     /**
      * The memorization layer the stored state is in; [Fresh][LayerStatus.Fresh] for a hadith with no record.
      * Decided by the stabilities only, never by the current recall, which sinks as time passes and is close to
-     * certain right after any review: the layer does not move with the clock.
+     * certain right after any review: the layer does not move with the clock. A hadith the library has no chain for
+     * ([hasChain] false) is on layer 1 for good once in study ([LayerStatus.TextOnly]), whatever its stabilities.
      */
-    fun layerStatus(record: MasteryRecordEntity?): LayerStatus
+    fun layerStatus(record: MasteryRecordEntity?, hasChain: Boolean = true): LayerStatus
 
     /**
      * Emits whenever what decides the layers changes (the learner opting in or out of the gradual opening), so that

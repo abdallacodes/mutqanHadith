@@ -95,7 +95,7 @@ class DualDecayScheduler(
 
         val matnInterval = intervalFor(matnStability, decay = 1.0)
         val sanadInterval = intervalFor(sanadStability, decay = config.sanadDecayMultiplier)
-        val layer = layerFor(matnStability, sanadStability, sanadLastReviewedAt).layer
+        val layer = layerFor(matnStability, sanadStability, sanadLastReviewedAt, request.hasChain).layer
         val matnDue = dueAt(matnLastReviewedAt, matnInterval, matnStability, now)
         val sanadDue = when {
             !layer.opensSanad -> Long.MAX_VALUE
@@ -115,11 +115,11 @@ class DualDecayScheduler(
         return ScheduleResult(record, matnInterval, sanadInterval)
     }
 
-    override fun place(hadithId: Long, band: RecallBand, now: Long, previous: MasteryRecordEntity?): MasteryRecordEntity {
+    override fun place(hadithId: Long, band: RecallBand, now: Long, previous: MasteryRecordEntity?, hasChain: Boolean): MasteryRecordEntity {
         val matnStability = clamp(band.placedStabilityDays.toDouble())
         val sanadStability = previous?.sanadStability?.toDouble() ?: 0.0
         val sanadLastReviewedAt = previous?.sanadLastReviewedAt
-        val layer = layerFor(matnStability, sanadStability, sanadLastReviewedAt).layer
+        val layer = layerFor(matnStability, sanadStability, sanadLastReviewedAt, hasChain).layer
         val matnDue = dueAt(now, intervalFor(matnStability, decay = 1.0), matnStability, now)
         val sanadDue = when {
             !layer.opensSanad -> Long.MAX_VALUE
@@ -143,29 +143,35 @@ class DualDecayScheduler(
             sanad = recallSince(record.sanadLastReviewedAt, now, record.sanadStability, config.sanadDecayMultiplier),
         )
 
-    override fun metrics(record: MasteryRecordEntity): StabilityMetrics {
+    override fun metrics(record: MasteryRecordEntity, hasChain: Boolean): StabilityMetrics {
         val matn = mastery(record.matnStability.toDouble(), decay = 1.0)
         val sanad = mastery(record.sanadStability.toDouble(), decay = config.sanadDecayMultiplier)
         return StabilityMetrics(
             matnStability = record.matnStability,
             sanadStability = record.sanadStability,
-            // Geometric mean: a collapse of either side drags the whole Hadith down.
-            overallMastery = sqrt(matn * sanad).toFloat(),
+            // Geometric mean: a collapse of either side drags the whole Hadith down. Without a chain the Matn is all.
+            overallMastery = (if (hasChain) sqrt(matn * sanad) else matn).toFloat(),
             matnMastery = matn.toFloat(),
             sanadMastery = sanad.toFloat(),
         )
     }
 
-    override fun layerStatus(record: MasteryRecordEntity?): LayerStatus =
-        if (record == null) LayerStatus.Fresh else layerFor(record.matnStability.toDouble(), record.sanadStability.toDouble(), record.sanadLastReviewedAt)
+    override fun layerStatus(record: MasteryRecordEntity?, hasChain: Boolean): LayerStatus =
+        if (record == null) {
+            LayerStatus.Fresh
+        } else {
+            layerFor(record.matnStability.toDouble(), record.sanadStability.toDouble(), record.sanadLastReviewedAt, hasChain)
+        }
 
     /**
      * Layer 2 opens when the Matn is mastered to [SchedulerConfig.sanadTreeUnlockMastery], or as soon as the chain
      * has been studied at all (a hadith whose chain was reviewed before layers existed keeps it). Layer 3 opens
      * from there once the Sanad is mastered to [SchedulerConfig.termsUnlockMastery]. An advanced student who chose to
-     * unlock everything is on the last layer from the start.
+     * unlock everything is on the last layer from the start. A hadith without a chain stays on layer 1 whatever else holds:
+     * there is no chain to open (UI review P0-3). Only the Sanad's due time follows from this; no interval changes.
      */
-    private fun layerFor(matnStability: Double, sanadStability: Double, sanadLastReviewedAt: Long?): LayerStatus {
+    private fun layerFor(matnStability: Double, sanadStability: Double, sanadLastReviewedAt: Long?, hasChain: Boolean): LayerStatus {
+        if (!hasChain) return LayerStatus.TextOnly
         if (unlockAllLayers.value) return LayerStatus(MemorizationLayer.LAYER_3_TRANSMISSION_TERMS, 1f)
         val matn = mastery(matnStability, decay = 1.0)
         val sanad = mastery(sanadStability, decay = config.sanadDecayMultiplier)

@@ -69,6 +69,7 @@ class SubmitReviewUseCase(
                 now = reviewedAt,
                 brokenLinks = failed.size,
                 chainLength = chainIds.size,
+                hasChain = hadith.hadith.hasChain,
             ),
         )
 
@@ -84,11 +85,11 @@ class SubmitReviewUseCase(
 
         return ReviewOutcome(
             record = result.record,
-            metrics = scheduler.metrics(result.record),
+            metrics = scheduler.metrics(result.record, hadith.hadith.hasChain),
             matnInterval = result.matnInterval,
             sanadInterval = result.sanadInterval,
-            layerBefore = scheduler.layerStatus(previous),
-            layerAfter = scheduler.layerStatus(result.record),
+            layerBefore = scheduler.layerStatus(previous, hadith.hadith.hasChain),
+            layerAfter = scheduler.layerStatus(result.record, hadith.hadith.hasChain),
         )
     }
 }

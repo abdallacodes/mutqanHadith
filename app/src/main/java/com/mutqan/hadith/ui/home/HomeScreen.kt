@@ -378,7 +378,10 @@ private fun DrillActions(dashboard: StudyDashboard, actions: HomeActions) {
     val target = dashboard.drillSuggestionId
     // The drills are on the chain, which opens hadith by hadith; with nothing studied there is nothing to wait for yet.
     if (target == null) {
-        if (dashboard.studiedCount > 0) {
+        // Hadiths without a chain never open one, so with only those in study there is no drill to wait for (P0-3).
+        val studied = dashboard.items.filter { !it.isNew }
+        val onlyTextOnly = studied.isNotEmpty() && studied.all { it.layer.textOnly }
+        if (dashboard.studiedCount > 0 && !onlyTextOnly) {
             // A chain opened but too short for any drill is another thing to wait for than a chain not yet opened.
             val chainOpened = dashboard.items.any { !it.isNew && it.layer.layer.opensSanad }
             PageSection(title = stringResource(R.string.home_drills)) {

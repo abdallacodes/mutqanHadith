@@ -17,5 +17,5 @@ class CheckSanadDrillAccessUseCase(
     private val scheduler: SpacedRepetitionScheduler,
 ) {
     suspend operator fun invoke(drill: SanadDrill, hadith: HadithWithFullSanad): DrillAccess =
-        SanadDrillPolicy.access(drill, scheduler.layerStatus(reviews.getMastery(hadith.hadith.id)), hadith.sanad)
+        SanadDrillPolicy.access(drill, scheduler.layerStatus(reviews.getMastery(hadith.hadith.id), hadith.hadith.hasChain), hadith.sanad)
 }

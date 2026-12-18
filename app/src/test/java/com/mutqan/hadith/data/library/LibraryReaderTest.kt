@@ -33,6 +33,32 @@ class LibraryReaderTest {
     @After
     fun tearDown() = library.close()
 
+    // -- Hadiths without a chain (UI review P0-3) ---------------------------------------------------------------------
+
+    @Test
+    fun aHadithHasAChainOnlyWhenItsCollectionGivesChainsAndOneReachesTheCompanion() = runBlocking {
+        val noChain = setOf(
+            LibraryFixture.BUKHARI_4_NO_CHAIN, LibraryFixture.MUSLIM_8B_NO_CHAIN,
+            LibraryFixture.RIYAD_1_NO_CHAIN, LibraryFixture.RIYAD_2_NO_CHAIN,
+        )
+        val all = reader.hadiths(LibraryFixture.ALL_HADITHS)
+
+        assertEquals(noChain, all.filter { !it.hadith.hasChain }.map { it.hadith.id }.toSet())
+        // The query the screens use for records alone agrees with the hadiths themselves.
+        assertEquals(noChain, reader.textOnlyHadithIds(LibraryFixture.ALL_HADITHS))
+    }
+
+    @Test
+    fun theShelfMarksACollectionWithoutChainsAndItsBooks() = runBlocking {
+        val groups = reader.groups()
+        val riyad = groups.single { it.parentId == null && !it.hasChains }
+
+        assertEquals("riyadussalihin", library.libraryDao().collections().single { -it.position.toLong() == riyad.id }.id)
+        assertTrue(groups.filter { it.parentId == riyad.id }.isNotEmpty())
+        assertTrue(groups.filter { it.parentId == riyad.id }.none { it.hasChains })
+        assertTrue(groups.filter { it.parentId != riyad.id && it.id != riyad.id }.all { it.hasChains })
+    }
+
     // -- Hadiths by id -----------------------------------------------------------------------------------------------
 
     @Test

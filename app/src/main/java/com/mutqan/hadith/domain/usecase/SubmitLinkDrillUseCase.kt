@@ -55,6 +55,7 @@ class SubmitLinkDrillUseCase(
                     now = at,
                     brokenLinks = 1,
                     chainLength = chainIds.size,
+                    hasChain = hadith.hadith.hasChain,
                 ),
             )
             reviews.saveReview(result.record, listOf(event))

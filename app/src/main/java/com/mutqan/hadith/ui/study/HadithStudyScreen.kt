@@ -235,7 +235,8 @@ private fun StudyContent(
             MatnCard(hadith, ui.textScale, ui.showTashkeel, onSmaller, onLarger)
             if (hadith.takhrij.isNotBlank()) MukhrijCard(hadith.takhrij)
         }
-        SanadCard(ui.study)
+        // A hadith without a chain has no chain to show (P0-3).
+        if (ui.study.hadith.hadith.hasChain) SanadCard(ui.study)
         ui.study.layer?.let { LayerCard(hadith.id, it, ui.study.hadith.sanad, onSanadBuilder, onMissingLink, onOrderChain) }
         Spacer(Modifier.height(8.dp))
     }
@@ -271,6 +272,8 @@ private fun LayerCard(
     if (explainingLock) LayerLockSheet(onDismiss = { explainingLock = false })
     PageSection(title = stringResource(R.string.study_layer_title)) {
         LayerBadge(status)
+        // Without a chain the badge's own line says it all: there is no next layer and no drill to wait for.
+        if (status.textOnly) return@PageSection
         Text(
             stringResource(status.layer.descriptionRes),
             style = MaterialTheme.typography.bodyMedium,

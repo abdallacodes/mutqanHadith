@@ -28,10 +28,15 @@ enum class MemorizationLayer(val number: Int) {
 /**
  * Where a hadith stands.
  * @property progress how far the memory is from opening the [MemorizationLayer.next] layer, 0..1; 1 at the last layer.
+ * @property textOnly the library has no chain for the hadith (its collection gives none, or none of its chains reaches
+ * the Companion): it stays on [MemorizationLayer.LAYER_1_CORE] for good, with nothing further to open ([progress] 1).
  */
-data class LayerStatus(val layer: MemorizationLayer, val progress: Float) {
+data class LayerStatus(val layer: MemorizationLayer, val progress: Float, val textOnly: Boolean = false) {
     companion object {
         /** A hadith not yet taken into study. */
         val Fresh = LayerStatus(MemorizationLayer.LAYER_1_CORE, 0f)
+
+        /** A hadith without a chain, in study: its matn is all there is to memorize. */
+        val TextOnly = LayerStatus(MemorizationLayer.LAYER_1_CORE, 1f, textOnly = true)
     }
 }

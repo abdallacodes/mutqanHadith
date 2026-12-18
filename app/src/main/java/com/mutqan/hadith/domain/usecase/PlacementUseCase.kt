@@ -31,8 +31,8 @@ class PlacementUseCase(
      */
     suspend fun place(hadithId: Long, band: RecallBand): Boolean {
         if (reviews.getMastery(hadithId) != null) return false
-        hadiths.getWithSanad(hadithId) ?: throw NoSuchElementException("No Hadith with id $hadithId")
-        reviews.saveReview(scheduler.place(hadithId, band, now()), narratorEvents = emptyList())
+        val hadith = hadiths.getWithSanad(hadithId) ?: throw NoSuchElementException("No Hadith with id $hadithId")
+        reviews.saveReview(scheduler.place(hadithId, band, now(), hasChain = hadith.hadith.hasChain), narratorEvents = emptyList())
         return true
     }
 
@@ -44,8 +44,8 @@ class PlacementUseCase(
     suspend fun grade(hadithId: Long, band: RecallBand?) {
         val previous = reviews.getMastery(hadithId)
         val graded = band ?: if (previous != null) RecallBand.WEAK else return
-        hadiths.getWithSanad(hadithId) ?: throw NoSuchElementException("No Hadith with id $hadithId")
-        reviews.saveReview(scheduler.place(hadithId, graded, now(), previous), narratorEvents = emptyList())
+        val hadith = hadiths.getWithSanad(hadithId) ?: throw NoSuchElementException("No Hadith with id $hadithId")
+        reviews.saveReview(scheduler.place(hadithId, graded, now(), previous, hadith.hadith.hasChain), narratorEvents = emptyList())
     }
 
     /** Marks every hadith still without a record as held at [band]; returns how many were marked. */

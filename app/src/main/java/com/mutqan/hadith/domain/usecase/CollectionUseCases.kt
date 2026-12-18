@@ -101,7 +101,7 @@ class ObserveCollectionDetailUseCase(
                     collection = it,
                     hadiths = hadiths.map { hadith ->
                         val record = masteryById[hadith.id]
-                        LibraryHadith(hadith, record?.let(scheduler::metrics), isDue = record != null && record.nextReviewDue <= at)
+                        LibraryHadith(hadith, record?.let { r -> scheduler.metrics(r, hadith.hasChain) }, isDue = record != null && record.nextReviewDue <= at)
                     },
                 )
             }

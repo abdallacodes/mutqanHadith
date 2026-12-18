@@ -13,4 +13,6 @@ data class CatalogGroupEntity(
     val position: Int,
     /** How many hadiths it holds, its books' included. */
     val hadithCount: Int = 0,
+    /** False for a collection that gives no chains, and for its books: their hadiths are memorized by the matn alone. */
+    val hasChains: Boolean = true,
 )

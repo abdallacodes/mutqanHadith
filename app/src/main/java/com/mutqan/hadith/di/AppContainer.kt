@@ -117,7 +117,7 @@ class AppContainer(
     val observeStudyDashboard by lazy { ObserveStudyDashboardUseCase(hadithRepository, reviewRepository, scheduler, newHadithsBook = studyPreferences.newHadithsBook) }
     val getDueHadiths by lazy { GetDueHadithsUseCase(hadithRepository, reviewRepository, scheduler) }
     val getUnseenHadiths by lazy { GetUnseenHadithsUseCase(hadithRepository) }
-    val getLibraryPage by lazy { GetLibraryPageUseCase(hadithRepository, reviewRepository, scheduler) }
+    val getLibraryPage by lazy { GetLibraryPageUseCase(hadithRepository, reviewRepository, scheduler, newHadithsBook = studyPreferences.newHadithsBook) }
     val getHadithStudy by lazy { GetHadithStudyUseCase(hadithRepository, reviewRepository, scheduler) }
     val startMemorizing by lazy { StartMemorizingUseCase(hadithRepository, reviewRepository, dailyPacing) }
     val placement by lazy { PlacementUseCase(hadithRepository, reviewRepository, scheduler, studyPreferences) }
@@ -125,7 +125,7 @@ class AppContainer(
     val submitLinkDrill by lazy { SubmitLinkDrillUseCase(hadithRepository, reviewRepository, scheduler) }
     val checkSanadDrillAccess by lazy { CheckSanadDrillAccessUseCase(reviewRepository, scheduler) }
     val getNarratorChainHeatmap by lazy { GetNarratorChainHeatmapUseCase(hadithRepository, reviewRepository) }
-    val getLayerStatuses by lazy { GetLayerStatusesUseCase(reviewRepository, scheduler) }
+    val getLayerStatuses by lazy { GetLayerStatusesUseCase(reviewRepository, scheduler, hadithRepository) }
     val getNarratorGraph by lazy { GetNarratorGraphUseCase(hadithRepository, reviewRepository) }
     val getHadithsByNarrator by lazy { GetHadithsByNarratorUseCase(hadithRepository, reviewRepository, scheduler) }
     val getNarratorPage by lazy { GetNarratorPageUseCase(narratorRepository, reviewRepository, getHadithsByNarrator) }

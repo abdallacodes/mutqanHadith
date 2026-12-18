@@ -463,6 +463,20 @@ class LayeredScreensTest {
     }
 
     @Test
+    fun home_withOnlyHadithsWithoutAChain_hasNoDrillsToWaitFor() {
+        val textOnly = com.mutqan.hadith.domain.usecase.DashboardItem(
+            hadithId = 5, hadithNumber = "5", sourceBook = "رياض الصالحين", sahabiName = "",
+            metrics = com.mutqan.hadith.domain.model.StabilityMetrics(9f, 0f, 0.4f, 0.4f, 0f),
+            isDue = false, layer = com.mutqan.hadith.domain.model.LayerStatus.TextOnly,
+        )
+        showHome(dashboard(learning = 1, drill = null).copy(items = listOf(textOnly)))
+
+        // The chain never opens on such a hadith, so Home does not promise that it will (P0-3).
+        compose.onNodeWithText("تدريبات السند").assertDoesNotExist()
+        compose.onNodeWithText("تُفتح تدريبات السند حين تُتقن متن أول حديث لك").assertDoesNotExist()
+    }
+
+    @Test
     fun home_onceATreeIsOpen_offersTheDrillsOnIt() {
         showHome(dashboard(learning = 2, drill = 7))
 
