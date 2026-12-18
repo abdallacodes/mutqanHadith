@@ -13,6 +13,7 @@ import androidx.compose.ui.test.performClick
 import com.mutqan.hadith.data.entity.MasteryRecordEntity
 import com.mutqan.hadith.data.entity.NarratorReviewEventEntity
 import com.mutqan.hadith.domain.FakeHadithRepository
+import com.mutqan.hadith.domain.FakeNarratorRepository
 import com.mutqan.hadith.domain.FakeReviewRepository
 import com.mutqan.hadith.domain.hadith
 import com.mutqan.hadith.domain.narrator
@@ -32,9 +33,7 @@ import com.mutqan.hadith.ui.details.HadithDetailsUi
 import com.mutqan.hadith.ui.graph.NarratorGraphScreen
 import com.mutqan.hadith.ui.narrator.NarratorPageRoute
 import com.mutqan.hadith.ui.narrator.NarratorPageViewModel
-import com.mutqan.hadith.domain.repository.NarratorRepository
 import com.mutqan.hadith.domain.usecase.GetNarratorPageUseCase
-import com.mutqan.hadith.data.entity.NarratorEntity
 import androidx.compose.runtime.remember
 import com.mutqan.hadith.ui.graph.NarratorGraphViewModel
 import com.mutqan.hadith.ui.heatmap.ChainHeatmapView
@@ -182,12 +181,11 @@ class DiagnosticsScreensTest {
 
     @Test
     fun graph_drawsEveryNarratorWithItsTierAndLegend() {
+        studied(1, 2, 3)
         setGraph(graphVm())
 
         listOf("الحميدي", "سفيان", "الزهري", "أبو هريرة", "مسدد").forEach { compose.onNodeWithText(it).assertExists() }
         compose.onNodeWithText("شبكة الأسانيد").assertExists()
-        compose.onNodeWithText("كل الأحاديث").assertExists()
-        compose.onNodeWithText("المحفوظة فقط").assertExists()
         compose.onNodeWithText("مدار").assertExists()
         compose.onNodeWithText("ملاءمة العرض").assertIsEnabled()
         compose.onNodeWithText("صحابي").assertExists() // a tier label
@@ -195,6 +193,7 @@ class DiagnosticsScreensTest {
 
     @Test
     fun graph_tappingANarratorOpensHisPage() {
+        studied(1, 2, 3)
         var opened: Long? = null
         setGraph(graphVm(), onOpenNarrator = { opened = it })
 
@@ -206,20 +205,15 @@ class DiagnosticsScreensTest {
 
     // -- A narrator's page -----------------------------------------------------------------
 
-    private fun narrators(bioOf: Map<Long, String> = emptyMap()) = object : NarratorRepository {
-        override suspend fun getAll(): List<NarratorEntity> =
-            hadiths.getAll().flatMap { h -> h.edges.map { it.narrator } }.distinctBy { it.id }
-                .map { it.copy(bio = bioOf[it.id].orEmpty()) }
-    }
+    private val narrators = FakeNarratorRepository(listOf(n1, n2, n3, n4, n5))
 
     private fun setPage(
         id: Long,
-        bioOf: Map<Long, String> = emptyMap(),
         onReview: (Long) -> Unit = {},
         onOpen: (Long) -> Unit = {},
     ) = compose.setContent {
         MutqanHadithTheme {
-            val vm = remember { NarratorPageViewModel(id, GetNarratorPageUseCase(narrators(bioOf), reviews, GetHadithsByNarratorUseCase(hadiths, reviews))) }
+            val vm = remember { NarratorPageViewModel(id, GetNarratorPageUseCase(narrators, reviews, GetHadithsByNarratorUseCase(hadiths, reviews))) }
             NarratorPageRoute(vm, onClose = {}, onReviewNarrator = onReview, onOpenHadith = onOpen)
         }
     }
@@ -233,12 +227,11 @@ class DiagnosticsScreensTest {
 
         compose.onNodeWithText("الزهري").assertExists()
         compose.onNodeWithText("أحاديثك عبر هذا الراوي").assertExists()
-        compose.onNodeWithContentDescription("حديث رقم 1").assertExists()
-        compose.onNodeWithContentDescription("حديث رقم 2").assertExists()
-        compose.onNodeWithContentDescription("حديث رقم 3").assertDoesNotExist() // h3 does not pass through the Zuhri
+        compose.onNodeWithText("متن 1").assertExists()
+        compose.onNodeWithText("متن 2").assertExists()
+        compose.onNodeWithText("متن 3").assertDoesNotExist() // h3 does not pass through the Zuhri
         compose.onNodeWithText("نسبة الخطأ").assertExists()
         compose.onNodeWithText("25٪").assertExists() // 1 miss in 4 attempts
-        compose.onNodeWithText("نبذة عن الراوي").assertDoesNotExist() // nobody wrote about him
 
         compose.onNodeWithText("راجع أحاديث هذا المدار").assertIsEnabled().performClick()
         assertEquals(3L, reviewed)
@@ -262,7 +255,7 @@ class DiagnosticsScreensTest {
         setPage(4)
         compose.waitForIdle()
 
-        compose.onNodeWithContentDescription("حديث رقم 3").assertExists()
+        compose.onNodeWithText("متن 3").assertExists()
         compose.onAllNodesWithText("الصحابي:", substring = true).assertCountEquals(0)
     }
 
@@ -287,16 +280,6 @@ class DiagnosticsScreensTest {
     }
 
     @Test
-    fun narratorPage_showsWhatAnAdminWroteInParagraphs() {
-        setPage(3, bioOf = mapOf(3L to "الفقرة الأولى.\n\nالفقرة الثانية."))
-        compose.waitForIdle()
-
-        compose.onNodeWithText("نبذة عن الراوي").assertExists()
-        compose.onNodeWithText("الفقرة الأولى.").assertExists()
-        compose.onNodeWithText("الفقرة الثانية.").assertExists()
-    }
-
-    @Test
     fun narratorPage_anUnknownNarratorIsAnErrorWithARetry() {
         setPage(999)
         compose.waitForIdle()
@@ -305,30 +288,19 @@ class DiagnosticsScreensTest {
     }
 
     @Test
-    fun graph_studiedOnlyFilterHidesNarratorsOfUntouchedHadiths() {
+    fun graph_drawsOnlyTheNarratorsOfTheHadithsTheUserHasStarted() {
         studied(3)
         setGraph(graphVm())
-        compose.onNodeWithText("الحميدي").assertExists()
-
-        compose.onNodeWithText("المحفوظة فقط").performClick()
-        compose.waitForIdle()
 
         compose.onNodeWithText("الحميدي").assertDoesNotExist()
         compose.onNodeWithText("الزهري").assertDoesNotExist()
         compose.onNodeWithText("مسدد").assertExists()
         compose.onNodeWithText("أبو هريرة").assertExists()
-
-        compose.onNodeWithText("كل الأحاديث").performClick()
-        compose.waitForIdle()
-        compose.onNodeWithText("الحميدي").assertExists()
     }
 
     @Test
     fun graph_saysSoWhenTheUserHasNotStudiedAnything() {
         setGraph(graphVm())
-
-        compose.onNodeWithText("المحفوظة فقط").performClick()
-        compose.waitForIdle()
 
         compose.onNodeWithText("لم تحفظ أي حديث بعد").assertExists()
         compose.onNodeWithText("ملاءمة العرض").assertDoesNotExist()
@@ -336,9 +308,10 @@ class DiagnosticsScreensTest {
 
     @Test
     fun graph_aFailedLoadOffersARetry() {
+        studied(1, 2, 3)
         var offline = true
         val flaky = object : HadithRepository by hadiths {
-            override suspend fun getAll() = if (offline) error("db closed") else hadiths.getAll()
+            override suspend fun getStudied() = if (offline) error("db closed") else hadiths.getStudied()
         }
         val vm = NarratorGraphViewModel(GetNarratorGraphUseCase(flaky, reviews))
         setGraph(vm)

@@ -41,9 +41,13 @@ fun hadith(id: Long, narrators: List<NarratorEntity>, position: Long = 0, groupI
         sanad = narrators.mapIndexed { i, n -> SanadLink(i, "عن", n) },
     )
 
+/**
+ * [groups] is the shelf; by default one collection that holds every hadith, so that a library's size is what the
+ * hadiths say (the dashboard and the analytics count the library by its collections).
+ */
 class FakeHadithRepository(
     hadiths: List<HadithWithFullSanad>,
-    private val groups: List<CatalogGroupEntity> = emptyList(),
+    private val groups: List<CatalogGroupEntity> = listOf(CatalogGroupEntity(-1, null, "كتاب", "", 1, hadithCount = hadiths.size)),
 ) : HadithRepository {
     private val all = hadiths.sortedBy { it.hadith.id }
     private val byId = all.associateBy { it.hadith.id }

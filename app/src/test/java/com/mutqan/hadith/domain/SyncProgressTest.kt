@@ -32,7 +32,8 @@ class SyncProgressTest {
 
         override suspend fun readUserData() = data
 
-        override suspend fun libraryIds() = library
+        override suspend fun libraryIds(hadithIds: Collection<Long>, narratorIds: Collection<Long>) =
+            LibraryIds(hadithIds.filterTo(HashSet()) { it in library.hadithIds }, narratorIds.filterTo(HashSet()) { it in library.narratorIds })
 
         override suspend fun replaceUserData(data: UserData) {
             this.data = UserData(data.mastery, data.events.map { it.copy(id = nextId++) })

@@ -11,8 +11,8 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 /**
- * "Curriculum order" is the position the catalog gives each hadith, then the number in the book, then the id, so a book
- * comes before the next however the rows were numbered when they were added.
+ * "Curriculum order" is the position the library gives each hadith on the shelf, then the id, so a book comes before
+ * the next however the rows were numbered when they were added.
  */
 class CurriculumOrderTest {
 
@@ -20,8 +20,8 @@ class CurriculumOrderTest {
     private val companion = narrator(1, "عمر بن الخطاب", tier = "صحابي")
     private val chain = listOf(narrator(2, "الحميدي", tier = "شيخ المصنف"), companion)
 
-    private fun numbered(id: Long, number: Int, position: Int, groupId: Long? = null) = hadith(id, chain, position, groupId).let {
-        it.copy(hadith = it.hadith.copy(hadithNumber = number))
+    private fun numbered(id: Long, number: Int, position: Long, groupId: Long? = null) = hadith(id, chain, position, groupId).let {
+        it.copy(hadith = it.hadith.copy(hadithNumber = number.toString()))
     }
 
     // Ids run the other way round to the curriculum: the rows taught last were added first.
@@ -30,7 +30,7 @@ class CurriculumOrderTest {
         numbered(id = 2, number = 8, position = 4, groupId = 7),
         numbered(id = 3, number = 7, position = 2),
         numbered(id = 4, number = 1, position = 1),
-        numbered(id = 5, number = 8, position = 4, groupId = 7), // the same position and number as id 2: the id breaks the tie
+        numbered(id = 5, number = 8, position = 4, groupId = 7), // the same position as id 2: the id breaks the tie
         numbered(id = 6, number = 2, position = 3),
     )
     private val hadiths = FakeHadithRepository(library)
@@ -39,15 +39,15 @@ class CurriculumOrderTest {
     private val expected = listOf(4L, 3L, 6L, 2L, 5L, 1L)
 
     @Test
-    fun theComparatorOrdersByPositionThenNumberThenId() {
+    fun theComparatorOrdersByPositionThenId() {
         assertEquals(expected, library.map { it.hadith }.sortedWith(CurriculumOrder).map { it.id })
     }
 
     @Test
-    fun aHadithTheCatalogHasNotNumberedFallsBackToItsNumberInTheBookAndThenItsId() {
-        val unplaced = listOf(numbered(1, 3, 0), numbered(2, 1, 0), numbered(3, 1, 0)).map { it.hadith }
+    fun hadithsOfTheSamePlaceFallBackToTheirId() {
+        val unplaced = listOf(numbered(3, 3, 0), numbered(2, 1, 0), numbered(1, 1, 0)).map { it.hadith }
 
-        assertEquals(listOf(2L, 3L, 1L), unplaced.sortedWith(CurriculumOrder).map { it.id })
+        assertEquals(listOf(1L, 2L, 3L), unplaced.sortedWith(CurriculumOrder).map { it.id })
     }
 
     @Test
@@ -64,8 +64,9 @@ class CurriculumOrderTest {
     }
 
     @Test
-    fun theDashboardListsTheLibraryInCurriculumOrderWithTheDueFirst() = runBlocking {
-        val dashboard = ObserveStudyDashboardUseCase(hadiths, reviews, DualDecayScheduler()) { now }
+    fun theDashboardListsTheStudiedHadithsInCurriculumOrderWithTheDueFirst() = runBlocking {
+        val dashboard = ObserveStudyDashboardUseCase(hadiths, reviews, DualDecayScheduler(), now = { now })
+        expected.forEach { reviews.mastery[it] = MasteryRecordEntity(it, 2f, 2f, now - DAY_MS, now - DAY_MS, now + DAY_MS, 1) }
 
         assertEquals(expected, dashboard().first().items.map { it.hadithId })
 

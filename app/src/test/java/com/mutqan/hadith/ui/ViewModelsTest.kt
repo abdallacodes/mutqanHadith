@@ -1,5 +1,6 @@
 package com.mutqan.hadith.ui
 
+import com.mutqan.hadith.data.entity.CatalogGroupEntity
 import com.mutqan.hadith.data.entity.MasteryRecordEntity
 import com.mutqan.hadith.data.relation.HadithWithFullSanad
 import com.mutqan.hadith.domain.DAY_MS
@@ -74,7 +75,10 @@ class ViewModelsTest {
 
     private val hadiths = FakeHadithRepository(library(7))
     private val reviews = FakeReviewRepository().also { r -> hadiths.seenIds = { r.mastery.keys } }
-    private val narrators = FakeNarratorRepository(chain + distractors)
+
+    /** The library as the missing-narrator drill reads it: its distractors are the narrators of other hadiths of the same Companion. */
+    private val linkHadiths = FakeHadithRepository(library(7) + hadith(101, distractors + sahabi))
+        .also { r -> r.seenIds = { reviews.mastery.keys } }
 
     private val submitReview = SubmitReviewUseCase(hadiths, reviews, scheduler) { clock }
     private val getDue = GetDueHadithsUseCase(hadiths, reviews, scheduler) { clock }
@@ -105,11 +109,15 @@ class ViewModelsTest {
     fun home_emitsTheDashboardAndRefreshesWhenAskedTo() = runTest {
         due(2)
         var observed = 0
-        val counting = object : HadithRepository by hadiths {
-            override fun observeAll(): Flow<List<HadithWithFullSanad>> =
-                flow { observed++; emit(hadiths.getUnseen() + hadiths.getWithSanad(setOf(2L))) }
+        val shelved = FakeHadithRepository(library(7), groups = listOf(CatalogGroupEntity(-1, null, "كتاب", "", 1, hadithCount = 7)))
+            .also { it.seenIds = { reviews.mastery.keys } }
+        val counting = object : HadithRepository by shelved {
+            override suspend fun getUnseen(limit: Int): List<HadithWithFullSanad> {
+                observed++
+                return shelved.getUnseen(limit)
+            }
         }
-        val vm = HomeViewModel(ObserveStudyDashboardUseCase(counting, reviews, scheduler) { clock })
+        val vm = HomeViewModel(ObserveStudyDashboardUseCase(counting, reviews, scheduler, now = { clock }))
         backgroundScope.launch { vm.state.collect {} }
 
         val state = vm.state.first { it !is UiState.Loading } as UiState.Success
@@ -125,9 +133,9 @@ class ViewModelsTest {
     @Test
     fun home_surfacesFailuresAsAnErrorState() = runTest {
         val broken = object : HadithRepository by hadiths {
-            override fun observeAll(): Flow<List<HadithWithFullSanad>> = flow { throw IllegalStateException("db closed") }
+            override fun observeGroups(): Flow<List<CatalogGroupEntity>> = flow { throw IllegalStateException("db closed") }
         }
-        val vm = HomeViewModel(ObserveStudyDashboardUseCase(broken, reviews, scheduler) { clock })
+        val vm = HomeViewModel(ObserveStudyDashboardUseCase(broken, reviews, scheduler, now = { clock }))
         backgroundScope.launch { vm.state.collect {} }
 
         val state = vm.state.first { it !is UiState.Loading }
@@ -214,7 +222,7 @@ class ViewModelsTest {
         val single = reviewVm(ReviewMode.SINGLE, hadithId = 4)
         assertEquals(listOf(4L), single.session().queue.map { it.hadithId })
         assertEquals(4, single.session().current!!.links.size)
-        assertEquals(4, single.session().current!!.hadithNumber)
+        assertEquals("4", single.session().current!!.hadithNumber)
 
         val missing = reviewVm(ReviewMode.SINGLE, hadithId = 99)
         assertTrue(missing.state.value is UiState.Error)
@@ -364,7 +372,7 @@ class ViewModelsTest {
     private fun linkVm(seed: Int = 11): MissingLinkViewModel {
         openTreeOfHadith1()
         return MissingLinkViewModel(
-            1, hadiths, narrators, SubmitLinkDrillUseCase(hadiths, reviews, scheduler) { clock }, drillAccess, Random(seed),
+            1, linkHadiths, SubmitLinkDrillUseCase(linkHadiths, reviews, scheduler) { clock }, drillAccess, Random(seed),
         )
     }
 
@@ -439,7 +447,7 @@ class ViewModelsTest {
 
     @Test
     fun missingLink_unknownHadithIsAnError() = runTest {
-        val vm = MissingLinkViewModel(99, hadiths, narrators, SubmitLinkDrillUseCase(hadiths, reviews, scheduler), drillAccess)
+        val vm = MissingLinkViewModel(99, linkHadiths, SubmitLinkDrillUseCase(linkHadiths, reviews, scheduler), drillAccess)
         assertTrue(vm.state.value is UiState.Error)
     }
 }

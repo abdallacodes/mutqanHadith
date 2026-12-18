@@ -340,7 +340,8 @@ class SettingsAnalyticsScreensTest {
     private class MemoryBackup : BackupRepository {
         var data = UserData(listOf(MasteryRecordEntity(1, 2f, 2f, 1L, 1L, 2L, 1)), emptyList())
         override suspend fun readUserData() = data
-        override suspend fun libraryIds() = LibraryIds(setOf(1), setOf(10))
+        override suspend fun libraryIds(hadithIds: Collection<Long>, narratorIds: Collection<Long>) =
+            LibraryIds(hadithIds.filterTo(HashSet()) { it == 1L }, narratorIds.filterTo(HashSet()) { it == 10L })
         override suspend fun replaceUserData(data: UserData) { this.data = data }
         override suspend fun clearUserData() { data = UserData.Empty }
     }

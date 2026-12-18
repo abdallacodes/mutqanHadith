@@ -59,11 +59,11 @@ class LibraryViewModelsTest {
     private val companion = narrator(1, "عمر بن الخطاب", tier = "صحابي")
     private val teacher = narrator(2, "الحميدي", tier = "شيخ المصنف")
 
-    // Two books; the second has a section, and the section a hadith of its own.
+    // Two books; the second has a section, and the section a hadith of its own (a book's count includes its sections).
     private val groups = listOf(
-        CatalogGroupEntity(1, null, "الكتاب الأول", "First book", 0),
-        CatalogGroupEntity(2, null, "الكتاب الثاني", "Second book", 1),
-        CatalogGroupEntity(3, 2, "باب الإيمان", "Faith", 0),
+        CatalogGroupEntity(1, null, "الكتاب الأول", "First book", 0, hadithCount = 2),
+        CatalogGroupEntity(2, null, "الكتاب الثاني", "Second book", 1, hadithCount = 2),
+        CatalogGroupEntity(3, 2, "باب الإيمان", "Faith", 0, hadithCount = 1),
     )
     private val library = listOf(
         hadith(1, listOf(companion), position = 1, groupId = 1).withMatn("إِنَّمَا الْأَعْمَالُ بِالنِّيَّاتِ"),

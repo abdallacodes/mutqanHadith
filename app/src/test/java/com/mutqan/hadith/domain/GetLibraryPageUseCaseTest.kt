@@ -37,18 +37,19 @@ class GetLibraryPageUseCaseTest {
     private val companion = narrator(1, "عمر بن الخطاب", tier = "صحابي")
     private val teacher = narrator(2, "الحميدي", tier = "شيخ المصنف")
 
-    private fun group(id: Long, parent: Long?, title: String, position: Int = 0) =
-        CatalogGroupEntity(id, parent, title, "$title (en)", position)
+    private fun group(id: Long, parent: Long?, title: String, position: Int = 0, hadithCount: Int = 0) =
+        CatalogGroupEntity(id, parent, title, "$title (en)", position, hadithCount)
 
+    // A group's count is every hadith under it, as the library's own counts are.
     private val groups = listOf(
-        group(1, null, "الكتاب الأول", 0),
-        group(2, null, "الكتاب الثاني", 1),
-        group(3, 2, "باب الإيمان", 0),
-        group(4, 2, "باب الصلاة", 1),
-        group(5, 3, "فصل", 0),
+        group(1, null, "الكتاب الأول", 0, 2),
+        group(2, null, "الكتاب الثاني", 1, 5),
+        group(3, 2, "باب الإيمان", 0, 3),
+        group(4, 2, "باب الصلاة", 1, 1),
+        group(5, 3, "فصل", 0, 1),
     )
 
-    private fun filed(id: Long, groupId: Long?, position: Int, matn: String, narrators: List<com.mutqan.hadith.data.entity.NarratorEntity> = listOf(companion)): HadithWithFullSanad =
+    private fun filed(id: Long, groupId: Long?, position: Long, matn: String, narrators: List<com.mutqan.hadith.data.entity.NarratorEntity> = listOf(companion)): HadithWithFullSanad =
         hadith(id, narrators, position, groupId).let {
             it.copy(hadith = it.hadith.copy(matnWithTashkeel = matn, matnClean = com.mutqan.hadith.data.text.ArabicNormalizer.normalize(matn)))
         }

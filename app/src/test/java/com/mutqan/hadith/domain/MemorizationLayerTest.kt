@@ -405,11 +405,14 @@ class MemorizationLayerTest {
 
     @Test
     fun dashboard_carriesTheLayerOfEveryItem() = runBlocking {
+        reviews.mastery[1] = MasteryRecordEntity(1, 1f, 0f, t0, null, t0 + DAY_MS, 1)
         reviews.mastery[2] = MasteryRecordEntity(2, 30f, 5f, t0, t0, t0 + DAY_MS, 4)
 
-        val items = ObserveStudyDashboardUseCase(hadiths, reviews, scheduler) { clock }().first().items.associateBy { it.hadithId }
+        val items = ObserveStudyDashboardUseCase(hadiths, reviews, scheduler, now = { clock })().first().items.associateBy { it.hadithId }
 
-        assertEquals(LayerStatus.Fresh, items.getValue(1).layer)
+        // Only the hadiths in study are items; the unseen third one is not.
+        assertEquals(setOf(1L, 2L), items.keys)
+        assertEquals(LAYER_1_CORE, items.getValue(1).layer.layer)
         assertEquals(LAYER_2_SANAD_TREE, items.getValue(2).layer.layer)
     }
 }

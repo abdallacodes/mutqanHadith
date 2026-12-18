@@ -13,8 +13,10 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.LayoutDirection
+import com.mutqan.hadith.data.entity.MasteryRecordEntity
 import com.mutqan.hadith.data.entity.NarratorReviewEventEntity
 import com.mutqan.hadith.domain.FakeHadithRepository
+import com.mutqan.hadith.domain.FakeNarratorRepository
 import com.mutqan.hadith.domain.FakeReviewRepository
 import com.mutqan.hadith.domain.hadith
 import com.mutqan.hadith.domain.scheduler.DualDecayScheduler
@@ -45,8 +47,6 @@ import com.mutqan.hadith.ui.graph.NarratorGraphScreen
 import com.mutqan.hadith.ui.graph.NarratorGraphViewModel
 import com.mutqan.hadith.ui.heatmap.ChainHeatmapView
 import androidx.compose.runtime.remember
-import com.mutqan.hadith.data.entity.NarratorEntity
-import com.mutqan.hadith.domain.repository.NarratorRepository
 import com.mutqan.hadith.domain.usecase.GetNarratorPageUseCase
 import com.mutqan.hadith.ui.narrator.NarratorPageRoute
 import com.mutqan.hadith.ui.narrator.NarratorPageViewModel
@@ -96,7 +96,7 @@ class EnglishScreensTest {
     //   h1: n4 -> n3 -> n2 -> n1      h2: n4 -> n3 -> n2 -> n5      h3: n4 -> n5
     // Two books for the library: the first has an English title, the second has none and shows its Arabic one.
     private val groups = listOf(
-        com.mutqan.hadith.data.entity.CatalogGroupEntity(1, null, "الكتاب الأول", "First book", 0),
+        com.mutqan.hadith.data.entity.CatalogGroupEntity(1, null, "الكتاب الأول", "First book", 0, hadithCount = 3),
         com.mutqan.hadith.data.entity.CatalogGroupEntity(2, null, "الكتاب الثاني", "", 1),
     )
     private val library = listOf(
@@ -170,7 +170,7 @@ class EnglishScreensTest {
 
     @Test
     fun home_withReviewsDue_isEnglishWhileTheHadithDataStaysArabic() {
-        val next = NextToLearn(11, 1, "الأربعون النووية", "عمر بن الخطاب", "إنما الأعمال بالنيات")
+        val next = NextToLearn(11, "1", "صحيح البخاري", "كتاب بدء الوحى", "عمر بن الخطاب", "إنما الأعمال بالنيات")
         val streak = StudyStreak(current = 5, longest = 5, studiedToday = true, studyDays = 5, lastSevenDays = List(7) { true })
         compose.setContent {
             MutqanHadithTheme { HomeScreen(UiState.Success(dashboard(due = 3, learning = 4, streak = streak, next = next, retention = 0.834f)), noActions) {} }
@@ -181,7 +181,7 @@ class EnglishScreensTest {
         compose.onNodeWithText("3 hadiths are due for review").assertExists()
         compose.onNodeWithText("Start Daily Review").assertExists()
         compose.onNodeWithText("Next Step in Memorization").assertExists()
-        compose.onNodeWithText("Hadith no. 1").assertExists()
+        compose.onNodeWithText("صحيح البخاري · كتاب بدء الوحى").assertExists()
         compose.onNodeWithText("Companion: عمر بن الخطاب").assertExists()
         compose.onNodeWithText("إنما الأعمال بالنيات").assertExists()
         compose.onNodeWithText("Learn This Hadith").assertExists()
@@ -297,12 +297,11 @@ class EnglishScreensTest {
 
     @Test
     fun graph_isEnglishWithArabicNarratorsAndEnglishTierBands() {
+        (1L..3L).forEach { reviews.mastery[it] = MasteryRecordEntity(it, 1f, 1f, 1L, 1L, 2L, 1) }
         setGraph(graphVm())
 
         listOf("الحميدي", "سفيان", "الزهري", "أبو هريرة", "مسدد").forEach { compose.onNodeWithText(it).assertExists() }
         compose.onNodeWithText("Isnad Network").assertExists()
-        compose.onNodeWithText("All hadiths").assertExists()
-        compose.onNodeWithText("Memorized only").assertExists()
         compose.onNodeWithText("Pivot").assertExists()
         compose.onNodeWithText("Companion").assertExists()
         compose.onNodeWithText("Successor").assertExists()
@@ -316,17 +315,14 @@ class EnglishScreensTest {
 
         compose.onNodeWithText("Narrator").assertExists()
         compose.onNodeWithText("Your hadiths through this narrator").assertExists()
-        compose.onNodeWithContentDescription("Hadith no. 1").assertExists()
+        compose.onNodeWithText("متن 1").assertExists()
         compose.onNodeWithText("Error rate").assertExists()
         compose.onNodeWithText("25%").assertExists()
         compose.onNodeWithText("Review this pivot narrator\'s hadiths").assertExists()
     }
 
     private fun showPage(id: Long) {
-        val narrators = object : NarratorRepository {
-            override suspend fun getAll(): List<NarratorEntity> =
-                hadiths.getAll().flatMap { h -> h.edges.map { it.narrator } }.distinctBy { it.id }
-        }
+        val narrators = FakeNarratorRepository(library.flatMap { h -> h.sanad.map { it.narrator } }.distinctBy { it.id })
         compose.setContent {
             MutqanHadithTheme {
                 val vm = remember { NarratorPageViewModel(id, GetNarratorPageUseCase(narrators, reviews, GetHadithsByNarratorUseCase(hadiths, reviews))) }

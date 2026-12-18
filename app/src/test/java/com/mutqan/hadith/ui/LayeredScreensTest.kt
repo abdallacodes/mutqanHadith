@@ -172,7 +172,7 @@ class LayeredScreensTest {
     fun layerOne_putsTheCompanionAndTheTakhrijInFront() {
         showReview(ReviewMode.NEW, targetId = 1)
 
-        compose.onNodeWithText("عمر بن الخطاب").assertExists()
+        compose.onNodeWithText("عمر").assertExists()
         compose.onNodeWithText("متفق عليه").assertExists()
     }
 
@@ -183,7 +183,7 @@ class LayeredScreensTest {
 
         compose.onNodeWithText("استحضر المتن من ذاكرتك، ثم اضغط لكشفه").assertExists()
         compose.onNodeWithText("تلميح").assertExists()
-        compose.onNodeWithText("عمر بن الخطاب").assertDoesNotExist()
+        compose.onNodeWithText("عمر").assertDoesNotExist()
         compose.onNodeWithText("متفق عليه").assertDoesNotExist()
         compose.onNodeWithText(TASHKEEL).assertDoesNotExist()
 
@@ -191,7 +191,7 @@ class LayeredScreensTest {
         compose.onNodeWithText("استحضر المتن من ذاكرتك، ثم اضغط لكشفه").performClick()
         compose.waitForIdle()
 
-        compose.onNodeWithText("عمر بن الخطاب").assertExists()
+        compose.onNodeWithText("عمر").assertExists()
         compose.onNodeWithText("متفق عليه").assertExists()
         compose.onNodeWithText("تلميح").assertDoesNotExist()
     }

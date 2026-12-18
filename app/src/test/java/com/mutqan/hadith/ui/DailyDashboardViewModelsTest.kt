@@ -1,5 +1,6 @@
 package com.mutqan.hadith.ui
 
+import com.mutqan.hadith.data.entity.CatalogGroupEntity
 import com.mutqan.hadith.data.entity.MasteryRecordEntity
 import com.mutqan.hadith.domain.DAY_MS
 import com.mutqan.hadith.domain.FakeHadithRepository
@@ -19,7 +20,9 @@ import com.mutqan.hadith.ui.insights.InsightsViewModel
 import java.time.ZoneOffset
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
@@ -67,7 +70,7 @@ class DailyDashboardViewModelsTest {
 
         val first = vm.loaded().nextToLearn
         assertEquals(2L, first?.hadithId)
-        assertEquals("عمر بن الخطاب", first?.sahabiName)
+        assertEquals("عمر", first?.sahabiName)
 
         StartMemorizingUseCase(hadiths, reviews) { now }(2)
 
@@ -126,7 +129,7 @@ class DailyDashboardViewModelsTest {
     fun insights_aFailureIsAnErrorStateAndRetryRecovers() = runTest {
         var broken = true
         val flaky = object : HadithRepository by hadiths {
-            override suspend fun getAll() = if (broken) error("db closed") else hadiths.getAll()
+            override fun observeGroups(): Flow<List<CatalogGroupEntity>> = if (broken) flow { error("db closed") } else hadiths.observeGroups()
         }
         val vm = insightsVm(flaky)
         assertEquals(UiState.Error("db closed"), vm.state.value)
@@ -141,7 +144,7 @@ class DailyDashboardViewModelsTest {
     fun insights_aFailedRefreshKeepsTheFiguresOnScreen() = runTest {
         var broken = false
         val flaky = object : HadithRepository by hadiths {
-            override suspend fun getAll() = if (broken) error("db closed") else hadiths.getAll()
+            override fun observeGroups(): Flow<List<CatalogGroupEntity>> = if (broken) flow { error("db closed") } else hadiths.observeGroups()
         }
         val vm = insightsVm(flaky)
         val shown = vm.state.value

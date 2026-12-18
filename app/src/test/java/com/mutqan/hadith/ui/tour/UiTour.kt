@@ -14,6 +14,7 @@ import androidx.test.core.app.ApplicationProvider
 import com.google.firebase.FirebaseApp
 import com.mutqan.hadith.R
 import com.mutqan.hadith.data.db.MutqanDatabase
+import com.mutqan.hadith.data.library.LibraryFixture
 import com.mutqan.hadith.data.relation.HadithWithFullSanad
 import com.mutqan.hadith.di.AppContainer
 import com.mutqan.hadith.domain.model.RecallBand
@@ -43,8 +44,8 @@ import org.junit.rules.RuleChain
 import org.junit.rules.TestRule
 
 /**
- * The screenshot tour: the real app, over the real catalog (the Forty Hadith with their chains) in an
- * in-memory database, driven to each screen and state a UI review needs, and saved as one PNG per step
+ * The screenshot tour: the real app, over the library fixture (a few real hadiths of the sunnah.com library, see
+ * [LibraryFixture]) and an in-memory database, driven to each screen and state a UI review needs, and saved as one PNG per step
  * in every mode (see [UiTourModes]). Skipped unless MUTQAN_TOUR_OUT names a folder, so an ordinary
  * `testDebugUnitTest` run does not draw anything.
  *
@@ -92,9 +93,11 @@ abstract class UiTour(private val mode: TourMode) {
         val context = ApplicationProvider.getApplicationContext<Context>()
         // Account screens read the signed-in user; with no network the default app just reports nobody.
         if (FirebaseApp.getApps(context).isEmpty()) FirebaseApp.initializeApp(context)
-        container = AppContainer(context) {
-            MutqanDatabase.builder(it, name = null).allowMainThreadQueries().setQueryExecutor { command -> command.run() }.build()
-        }
+        container = AppContainer(
+            context,
+            openDatabase = { MutqanDatabase.builder(it, name = null).allowMainThreadQueries().setQueryExecutor { command -> command.run() }.build() },
+            openLibrary = { LibraryFixture.open(it) },
+        )
         if (progress) runBlocking { seedProgress() }
         shooter.show {
             nav = rememberNavController()
@@ -128,30 +131,33 @@ abstract class UiTour(private val mode: TourMode) {
     private fun shot(name: String) = shooter.capture(name)
 
     private val hadiths: List<HadithWithFullSanad> by lazy {
-        runBlocking { container.hadithRepository.getAll() }.sortedBy { it.hadith.hadithNumber }
+        runBlocking { container.hadithRepository.getWithSanad(LibraryFixture.ALL_HADITHS) }
     }
 
-    /** Hadith 1 of the Forty: the one every learner meets first. */
+    /** The hadiths that have a chain, in the order of the shelf: the ones the drills and the review can work on. */
+    private val withChain get() = hadiths.filter { it.sanad.isNotEmpty() }
+
+    /** Bukhari 1: the first hadith of the shelf, the one every learner meets first. */
     private val first get() = hadiths.first()
 
     /** The hadith with the longest chain: the hardest test of the chain layouts and the drills. */
-    private val longChain get() = hadiths.maxBy { it.sanad.size }
+    private val longChain get() = withChain.maxBy { it.sanad.size }
 
     private fun placer(daysAgo: Int) = PlacementUseCase(
         container.hadithRepository, container.reviewRepository, container.scheduler, container.studyPreferences,
     ) { now - daysAgo * day }
 
     /**
-     * A learner some weeks in: the first four hadiths mastered, four due today, two fragile and due,
-     * two learning and not due, the long-chain hadith held well; the rest never seen. One collection.
+     * A learner some weeks in, over the fixture's hadiths that have a chain: two mastered, two due today, one fragile
+     * and due, one learning and not due, the long-chain hadith held well; the rest never seen. One collection.
      */
     private suspend fun seedProgress() {
         container.studyPreferences.setStartingPoint(StartingPoint.INTERMEDIATE)
-        val ids = hadiths.map { it.hadith.id }
-        ids.subList(0, 4).forEach { placer(daysAgo = 3).place(it, RecallBand.EXCELLENT) }
-        ids.subList(4, 8).forEach { placer(daysAgo = 6).place(it, RecallBand.GOOD) }
-        ids.subList(8, 10).forEach { placer(daysAgo = 2).place(it, RecallBand.WEAK) }
-        ids.subList(10, 12).forEach { placer(daysAgo = 2).place(it, RecallBand.VERY_GOOD) }
+        val ids = withChain.map { it.hadith.id }.filter { it != longChain.hadith.id }
+        ids.subList(0, 2).forEach { placer(daysAgo = 3).place(it, RecallBand.EXCELLENT) }
+        ids.subList(2, 4).forEach { placer(daysAgo = 6).place(it, RecallBand.GOOD) }
+        ids.subList(4, 5).forEach { placer(daysAgo = 2).place(it, RecallBand.WEAK) }
+        ids.subList(5, 6).forEach { placer(daysAgo = 2).place(it, RecallBand.VERY_GOOD) }
         placer(daysAgo = 5).place(longChain.hadith.id, RecallBand.VERY_GOOD)
         val collection = container.collectionRepository.create("النية والإخلاص", accent = 1, createdAt = now, firstHadithId = ids[0])
         container.collectionRepository.add(collection, ids[1], now)
@@ -171,7 +177,7 @@ abstract class UiTour(private val mode: TourMode) {
 
     @Test fun s04_libraryBook() {
         openApp(); tab(TopLevelTab.LIBRARY)
-        tap("الأربعون النووية", "The Forty Hadith of an-Nawawi")
+        tap("صحيح البخاري"); tap("كتاب بدء الوحى")
         shot("04_library_book")
     }
 
@@ -215,7 +221,7 @@ abstract class UiTour(private val mode: TourMode) {
 
     @Test fun s22_libraryBookProgress() {
         openApp(progress = true); tab(TopLevelTab.LIBRARY)
-        tap("الأربعون النووية", "The Forty Hadith of an-Nawawi")
+        tap("صحيح البخاري"); tap("كتاب بدء الوحى")
         shot("22_library_book_progress")
     }
 

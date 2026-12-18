@@ -93,7 +93,7 @@ abstract class CollectionsScreensBase {
 
     // One book holding all three, with no English title: in English the library shows the Arabic one.
     private val bookTitle = "كتاب الاختبار"
-    private val groups = listOf(CatalogGroupEntity(1, null, bookTitle, "", 0))
+    private val groups = listOf(CatalogGroupEntity(1, null, bookTitle, "", 0, hadithCount = 3))
     private val library = listOf(
         hadith(1, listOf(companion), position = 1, groupId = 1).withMatn(firstMatn),
         hadith(2, listOf(companion), position = 2, groupId = 1).withMatn(secondMatn),
@@ -581,7 +581,7 @@ abstract class CollectionsScreensBase {
         compose.onNodeWithText(secondMatn).assertExists()
         compose.onNodeWithText(hadithCount(1)).assertExists()
         assertEquals("the progress on it stays", progress, reviews.mastery)
-        assertEquals(3, runBlocking { hadiths.getAll().size })
+        assertEquals(3, runBlocking { hadiths.getWithSanad(listOf(1L, 2L, 3L)).size })
     }
 
     @Test
@@ -715,7 +715,7 @@ abstract class CollectionsScreensBase {
         assertEquals(listOf(1L), hadithsOf(other))
         assertEquals(1, closed)
         assertEquals(progress, reviews.mastery)
-        assertEquals(3, runBlocking { hadiths.getAll().size })
+        assertEquals(3, runBlocking { hadiths.getWithSanad(listOf(1L, 2L, 3L)).size })
     }
 
     // -- The practice ------------------------------------------------------------------------------------------------

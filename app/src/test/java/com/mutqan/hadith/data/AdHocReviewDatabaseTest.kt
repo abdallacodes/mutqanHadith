@@ -5,8 +5,11 @@ import androidx.test.core.app.ApplicationProvider
 import com.mutqan.hadith.data.db.MutqanDatabase
 import com.mutqan.hadith.data.entity.MasteryRecordEntity
 import com.mutqan.hadith.data.entity.NarratorReviewEventEntity
+import com.mutqan.hadith.data.library.LibraryDatabase
+import com.mutqan.hadith.data.library.LibraryFixture
+import com.mutqan.hadith.data.library.LibraryReader
+import com.mutqan.hadith.data.repository.LibraryHadithRepository
 import com.mutqan.hadith.data.repository.RoomCollectionRepository
-import com.mutqan.hadith.data.repository.RoomHadithRepository
 import com.mutqan.hadith.data.repository.RoomReviewRepository
 import com.mutqan.hadith.domain.model.ReviewRating
 import com.mutqan.hadith.domain.scheduler.DualDecayScheduler
@@ -38,7 +41,7 @@ import org.robolectric.annotation.Config
 
 /**
  * The same promise as [com.mutqan.hadith.ui.AdHocReviewInvarianceTest], proved on the real thing: a practice of a collection
- * run over the real repositories and the real catalog leaves every row of every table of the database exactly as it was.
+ * run over the real repositories and the library fixture leaves every row of every table of the database exactly as it was.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(RobolectricTestRunner::class)
@@ -47,6 +50,8 @@ class AdHocReviewDatabaseTest {
 
     private val context: Context = ApplicationProvider.getApplicationContext()
     private lateinit var db: MutqanDatabase
+    private lateinit var library: LibraryDatabase
+    private lateinit var reader: LibraryReader
     private lateinit var collections: RoomCollectionRepository
     private val scheduler = DualDecayScheduler()
     private val now = 1_800_000_000_000L
@@ -55,16 +60,19 @@ class AdHocReviewDatabaseTest {
     fun setUp() {
         Dispatchers.setMain(UnconfinedTestDispatcher())
         db = MutqanDatabase.builder(context, name = null).allowMainThreadQueries().build()
-        collections = RoomCollectionRepository(db)
+        library = LibraryFixture.open(context)
+        reader = LibraryReader(library.libraryDao())
+        collections = RoomCollectionRepository(db, reader)
     }
 
     @After
     fun tearDown() {
         db.close()
+        library.close()
         Dispatchers.resetMain()
     }
 
-    private val hadiths get() = RoomHadithRepository(db)
+    private val hadiths get() = LibraryHadithRepository(reader, db)
     private val reviews get() = RoomReviewRepository(db)
 
     private fun record(id: Long, matn: Float, sanad: Float, dueAt: Long, sanadStudied: Boolean = true) = MasteryRecordEntity(
@@ -73,19 +81,19 @@ class AdHocReviewDatabaseTest {
     )
 
     /**
-     * Hadith 11 is overdue and has every layer open, 12 is learning with its chain open and not due, 13 is overdue on layer 1, its chain not yet studied;
-     * 14, 15 and 16 were never started. The narrator of 11 has a history.
+     * [H11] is overdue and has every layer open, [H12] is learning with its chain open and not due, [H13] is overdue on layer 1, its chain not yet studied;
+     * [H14], [H15] and [H16] were never started. The narrators of [H11] have a history.
      */
     private suspend fun studyHistory() {
         db.masteryDao().upsertAll(
             listOf(
-                record(11, matn = 60f, sanad = 60f, dueAt = now - 86_400_000L),
-                record(12, matn = 40f, sanad = 1f, dueAt = now + 3 * 86_400_000L),
-                record(13, matn = 2f, sanad = 0f, dueAt = now - 2 * 86_400_000L, sanadStudied = false),
+                record(H11, matn = 60f, sanad = 60f, dueAt = now - 86_400_000L),
+                record(H12, matn = 40f, sanad = 1f, dueAt = now + 3 * 86_400_000L),
+                record(H13, matn = 2f, sanad = 0f, dueAt = now - 2 * 86_400_000L, sanadStudied = false),
             ),
         )
-        val chain = db.hadithDao().getHadithWithSanad(11)!!.sanad.map { it.narrator.id }
-        db.reviewHistoryDao().insertAll(chain.mapIndexed { i, id -> NarratorReviewEventEntity(hadithId = 11, narratorId = id, reviewedAt = now - 86_400_000L, succeeded = i % 2 == 0) })
+        val chain = hadiths.getWithSanad(H11)!!.sanad.map { it.narrator.id }
+        db.reviewHistoryDao().insertAll(chain.mapIndexed { i, id -> NarratorReviewEventEntity(hadithId = H11, narratorId = id, reviewedAt = now - 86_400_000L, succeeded = i % 2 == 0) })
     }
 
     /** Every row of every table the app owns, so that nothing can change without this noticing. */
@@ -128,12 +136,12 @@ class AdHocReviewDatabaseTest {
     private suspend fun due() = GetDueHadithsUseCase(hadiths, reviews, scheduler) { now }()
 
     @Test
-    fun theDeckIsMadeOfTheCatalogsRealHadithsInTheOrderTheyWereAdded() = runBlocking {
+    fun theDeckIsMadeOfTheLibrarysRealHadithsInTheOrderTheyWereAdded() = runBlocking {
         studyHistory()
 
-        val vm = practiceOf(13, 11, 15)
+        val vm = practiceOf(H13, H11, H15)
 
-        assertEquals(listOf(13L, 11L, 15L), vm.session().deck.map { it.hadithId })
+        assertEquals(listOf(H13, H11, H15), vm.session().deck.map { it.hadithId })
         assertEquals("the layer is the one the user earned", listOf(1, 3, 1), vm.session().deck.map { it.activeLayer.number })
         assertTrue(vm.session().deck.all { it.matn.isNotBlank() })
     }
@@ -141,12 +149,12 @@ class AdHocReviewDatabaseTest {
     @Test
     fun aWholePracticeLeavesEveryRowOfEveryTableAsItWas() = runBlocking {
         studyHistory()
-        val vm = practiceOf(11, 12, 13, 14, 15, 16)
+        val vm = practiceOf(H11, H12, H13, H14, H15, H16)
         val before = dumpEverything()
         val dueBefore = due()
         val dashboardBefore = dashboard()
 
-        vm.playRound { it % 2 == 0L }
+        vm.playRound { it in setOf(H12, H14, H16) }
         vm.onEvent(PracticeEvent.PracticeAgain)
         vm.playRound { false }
         vm.onEvent(PracticeEvent.PracticeAgain)
@@ -155,20 +163,20 @@ class AdHocReviewDatabaseTest {
         assertEquals(before, dumpEverything())
         assertEquals(dueBefore, due())
         assertEquals(dashboardBefore, dashboard())
-        assertEquals(setOf(11L, 13L), due().map { it.hadith.hadith.id }.toSet())
+        assertEquals(setOf(H11, H13), due().map { it.hadith.hadith.id }.toSet())
     }
 
     @Test
     fun practisingHadithsNeverStartedDoesNotCreateARecordForThem() = runBlocking {
         studyHistory()
-        val vm = practiceOf(14, 15, 16)
+        val vm = practiceOf(H14, H15, H16)
         val before = dumpEverything()
 
         vm.playRound { true }
 
         assertEquals(before, dumpEverything())
-        assertEquals(listOf(11L, 12L, 13L), reviews.getAllMastery().map { it.hadithId }.sorted())
-        assertEquals("they are still new", 39, dashboard().newCount)
+        assertEquals(listOf(H11, H12, H13), reviews.getAllMastery().map { it.hadithId }.sorted())
+        assertEquals("they are still new", LibraryFixture.ALL_HADITHS.size - 3, dashboard().newCount)
     }
 
     @Test
@@ -188,7 +196,7 @@ class AdHocReviewDatabaseTest {
     @Test
     fun deletingTheCollectionAfterAPracticeChangesNoProgressEither() = runBlocking {
         studyHistory()
-        val vm = practiceOf(11, 12, 13)
+        val vm = practiceOf(H11, H12, H13)
         vm.playRound { true }
         val progress = dumpEverything().filterKeys { it != "collections" && it != "hadith_collection_cross_ref" }
 
@@ -204,7 +212,7 @@ class AdHocReviewDatabaseTest {
         studyHistory()
         val before = dumpEverything()
 
-        SubmitReviewUseCase(hadiths, reviews, scheduler) { now }(11, ReviewRating.GOOD, ReviewRating.GOOD)
+        SubmitReviewUseCase(hadiths, reviews, scheduler) { now }(H11, ReviewRating.GOOD, ReviewRating.GOOD)
 
         val after = dumpEverything()
         assertNotEquals(before.getValue("mastery_record"), after.getValue("mastery_record"))
@@ -214,12 +222,21 @@ class AdHocReviewDatabaseTest {
     @Test
     fun aRealReviewOfAHadithNeverStartedAddsARecordWhichAPracticeDoesNot() = runBlocking {
         studyHistory()
-        val vm = practiceOf(14)
+        val vm = practiceOf(H14)
         vm.playRound { true }
         assertEquals(3, db.masteryDao().getAll().size)
 
-        SubmitReviewUseCase(hadiths, reviews, scheduler) { now }(14, ReviewRating.GOOD, null)
+        SubmitReviewUseCase(hadiths, reviews, scheduler) { now }(H14, ReviewRating.GOOD, null)
 
         assertEquals(4, db.masteryDao().getAll().size)
+    }
+
+    private companion object {
+        const val H11 = LibraryFixture.BUKHARI_1
+        const val H12 = LibraryFixture.BUKHARI_2
+        const val H13 = LibraryFixture.BUKHARI_3
+        const val H14 = LibraryFixture.BUKHARI_4_NO_CHAIN
+        const val H15 = LibraryFixture.BUKHARI_8
+        const val H16 = LibraryFixture.MUSLIM_8A
     }
 }

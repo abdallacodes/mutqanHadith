@@ -1,5 +1,6 @@
 package com.mutqan.hadith.ui
 
+import com.mutqan.hadith.data.entity.CatalogGroupEntity
 import com.mutqan.hadith.data.entity.MasteryRecordEntity
 import com.mutqan.hadith.data.entity.NarratorReviewEventEntity
 import com.mutqan.hadith.domain.FakeHadithRepository
@@ -28,6 +29,8 @@ import com.mutqan.hadith.ui.settings.SettingsViewModel
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
@@ -62,7 +65,8 @@ class SettingsAnalyticsViewModelsTest {
         var failClear = false
 
         override suspend fun readUserData() = data
-        override suspend fun libraryIds() = library
+        override suspend fun libraryIds(hadithIds: Collection<Long>, narratorIds: Collection<Long>) =
+            LibraryIds(hadithIds.filterTo(HashSet()) { it in library.hadithIds }, narratorIds.filterTo(HashSet()) { it in library.narratorIds })
         override suspend fun replaceUserData(data: UserData) {
             replaceCalls++
             if (failReplace) throw IOException("disk full")
@@ -376,7 +380,7 @@ class SettingsAnalyticsViewModelsTest {
     fun analytics_aFailureIsAnErrorStateAndRetryRecovers() = runTest {
         var broken = true
         val flaky = object : HadithRepository by FakeHadithRepository(library) {
-            override suspend fun getAll() = if (broken) error("db closed") else FakeHadithRepository(library).getAll()
+            override fun observeGroups(): Flow<List<CatalogGroupEntity>> = if (broken) flow { error("db closed") } else FakeHadithRepository(library).observeGroups()
         }
         val vm = analyticsVm(flaky)
         assertEquals(UiState.Error("db closed"), vm.state.value)
@@ -391,7 +395,7 @@ class SettingsAnalyticsViewModelsTest {
     fun analytics_aFailedRefreshKeepsTheFiguresOnScreen() = runTest {
         var broken = false
         val flaky = object : HadithRepository by FakeHadithRepository(library) {
-            override suspend fun getAll() = if (broken) error("db closed") else FakeHadithRepository(library).getAll()
+            override fun observeGroups(): Flow<List<CatalogGroupEntity>> = if (broken) flow { error("db closed") } else FakeHadithRepository(library).observeGroups()
         }
         val vm = analyticsVm(flaky)
         val before = vm.state.value
