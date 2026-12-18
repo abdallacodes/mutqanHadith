@@ -31,7 +31,7 @@
     <string name="tier_narrator">راوٍ</string>
 
     <!-- Home -->
-    <string name="home_title">متقن</string>
+    <string name="home_title">الورد اليومي</string>
     <string name="home_nothing_new">أنهيت كل الأحاديث الجديدة</string>
     <string name="home_drills">تدريبات السند</string>
     <string name="drill_sanad_builder">بناء السند</string>
@@ -69,7 +69,9 @@
     <string name="home_review_done_hint">عُد غدًا بإذن الله، أو تقدّم إلى حديث جديد</string>
     <string name="home_review_empty">لا مراجعات بعد؛ تبدأ مراجعاتك حين تحفظ أول حديث</string>
     <string name="home_next_title">المحطة التالية في الحفظ</string>
-    <string name="home_next_start">ابدأ حفظ هذا الحديث</string>
+    <string name="home_next_start">اقرأه وابدأ حفظه</string>
+    <string name="home_first_day_welcome">تحفظ متن الحديث أولًا، ثم سنده، ويعود إليك للمراجعة حتى يثبت.</string>
+    <string name="home_first_day_sign_in">لديك تقدّم محفوظ؟ سجّل الدخول</string>
     <string name="home_next_choose_book">اختر كتابًا آخر</string>
     <string name="home_stats_learning">قيد الحفظ</string>
     <string name="home_stats_mastered">متقن</string>
@@ -96,6 +98,9 @@
     <string name="review_title_narrator">أحاديث الراوي</string>
     <string name="review_progress">%1$d من %2$d</string>
     <string name="review_recall_prompt">استحضر المتن من ذاكرتك، ثم اضغط لكشفه</string>
+    <string name="review_recall_rest">أكمل المتن من ذاكرتك، ثم اضغط لكشفه</string>
+    <string name="review_learn_hint">اقرأه حتى تحفظه، ثم يُخفى عنك لتستحضره</string>
+    <string name="review_learn_done">حفظته، اختبرني</string>
     <string name="review_reveal_sanad">اضغط لكشف السند</string>
     <string name="review_sanad_title">السند</string>
     <string name="review_sanad_hint">اضغط على الراوي الذي نسيته أو أخطأت في موضعه</string>
@@ -126,11 +131,11 @@
     <string name="builder_slot_wrong">موضع خاطئ — اضغط لإعادته</string>
     <string name="builder_tray_title">الرواة</string>
     <string name="builder_tray_empty">وُضع كل الرواة</string>
-    <string name="builder_submit">تسليم السلسلة</string>
+    <string name="builder_submit">تسليم السند</string>
     <string name="builder_reveal">أظهر الإجابة</string>
-    <string name="builder_result_good">سلسلة متقنة!</string>
+    <string name="builder_result_good">سند متقن!</string>
     <string name="builder_result_hard">أصبت في الجملة، وبقيت مواضع تحتاج مراجعة</string>
-    <string name="builder_result_again">السلسلة تحتاج إلى مزيد من المراجعة</string>
+    <string name="builder_result_again">السند يحتاج إلى مزيد من المراجعة</string>
     <string name="builder_misplaced">أخطأت في موضع: %1$s</string>
     <string name="builder_retry">إعادة المحاولة</string>
     <string name="builder_correct_desc">صحيح</string>
@@ -138,7 +143,7 @@
 
     <!-- Missing link -->
     <string name="missing_title">الراوي المفقود</string>
-    <string name="missing_instruction">من الراوي المحجوب في هذه السلسلة؟</string>
+    <string name="missing_instruction">من الراوي المحجوب في هذا السند؟</string>
     <string name="missing_masked">[ ؟ ]</string>
     <string name="missing_correct">إجابة صحيحة، أحسنت</string>
     <string name="missing_wrong">الصحيح: %1$s</string>
@@ -146,7 +151,7 @@
     <string name="missing_score">الإجابات الصحيحة: %1$d من %2$d</string>
     <string name="missing_next">السؤال التالي</string>
     <!-- Chain heatmap -->
-    <string name="heatmap_title">صحة السلسلة</string>
+    <string name="heatmap_title">صحة السند</string>
     <string name="heatmap_hint">اضغط على أي راوٍ لعرض سجلّه</string>
     <string name="heatmap_legend_strong">قوي (أكثر من %1$d٪)</string>
     <string name="heatmap_legend_fair">متوسط (%1$d–%2$d٪)</string>
@@ -156,7 +161,7 @@
     <string name="health_fragile">هش</string>
     <string name="health_untested">لم يُختبر</string>
     <string name="heatmap_weakest">أضعف حلقة</string>
-    <string name="heatmap_weakest_note">هذه أضعف حلقة في هذه السلسلة</string>
+    <string name="heatmap_weakest_note">هذه أضعف حلقة في هذا السند</string>
     <string name="heatmap_collector">المصنّف: %1$s</string>
     <string name="heatmap_record">أخطأت %1$d من %2$d</string>
     <string name="heatmap_untested_record">لم يُختبر بعد</string>
@@ -246,7 +251,7 @@
     <!-- Hadith study -->
     <string name="study_title">قراءة الحديث</string>
     <string name="study_matn_title">المتن</string>
-    <string name="study_sanad_title">سلسلة الإسناد</string>
+    <string name="study_sanad_title">السند</string>
     <string name="study_sanad_show">إظهار السند</string>
     <string name="study_sanad_hide">إخفاء السند</string>
     <string name="study_sanad_hint">من المصنّف إلى الصحابي، والمدار مُبرَز</string>
@@ -264,8 +269,8 @@
     <string name="study_copy">نسخ</string>
     <string name="study_copied">تم النسخ</string>
     <string name="study_copy_citation">— %1$s، حديث رقم %2$s</string>
-    <string name="study_start">أضف إلى وِرد الحفظ</string>
-    <string name="study_start_hint">ستحفظ متنه ثم سنده، ويدخل في جدول مراجعاتك.</string>
+    <string name="study_start">ابدأ حفظه</string>
+    <string name="study_start_hint">تقرؤه حتى تحفظه ثم تختبر نفسك فيه: متنه أولًا ثم سنده، ويعود إليك للمراجعة حتى يثبت.</string>
     <string name="study_starting">جارٍ الإضافة…</string>
     <string name="study_start_error">تعذّرت الإضافة، حاول مرة أخرى</string>
     <string name="study_retention_title">نسبة التذكّر الآن</string>
@@ -339,23 +344,23 @@
     <string name="about_ok">حسنًا</string>
 
     <!-- Layers: the staged memorization of a hadith (core, Sanad tree, transmission terms) -->
-    <string name="layer_1_name">لبّ الحديث</string>
-    <string name="layer_2_name">شجرة السند</string>
-    <string name="layer_3_name">صيغ الأداء والضبط</string>
-    <string name="layer_1_badge">الطبقة الأولى: المتن والصحابي</string>
-    <string name="layer_2_badge">الطبقة الثانية: شجرة السند</string>
-    <string name="layer_3_badge">الطبقة الثالثة: صيغ الأداء والضبط</string>
-    <string name="layer_1_desc">تحفظ متن الحديث وصحابيَّه وتخريجه أولًا، فيثبت الأصل قبل السلسلة.</string>
-    <string name="layer_2_desc">تحفظ سلسلة الرواة وترتيبهم، وتتدرّب عليها ببناء السند والراوي المفقود.</string>
+    <string name="layer_1_name">المتن</string>
+    <string name="layer_2_name">السند</string>
+    <string name="layer_3_name">صيغ الأداء</string>
+    <string name="layer_1_badge">الطبقة الأولى: المتن</string>
+    <string name="layer_2_badge">الطبقة الثانية: السند</string>
+    <string name="layer_3_badge">الطبقة الثالثة: صيغ الأداء</string>
+    <string name="layer_1_desc">تحفظ متن الحديث وصحابيَّه وتخريجه أولًا، فيثبت الأصل قبل السند.</string>
+    <string name="layer_2_desc">تحفظ رواة السند وترتيبهم، وتتدرّب عليه ببناء السند والراوي المفقود.</string>
     <string name="layer_3_desc">تضبط صيغ الأداء (حدّثنا، أخبرنا، عن) وتتعرّف على أضعف حلقات السند.</string>
-    <string name="layer_progress_to_2">التقدّم نحو فتح شجرة السند: %1$d٪</string>
+    <string name="layer_progress_to_2">التقدّم نحو فتح السند: %1$d٪</string>
     <string name="layer_progress_to_3">التقدّم نحو فتح صيغ الأداء: %1$d٪</string>
     <string name="layer_all_open">فُتحت جميع الطبقات</string>
-    <string name="layer_sanad_locked_hint">أتقن لبّ الحديث لفتح شجرة السند</string>
-    <string name="layer_terms_locked_hint">ثبّت السند لفتح صيغ الأداء والضبط</string>
-    <string name="layer_unlock_title_2">تم فتح شجرة السند</string>
-    <string name="layer_unlock_title_3">تم فتح صيغ الأداء والضبط</string>
-    <string name="layer_unlock_body_2">أتقنت لبّ الحديث رقم %1$s؛ صار سنده وتدريباته متاحة لك.</string>
+    <string name="layer_sanad_locked_hint">أتقن المتن لفتح السند</string>
+    <string name="layer_terms_locked_hint">ثبّت السند لفتح صيغ الأداء</string>
+    <string name="layer_unlock_title_2">تم فتح السند</string>
+    <string name="layer_unlock_title_3">تم فتح صيغ الأداء</string>
+    <string name="layer_unlock_body_2">أتقنت متن الحديث رقم %1$s؛ صار سنده وتدريباته متاحة لك.</string>
     <string name="layer_unlock_body_3">ثبت سند الحديث رقم %1$s؛ ستُسأل الآن عن صيغ أدائه وتُبرَز لك أضعف حلقاته.</string>
     <string name="layer_unlock_dismiss">حسنًا</string>
     <string name="layer_unlock_summary_title">طبقات فُتحت في هذه الجلسة</string>
@@ -364,15 +369,15 @@
     <string name="review_tashkeel_show">إظهار التشكيل</string>
     <string name="review_tashkeel_hint">استحضر ضبط الكلمات أيضًا، ثم أظهر التشكيل لتتحقق</string>
     <string name="review_drills_hint">درّب سند هذا الحديث بعد المراجعة</string>
-    <string name="review_terms_title">صيغ الأداء والضبط</string>
+    <string name="review_terms_title">صيغ الأداء</string>
     <string name="review_terms_hint">استحضر صيغة الأداء عند كل راوٍ (حدّثنا، أخبرنا، عن) ثم أظهرها لتتحقق</string>
     <string name="review_terms_reveal">إظهار صيغ الأداء</string>
     <string name="review_terms_masked">؟</string>
-    <string name="review_empty_narrator_locked">أحاديث هذا الراوي ما زالت في الطبقة الأولى؛ أتقن لبّ كل حديث لتفتح سنده وتراجعه من هنا.</string>
+    <string name="review_empty_narrator_locked">أحاديث هذا الراوي ما زالت في الطبقة الأولى؛ أتقن متن كل حديث لتفتح سنده وتراجعه من هنا.</string>
     <string name="study_layer_title">مرحلة الحفظ</string>
-    <string name="study_drills_locked">تُفتح تدريبات هذا الحديث بعد أن تُتقن لبّه</string>
+    <string name="study_drills_locked">تُفتح تدريبات هذا الحديث بعد أن تُتقن متنه</string>
     <string name="study_retention_detail_matn">المتن %1$d٪</string>
-    <string name="home_drills_locked">تُفتح تدريبات السند حين تُتقن لبّ أول حديث لك</string>
+    <string name="home_drills_locked">تُفتح تدريبات السند حين تُتقن متن أول حديث لك</string>
 
     <!-- Pacing, backlog batches, hints, layer explainer and the advanced-student switch -->
     <string name="pacing_title">قليل دائم خير من كثير منقطع</string>
@@ -423,21 +428,21 @@
     <string name="review_hint_description">تلميح عن الصحابي ثم عن التخريج، دون كشف المتن</string>
     <string name="review_hint_prompt">تعثّرت؟ اطلب تلميحًا عن الصحابي ثم عن التخريج</string>
     <string name="layer_lock_title">منهجية الإتقان</string>
-    <string name="layer_lock_body">لا يُبنى السند حتى يثبت المتن في ذاكرتك، حمايةً للذهن من التشتت. بمجرد استقرار المتن تُفتح شجرة السند وتمارين الرواة تلقائيًا، ثم تُفتح صيغ الأداء حين يثبت السند.</string>
+    <string name="layer_lock_body">لا يُبنى السند حتى يثبت المتن في ذاكرتك، حمايةً للذهن من التشتت. بمجرد استقرار المتن يُفتح السند وتدريباته تلقائيًا، ثم تُفتح صيغ الأداء حين يثبت السند.</string>
     <string name="layer_lock_advanced">طالب علم متقدم؟ يمكنك فتح كل الطبقات من الإعدادات، عند «تجاوز التدرج».</string>
     <string name="layer_lock_close">فهمت</string>
     <string name="layer_lock_tap_label">اعرف لماذا السند مقفل</string>
     <string name="settings_section_study">الدراسة</string>
     <string name="settings_unlock_all">تجاوز التدرج (طالب علم متقدم)</string>
-    <string name="settings_unlock_all_hint">تُفتح شجرة السند وصيغ الأداء على كل الأحاديث فورًا دون انتظار ثبات المتن. يناسب من تمرّس بالحديث.</string>
+    <string name="settings_unlock_all_hint">يُفتح السند وصيغ الأداء على كل الأحاديث فورًا دون انتظار ثبات المتن. يناسب من تمرّس بالحديث.</string>
     <!-- Sanad drill suite -->
     <string name="drill_order_chain">ترتيب السند</string>
-    <string name="drills_short_none">سند هذا الحديث راوٍ واحد، فلا تمارين عليه</string>
+    <string name="drills_short_none">سند هذا الحديث راوٍ واحد، فلا تدريبات عليه</string>
     <string name="drills_short_order">ترتيب السند يحتاج سندًا من %1$d رواة فأكثر</string>
-    <string name="home_drills_short">تمارين السند تحتاج حديثًا سنده راويان فأكثر، وأحاديثك المفتوحة الآن سندها راوٍ واحد</string>
-    <string name="drill_closed_title">هذا التمرين مغلق الآن</string>
-    <string name="drill_closed_layer">تُفتح تمارين السند بعد أن تُتقن لبّ الحديث. وطالب العلم المتقدم يفتحها من الإعدادات عند «تجاوز التدرج».</string>
-    <string name="drill_closed_short">في سند هذا الحديث %2$d من الرواة، وهذا التمرين يحتاج %1$d فأكثر.</string>
+    <string name="home_drills_short">تدريبات السند تحتاج حديثًا سنده راويان فأكثر، وأحاديثك المفتوحة الآن سندها راوٍ واحد</string>
+    <string name="drill_closed_title">هذا التدريب مغلق الآن</string>
+    <string name="drill_closed_layer">تُفتح تدريبات السند بعد أن تُتقن متن الحديث. وطالب العلم المتقدم يفتحها من الإعدادات عند «تجاوز التدرج».</string>
+    <string name="drill_closed_short">في سند هذا الحديث %2$d من الرواة، وهذا التدريب يحتاج %1$d فأكثر.</string>
     <string name="drill_closed_unidentified">أسماء رواة هذا السند مجملة («سفيان» و«يحيى» ونحوهما)، فلا يصح السؤال عن أحدهم.</string>
     <string name="missing_answer_name">الراوي: %1$s</string>
     <string name="missing_relation_from">روى عن: %1$s</string>
@@ -502,7 +507,7 @@
     <string name="practice_title">ورد مخصص</string>
     <string name="practice_free_note">مراجعة حرّة: لا يُسجَّل شيء منها في جدول مراجعاتك.</string>
     <string name="practice_reveal_matn">إظهار المتن</string>
-    <string name="practice_reveal_sanad">إظهار الإسناد</string>
+    <string name="practice_reveal_sanad">إظهار السند</string>
     <string name="practice_recalled">تذكّرته</string>
     <string name="practice_needs_look">يحتاج نظرة أخرى</string>
     <string name="practice_round">الجولة %1$d</string>

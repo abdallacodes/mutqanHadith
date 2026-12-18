@@ -192,7 +192,7 @@ class BottomNavigationTest {
         )
         compose.setContent { MutqanHadithTheme { MutqanNavHost(container) } }
         compose.waitUntil(timeoutMillis = 10_000) {
-            compose.onAllNodes(hasText("ابدأ حفظ هذا الحديث")).fetchSemanticsNodes().isNotEmpty()
+            compose.onAllNodes(hasText("اقرأه وابدأ حفظه")).fetchSemanticsNodes().isNotEmpty()
         }
     }
 
@@ -203,8 +203,9 @@ class BottomNavigationTest {
         tab("الورد اليومي").assertIsSelected()
         compose.onNodeWithText("سلسلة الحفظ").assertDoesNotExist()
         compose.onNodeWithText("ابدأ سلسلة الحفظ اليوم").assertDoesNotExist()
-        // A fresh install has nothing to review and no day to claim as done.
-        compose.onNodeWithText("لا مراجعات بعد؛ تبدأ مراجعاتك حين تحفظ أول حديث").assertExists()
+        // A fresh install has nothing to review and no day to claim as done: the first day is the first hadith alone.
+        compose.onNodeWithText("تحفظ متن الحديث أولًا، ثم سنده، ويعود إليك للمراجعة حتى يثبت.").assertExists()
+        compose.onNodeWithText("ورد المراجعة").assertDoesNotExist()
         compose.onNodeWithText("المحطة التالية في الحفظ").assertExists()
         // The first hadith of the shelf, with its book and its chapter's book.
         compose.onNodeWithText("صحيح البخاري · كتاب بدء الوحى").assertExists()
@@ -252,7 +253,7 @@ class BottomNavigationTest {
     fun aPushedScreenTakesTheBarAndBackBringsItBack() {
         showApp()
 
-        compose.onNodeWithText("ابدأ حفظ هذا الحديث").performClick()
+        compose.onNodeWithText("اقرأه وابدأ حفظه").performClick()
         compose.waitForIdle()
 
         // The reader is a task of its own: no bar under it, a back arrow above it.
@@ -262,7 +263,7 @@ class BottomNavigationTest {
         compose.waitForIdle()
 
         tab("الورد اليومي").assertIsSelected()
-        compose.onNodeWithText("ابدأ حفظ هذا الحديث").assertExists()
+        compose.onNodeWithText("اقرأه وابدأ حفظه").assertExists()
     }
 
     @Test

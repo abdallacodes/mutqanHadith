@@ -4,6 +4,7 @@ import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -94,6 +95,14 @@ class LayeredScreensTest {
         reviews.mastery[id] = MasteryRecordEntity(id, 60f, 60f, NOW - DAY_MS, NOW - DAY_MS, NOW - 1, 8)
     }
 
+    /** A new hadith is learned first: hide it with its button, then turn the card over to grade the attempt. */
+    private fun learnThenReveal() {
+        compose.onNodeWithText("حفظته، اختبرني").performClick()
+        compose.waitForIdle()
+        compose.onNode(hasText("ثم اضغط لكشفه", substring = true)).performClick()
+        compose.waitForIdle()
+    }
+
     private fun showReview(mode: ReviewMode, targetId: Long? = null) {
         val vm = ReviewViewModel(
             mode, targetId,
@@ -152,19 +161,20 @@ class LayeredScreensTest {
     fun layerOne_foldsTheChainAwayBehindALockAndOffersNoDrills() {
         showReview(ReviewMode.NEW, targetId = 1)
 
-        compose.onNodeWithText("الطبقة الأولى: المتن والصحابي").assertExists()
-        compose.onNodeWithText("التقدّم نحو فتح شجرة السند: 0٪").assertExists()
+        compose.onNodeWithText("الطبقة الأولى: المتن").assertExists()
+        compose.onNodeWithText("التقدّم نحو فتح السند: 0٪").assertExists()
         compose.onNodeWithText(TASHKEEL).assertExists()
         // The chain is a single locked row, not a timeline.
-        compose.onNodeWithText("شجرة السند").assertExists()
-        compose.onNodeWithText("أتقن لبّ الحديث لفتح شجرة السند").assertExists()
+        compose.onNodeWithText("السند").assertExists()
+        compose.onNodeWithText("أتقن المتن لفتح السند").assertExists()
         compose.onNodeWithText("الحميدي").assertDoesNotExist()
         compose.onNodeWithText("اضغط لكشف السند").assertDoesNotExist()
-        compose.onNodeWithText("صحة السلسلة").assertDoesNotExist()
+        compose.onNodeWithText("صحة السند").assertDoesNotExist()
         // The drills are on the chain, so they are not there either, and the matn is graded alone.
         compose.onNodeWithText("بناء السند").assertDoesNotExist()
         compose.onNodeWithText("الراوي المفقود").assertDoesNotExist()
-        compose.onNodeWithText("السند").assertDoesNotExist() // no rating row for it
+        learnThenReveal()
+        compose.onAllNodesWithText("السند").assertCountEquals(1) // the locked row: no rating row for it
         compose.onAllNodesWithText("جيد").assertCountEquals(1)
     }
 
@@ -219,6 +229,7 @@ class LayeredScreensTest {
     @Test
     fun layerOne_isFinishedOnTheMatnRatingAlone() {
         showReview(ReviewMode.NEW, targetId = 1)
+        learnThenReveal()
         compose.onNodeWithText("إنهاء").assertIsNotEnabled()
 
         compose.onAllNodesWithText("جيد")[0].performClick()
@@ -236,8 +247,8 @@ class LayeredScreensTest {
         tree(1)
         showReview(ReviewMode.DUE)
 
-        compose.onNodeWithText("الطبقة الثانية: شجرة السند").assertExists()
-        compose.onNodeWithText("أتقن لبّ الحديث لفتح شجرة السند").assertDoesNotExist()
+        compose.onNodeWithText("الطبقة الثانية: السند").assertExists()
+        compose.onNodeWithText("أتقن المتن لفتح السند").assertDoesNotExist()
         // The drills come with the chain, once it is on screen.
         compose.onNodeWithText("بناء السند").assertDoesNotExist()
         revealSanad()
@@ -257,9 +268,9 @@ class LayeredScreensTest {
 
         compose.onAllNodesWithText("عن").assertCountEquals(0)
         compose.onAllNodesWithText("؟").assertCountEquals(0)
-        compose.onNodeWithText("ثبّت السند لفتح صيغ الأداء والضبط").assertExists()
+        compose.onNodeWithText("ثبّت السند لفتح صيغ الأداء").assertExists()
         compose.onNodeWithText("إظهار صيغ الأداء").assertDoesNotExist()
-        compose.onNodeWithText("صحة السلسلة").assertDoesNotExist()
+        compose.onNodeWithText("صحة السند").assertDoesNotExist()
     }
 
     // -- layer 3 ---------------------------------------------------------------------------
@@ -268,13 +279,13 @@ class LayeredScreensTest {
     fun layerThree_asksForTheTransmissionTermsBeforeShowingThem() {
         terms(1)
         showReview(ReviewMode.DUE)
-        compose.onNodeWithText("الطبقة الثالثة: صيغ الأداء والضبط").assertExists()
+        compose.onNodeWithText("الطبقة الثالثة: صيغ الأداء").assertExists()
         revealSanad()
 
         // One blank per link, and no term anywhere until the user asks.
         compose.onAllNodesWithText("؟").assertCountEquals(4)
         compose.onAllNodesWithText("عن").assertCountEquals(0)
-        compose.onNodeWithText("ثبّت السند لفتح صيغ الأداء والضبط").assertDoesNotExist()
+        compose.onNodeWithText("ثبّت السند لفتح صيغ الأداء").assertDoesNotExist()
 
         compose.onNodeWithText("إظهار صيغ الأداء").performClick()
         compose.waitForIdle()
@@ -290,7 +301,7 @@ class LayeredScreensTest {
         showReview(ReviewMode.DUE)
         revealSanad()
 
-        compose.onNodeWithText("صحة السلسلة").assertExists()
+        compose.onNodeWithText("صحة السند").assertExists()
     }
 
     // -- unlocking -------------------------------------------------------------------------
@@ -300,7 +311,7 @@ class LayeredScreensTest {
         core(1, matn = 8f, daysAgo = 30) // first, being the most overdue
         core(2, matn = 2f, daysAgo = 2)
         showReview(ReviewMode.DUE)
-        compose.onNodeWithText("تم فتح شجرة السند").assertDoesNotExist()
+        compose.onNodeWithText("تم فتح السند").assertDoesNotExist()
 
         compose.onNodeWithText("استحضر المتن من ذاكرتك، ثم اضغط لكشفه").performClick()
         compose.waitForIdle()
@@ -308,15 +319,15 @@ class LayeredScreensTest {
         compose.onNodeWithText("التالي").performClick()
         compose.waitForIdle()
 
-        compose.onNodeWithText("تم فتح شجرة السند").assertExists()
-        compose.onNodeWithText("أتقنت لبّ الحديث رقم 1؛ صار سنده وتدريباته متاحة لك.").assertExists()
+        compose.onNodeWithText("تم فتح السند").assertExists()
+        compose.onNodeWithText("أتقنت متن الحديث رقم 1؛ صار سنده وتدريباته متاحة لك.").assertExists()
         compose.onNodeWithText("بناء السند").performClick()
         compose.onNodeWithText("الراوي المفقود").performClick()
         assertEquals(listOf("builder1", "link1"), calls)
 
         compose.onNodeWithText("حسنًا").performClick()
         compose.waitForIdle()
-        compose.onNodeWithText("تم فتح شجرة السند").assertDoesNotExist()
+        compose.onNodeWithText("تم فتح السند").assertDoesNotExist()
     }
 
     @Test
@@ -332,7 +343,7 @@ class LayeredScreensTest {
 
         compose.onNodeWithText("أحسنت!").assertExists()
         compose.onNodeWithText("طبقات فُتحت في هذه الجلسة").assertExists()
-        compose.onNodeWithText("الحديث رقم 1: شجرة السند").assertExists()
+        compose.onNodeWithText("الحديث رقم 1: السند").assertExists()
     }
 
     @Test
@@ -378,9 +389,9 @@ class LayeredScreensTest {
         showReader(LayerStatus(MemorizationLayer.LAYER_1_CORE, 0.4f))
 
         compose.onNodeWithText("مرحلة الحفظ").assertExists()
-        compose.onNodeWithText("الطبقة الأولى: المتن والصحابي").assertExists()
-        compose.onNodeWithText("التقدّم نحو فتح شجرة السند: 40٪").assertExists()
-        compose.onNodeWithText("تُفتح تدريبات هذا الحديث بعد أن تُتقن لبّه").assertExists()
+        compose.onNodeWithText("الطبقة الأولى: المتن").assertExists()
+        compose.onNodeWithText("التقدّم نحو فتح السند: 40٪").assertExists()
+        compose.onNodeWithText("تُفتح تدريبات هذا الحديث بعد أن تُتقن متنه").assertExists()
         compose.onNodeWithText("بناء السند").assertDoesNotExist()
         compose.onNodeWithText("الراوي المفقود").assertDoesNotExist()
         // Only the matn counts toward how well it is remembered while the chain is not asked for.
@@ -391,16 +402,16 @@ class LayeredScreensTest {
     fun reader_neverRoundsTheProgressUpToTheThresholdItHasNotReached() {
         showReader(LayerStatus(MemorizationLayer.LAYER_1_CORE, 0.497f))
 
-        compose.onNodeWithText("التقدّم نحو فتح شجرة السند: 49٪").assertExists()
+        compose.onNodeWithText("التقدّم نحو فتح السند: 49٪").assertExists()
     }
 
     @Test
     fun reader_onLayerTwo_launchesTheDrillsDirectly() {
         showReader(LayerStatus(MemorizationLayer.LAYER_2_SANAD_TREE, 0.5f))
 
-        compose.onNodeWithText("الطبقة الثانية: شجرة السند").assertExists()
+        compose.onNodeWithText("الطبقة الثانية: السند").assertExists()
         compose.onNodeWithText("التقدّم نحو فتح صيغ الأداء: 50٪").assertExists()
-        compose.onNodeWithText("تُفتح تدريبات هذا الحديث بعد أن تُتقن لبّه").assertDoesNotExist()
+        compose.onNodeWithText("تُفتح تدريبات هذا الحديث بعد أن تُتقن متنه").assertDoesNotExist()
         compose.onNodeWithText("المتن 90٪ · السند 60٪").assertExists()
 
         compose.onNodeWithText("بناء السند").assertIsEnabled().performClick()
@@ -413,7 +424,7 @@ class LayeredScreensTest {
     fun reader_onTheLastLayer_saysEverythingIsOpen() {
         showReader(LayerStatus(MemorizationLayer.LAYER_3_TRANSMISSION_TERMS, 1f))
 
-        compose.onNodeWithText("الطبقة الثالثة: صيغ الأداء والضبط").assertExists()
+        compose.onNodeWithText("الطبقة الثالثة: صيغ الأداء").assertExists()
         compose.onNodeWithText("فُتحت جميع الطبقات").assertExists()
         compose.onNodeWithText("بناء السند").assertIsEnabled()
     }
@@ -424,7 +435,7 @@ class LayeredScreensTest {
 
         compose.onNodeWithText("مرحلة الحفظ").assertDoesNotExist()
         compose.onNodeWithText("بناء السند").assertDoesNotExist()
-        compose.onNodeWithText("أضف إلى وِرد الحفظ").assertExists()
+        compose.onNodeWithText("ابدأ حفظه").assertExists()
     }
 
     // -- home ------------------------------------------------------------------------------
@@ -446,7 +457,7 @@ class LayeredScreensTest {
         showHome(dashboard(learning = 2, drill = null))
 
         compose.onNodeWithText("تدريبات السند").assertExists()
-        compose.onNodeWithText("تُفتح تدريبات السند حين تُتقن لبّ أول حديث لك").assertExists()
+        compose.onNodeWithText("تُفتح تدريبات السند حين تُتقن متن أول حديث لك").assertExists()
         compose.onNodeWithText("بناء السند").assertDoesNotExist()
         compose.onNodeWithText("الراوي المفقود").assertDoesNotExist()
     }
@@ -455,7 +466,7 @@ class LayeredScreensTest {
     fun home_onceATreeIsOpen_offersTheDrillsOnIt() {
         showHome(dashboard(learning = 2, drill = 7))
 
-        compose.onNodeWithText("تُفتح تدريبات السند حين تُتقن لبّ أول حديث لك").assertDoesNotExist()
+        compose.onNodeWithText("تُفتح تدريبات السند حين تُتقن متن أول حديث لك").assertDoesNotExist()
         compose.onNodeWithText("بناء السند").performClick()
         compose.onNodeWithText("الراوي المفقود").performClick()
 
@@ -467,7 +478,7 @@ class LayeredScreensTest {
         showHome(dashboard(learning = 0, drill = null))
 
         compose.onNodeWithText("تدريبات السند").assertDoesNotExist()
-        compose.onNodeWithText("تُفتح تدريبات السند حين تُتقن لبّ أول حديث لك").assertDoesNotExist()
+        compose.onNodeWithText("تُفتح تدريبات السند حين تُتقن متن أول حديث لك").assertDoesNotExist()
         assertTrue(calls.isEmpty())
     }
 }

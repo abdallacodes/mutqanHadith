@@ -93,7 +93,7 @@ class SanadDrillEnglishScreensTest {
         showReader(1)
 
         compose.onNodeWithText("Missing Narrator").assertIsEnabled().performClick()
-        compose.onNodeWithText("Order the Chain").assertIsEnabled().performClick()
+        compose.onNodeWithText("Order the Sanad").assertIsEnabled().performClick()
         compose.onNodeWithText("Sanad Builder").assertIsEnabled().performClick()
 
         assertEquals(listOf("link1", "order1", "builder1"), calls)
@@ -103,8 +103,8 @@ class SanadDrillEnglishScreensTest {
     fun reader_saysWhyAChainOfOneHasNoDrills() {
         showReader(2)
 
-        compose.onNodeWithText("This hadith's chain has a single narrator, so there are no drills on it").assertExists()
-        compose.onNodeWithText("Order the Chain").assertDoesNotExist()
+        compose.onNodeWithText("This hadith's sanad has a single narrator, so there are no drills on it").assertExists()
+        compose.onNodeWithText("Order the Sanad").assertDoesNotExist()
     }
 
     @Test
@@ -114,7 +114,7 @@ class SanadDrillEnglishScreensTest {
         compose.setContent { MutqanHadithTheme { OrderChainRoute(vm, onClose = {}) } }
 
         compose.onNodeWithText("First to narrate the hadith").assertExists()
-        compose.onNodeWithText("End of the chain: the collector's teacher").assertExists()
+        compose.onNodeWithText("End of the sanad: the collector's teacher").assertExists()
         compose.onNodeWithText("Verify Order").performClick()
         compose.waitForIdle()
         val right = (vm.state.value as UiState.Success).data.chain.verdict!!.correctCount
@@ -133,6 +133,6 @@ class SanadDrillEnglishScreensTest {
         compose.setContent { MutqanHadithTheme { OrderChainRoute(vm, onClose = {}) } }
 
         compose.onNodeWithText("This drill is closed for now").assertExists()
-        compose.onNodeWithText("Sanad drills open once you master the core of the hadith. An advanced student can open them in Settings, under Unlock All Layers.").assertExists()
+        compose.onNodeWithText("Sanad drills open once you master the matn of the hadith. An advanced student can open them in Settings, under Unlock All Layers.").assertExists()
     }
 }

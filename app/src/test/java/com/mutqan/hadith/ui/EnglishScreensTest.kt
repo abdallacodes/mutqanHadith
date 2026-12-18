@@ -184,7 +184,7 @@ class EnglishScreensTest {
         compose.onNodeWithText("صحيح البخاري · كتاب بدء الوحى").assertExists()
         compose.onNodeWithText("Companion: عمر بن الخطاب").assertExists()
         compose.onNodeWithText("إنما الأعمال بالنيات").assertExists()
-        compose.onNodeWithText("Learn This Hadith").assertExists()
+        compose.onNodeWithText("Read It and Start").assertExists()
         compose.onNodeWithText("Learning").assertExists()
         compose.onNodeWithText("Mastered").assertExists()
         compose.onNodeWithText("Retention").assertExists()
@@ -218,7 +218,7 @@ class EnglishScreensTest {
         compose.setContent { MutqanHadithTheme { HomeScreen(UiState.Success(dashboard(learning = 0).copy(masteredCount = 0)), noActions) {} } }
 
         compose.onNodeWithText("Start your memorization streak today").assertDoesNotExist()
-        compose.onNodeWithText("No reviews yet; they begin once you memorize your first hadith").assertExists()
+        compose.onNodeWithText("You learn a hadith's matn first, then its sanad, and it comes back for review until it holds.").assertExists()
         compose.onNodeWithText("You completed today\'s review").assertDoesNotExist()
     }
 
@@ -370,7 +370,7 @@ class EnglishScreensTest {
         compose.setContent { MutqanHadithTheme { HadithStudyRoute(vm, onClose = {}, onStartLearning = {}, onReview = {}) } }
 
         compose.onNodeWithText("Hadith Reader").assertExists()
-        compose.onNodeWithText("Chain of Transmission").assertExists()
+        compose.onNodeWithText("Sanad").assertExists()
         compose.onNodeWithText("Hadith no. 1").assertExists()
         compose.onNodeWithText("Narrating Companion").assertExists()
         compose.onNodeWithText("متفق عليه").assertExists()
@@ -381,14 +381,14 @@ class EnglishScreensTest {
         // The chain: the compiler, then each narrator with his tier worded in English and his name as the dataset gives it.
         // The chain is hidden until asked for.
         compose.onNodeWithText("Compiler").assertDoesNotExist()
-        compose.onNodeWithText("Show chain").performClick()
+        compose.onNodeWithText("Show sanad").performClick()
         compose.onNodeWithText("Compiler").assertExists()
         listOf("الحميدي", "سفيان", "الزهري").forEach { compose.onNodeWithText(it).assertExists() }
         // The Companion is named in his card at the top and as the last link of the chain.
         compose.onAllNodesWithText("أبو هريرة").assertCountEquals(2)
         compose.onNodeWithText("Collector\'s teacher").assertExists()
         compose.onNodeWithText("Start Memorizing").assertExists()
-        compose.onNodeWithText("You will learn its matn, then its sanad, and it joins your review schedule.").assertExists()
+        compose.onNodeWithText("Read it until you know it, then test yourself: its matn first, then its sanad, and it comes back for review until it holds.").assertExists()
     }
 
     // -- Settings --------------------------------------------------------------------------

@@ -213,7 +213,12 @@ class ViewModelsTest {
         val s = vm.session()
         assertEquals(ReviewViewModel.NEW_BATCH_SIZE, s.queue.size)
         assertEquals(listOf<Long>(1, 2, 3, 4, 5), s.queue.map { it.hadithId })
-        assertEquals(CardStage.MATN, s.stage)
+        // Learned first, then hidden and recalled, then shown to grade.
+        assertEquals(CardStage.LEARN, s.stage)
+        vm.onEvent(ReviewEvent.Reveal)
+        assertEquals(CardStage.RECALL, vm.session().stage)
+        vm.onEvent(ReviewEvent.Reveal)
+        assertEquals(CardStage.MATN, vm.session().stage)
     }
 
     @Test

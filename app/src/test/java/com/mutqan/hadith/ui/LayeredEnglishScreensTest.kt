@@ -3,6 +3,7 @@ package com.mutqan.hadith.ui
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -71,6 +72,14 @@ class LayeredEnglishScreensTest {
     @After
     fun tearDown() = Dispatchers.resetMain()
 
+    /** A new hadith is learned first: hide it with its button, then turn the card over to grade the attempt. */
+    private fun learnThenReveal() {
+        compose.onNodeWithText("I Know It, Test Me").performClick()
+        compose.waitForIdle()
+        compose.onNode(hasText("tap to reveal it", substring = true)).performClick()
+        compose.waitForIdle()
+    }
+
     private fun showReview(mode: ReviewMode, targetId: Long? = null) {
         val vm = ReviewViewModel(
             mode, targetId,
@@ -98,15 +107,16 @@ class LayeredEnglishScreensTest {
     fun layerOne_foldsTheChainAwayAndShowsTheCues() {
         showReview(ReviewMode.NEW, targetId = 1)
 
-        compose.onNodeWithText("Layer 1: matn and Companion").assertExists()
-        compose.onNodeWithText("Progress toward unlocking the Sanad tree: 0%").assertExists()
-        compose.onNodeWithText("Master the core of the hadith to unlock the Sanad tree").assertExists()
+        compose.onNodeWithText("Layer 1: Matn").assertExists()
+        compose.onNodeWithText("Progress toward unlocking the sanad: 0%").assertExists()
+        compose.onNodeWithText("Master the matn to unlock the sanad").assertExists()
         compose.onNodeWithText("Umar").assertExists()
         compose.onNodeWithText("متفق عليه").assertExists()
         compose.onNodeWithText("Hide tashkeel").assertExists()
         compose.onNodeWithText("Humaydi").assertDoesNotExist()
         compose.onNodeWithText("Sanad Builder").assertDoesNotExist()
         compose.onNodeWithText("Missing Narrator").assertDoesNotExist()
+        learnThenReveal()
         compose.onAllNodesWithText("Good").assertCountEquals(1)
     }
 
@@ -114,14 +124,14 @@ class LayeredEnglishScreensTest {
     fun layerTwo_unveilsTheChainAndTheDrills() {
         reviews.mastery[1] = MasteryRecordEntity(1, 20f, 2f, now - DAY_MS, now - 5 * DAY_MS, now - DAY_MS, 4)
         showReview(ReviewMode.DUE)
-        compose.onNodeWithText("Layer 2: the Sanad tree").assertExists()
+        compose.onNodeWithText("Layer 2: Sanad").assertExists()
         revealSanad()
 
         compose.onAllNodesWithText("Humaydi")[0].assertExists()
         compose.onNodeWithText("Sanad Builder").assertIsEnabled().performClick()
         compose.onNodeWithText("Missing Narrator").assertIsEnabled().performClick()
         assertEquals(listOf("builder1", "link1"), calls)
-        compose.onNodeWithText("Firm up the chain to unlock transmission terms and precision").assertExists()
+        compose.onNodeWithText("Firm up the sanad to unlock transmission terms").assertExists()
     }
 
     @Test
@@ -152,7 +162,7 @@ class LayeredEnglishScreensTest {
         compose.waitForIdle()
 
         compose.onNodeWithText("Layers unlocked this session").assertExists()
-        compose.onNodeWithText("Hadith 1: The Sanad tree").assertExists()
+        compose.onNodeWithText("Hadith 1: Sanad").assertExists()
     }
 
     @Test
@@ -167,11 +177,11 @@ class LayeredEnglishScreensTest {
         compose.onNodeWithText("Next").performClick()
         compose.waitForIdle()
 
-        compose.onNodeWithText("Sanad tree unlocked").assertExists()
-        compose.onNodeWithText("You mastered the core of hadith 1; its chain and drills are now open to you.").assertExists()
+        compose.onNodeWithText("Sanad unlocked").assertExists()
+        compose.onNodeWithText("You mastered the matn of hadith 1; its sanad and drills are now open to you.").assertExists()
         compose.onNodeWithText("Got it").performClick()
         compose.waitForIdle()
-        compose.onNodeWithText("Sanad tree unlocked").assertDoesNotExist()
+        compose.onNodeWithText("Sanad unlocked").assertDoesNotExist()
     }
 
     @Test
@@ -179,7 +189,7 @@ class LayeredEnglishScreensTest {
         showReview(ReviewMode.NARRATOR, targetId = 3)
 
         compose.onNodeWithText(
-            "This narrator's hadiths are still on layer 1; master the core of each one to unlock its chain and review it from here.",
+            "This narrator's hadiths are still on layer 1; master the matn of each one to unlock its sanad and review it from here.",
         ).assertExists()
     }
 
@@ -209,9 +219,9 @@ class LayeredEnglishScreensTest {
         showReader(LayerStatus(MemorizationLayer.LAYER_1_CORE, 0.4f))
 
         compose.onNodeWithText("Memorization stage").assertExists()
-        compose.onNodeWithText("Layer 1: matn and Companion").assertExists()
-        compose.onNodeWithText("Progress toward unlocking the Sanad tree: 40%").assertExists()
-        compose.onNodeWithText("This hadith's drills unlock once you master its core").assertExists()
+        compose.onNodeWithText("Layer 1: Matn").assertExists()
+        compose.onNodeWithText("Progress toward unlocking the sanad: 40%").assertExists()
+        compose.onNodeWithText("This hadith's drills unlock once you master its matn").assertExists()
         compose.onNodeWithText("Sanad Builder").assertDoesNotExist()
         compose.onNodeWithText("Matn 90%").assertExists()
     }
@@ -233,7 +243,7 @@ class LayeredEnglishScreensTest {
         val dashboard = StudyDashboard(0, 0, 0f, emptyList(), drillSuggestionId = null, learningCount = 1)
         compose.setContent { MutqanHadithTheme { HomeScreen(UiState.Success(dashboard), actions) {} } }
 
-        compose.onNodeWithText("Sanad drills unlock once you master the core of your first hadith").assertExists()
+        compose.onNodeWithText("Sanad drills unlock once you master the matn of your first hadith").assertExists()
         compose.onNodeWithText("Sanad Builder").assertDoesNotExist()
     }
 }

@@ -129,7 +129,7 @@ class RetentionSuiteScreensTest {
         startedToday(1)
         studyRoute(2)
 
-        compose.onNodeWithText("أضف إلى وِرد الحفظ").performClick()
+        compose.onNodeWithText("ابدأ حفظه").performClick()
         compose.waitForIdle()
 
         compose.onNodeWithText("قليل دائم خير من كثير منقطع").assertDoesNotExist()
@@ -141,7 +141,7 @@ class RetentionSuiteScreensTest {
         startedToday(2)
         studyRoute(3)
 
-        compose.onNodeWithText("أضف إلى وِرد الحفظ").performClick()
+        compose.onNodeWithText("ابدأ حفظه").performClick()
         compose.waitForIdle()
 
         compose.onNodeWithText("قليل دائم خير من كثير منقطع").assertExists()
@@ -155,7 +155,7 @@ class RetentionSuiteScreensTest {
         compose.waitForIdle()
 
         compose.onNodeWithText("قليل دائم خير من كثير منقطع").assertDoesNotExist()
-        compose.onNodeWithText("أضف إلى وِرد الحفظ").assertExists()
+        compose.onNodeWithText("ابدأ حفظه").assertExists()
         assertNull(reviews.mastery[3L])
         assertEquals(emptyList<String>(), calls)
     }
@@ -165,7 +165,7 @@ class RetentionSuiteScreensTest {
         startedToday(2)
         studyRoute(3)
 
-        compose.onNodeWithText("أضف إلى وِرد الحفظ").performClick()
+        compose.onNodeWithText("ابدأ حفظه").performClick()
         compose.waitForIdle()
         compose.onNodeWithText("متابعة الحفظ").performClick()
         compose.waitForIdle()
@@ -392,12 +392,12 @@ class RetentionSuiteScreensTest {
         compose.waitForIdle()
         compose.onNodeWithText("منهجية الإتقان").assertDoesNotExist()
 
-        compose.onNodeWithText("أتقن لبّ الحديث لفتح شجرة السند").performClick()
+        compose.onNodeWithText("أتقن المتن لفتح السند").performClick()
         compose.waitForIdle()
 
         compose.onNodeWithText("منهجية الإتقان").assertExists()
         compose.onNodeWithText(
-            "لا يُبنى السند حتى يثبت المتن في ذاكرتك، حمايةً للذهن من التشتت. بمجرد استقرار المتن تُفتح شجرة السند وتمارين الرواة تلقائيًا، ثم تُفتح صيغ الأداء حين يثبت السند.",
+            "لا يُبنى السند حتى يثبت المتن في ذاكرتك، حمايةً للذهن من التشتت. بمجرد استقرار المتن يُفتح السند وتدريباته تلقائيًا، ثم تُفتح صيغ الأداء حين يثبت السند.",
         ).assertExists()
         compose.onNodeWithText("طالب علم متقدم؟ يمكنك فتح كل الطبقات من الإعدادات، عند «تجاوز التدرج».").assertExists()
 
@@ -426,7 +426,7 @@ class RetentionSuiteScreensTest {
             }
         }
 
-        compose.onNodeWithText("تُفتح تدريبات هذا الحديث بعد أن تُتقن لبّه").performClick()
+        compose.onNodeWithText("تُفتح تدريبات هذا الحديث بعد أن تُتقن متنه").performClick()
         compose.waitForIdle()
 
         compose.onNodeWithText("منهجية الإتقان").assertExists()
@@ -445,9 +445,9 @@ class RetentionSuiteScreensTest {
 
         compose.onNodeWithText("استحضر المتن من ذاكرتك، ثم اضغط لكشفه").performClick()
         compose.onNodeWithText("اضغط لكشف السند").assertExists()
-        compose.onNodeWithText("أتقن لبّ الحديث لفتح شجرة السند").assertDoesNotExist()
+        compose.onNodeWithText("أتقن المتن لفتح السند").assertDoesNotExist()
         compose.onNodeWithText("تلميح").assertDoesNotExist()
-        compose.onNodeWithText("الطبقة الأولى: المتن والصحابي").assertDoesNotExist()
+        compose.onNodeWithText("الطبقة الأولى: المتن").assertDoesNotExist()
     }
 
     private fun showSettings(ui: SettingsUi) = compose.setContent {
@@ -466,7 +466,7 @@ class RetentionSuiteScreensTest {
         compose.onNodeWithText("الدراسة").assertExists()
         compose.onNodeWithText("تجاوز التدرج (طالب علم متقدم)").assertExists()
         compose.onNodeWithText(
-            "تُفتح شجرة السند وصيغ الأداء على كل الأحاديث فورًا دون انتظار ثبات المتن. يناسب من تمرّس بالحديث.",
+            "يُفتح السند وصيغ الأداء على كل الأحاديث فورًا دون انتظار ثبات المتن. يناسب من تمرّس بالحديث.",
         ).assertExists()
 
         compose.onNodeWithText("تجاوز التدرج (طالب علم متقدم)").performClick()

@@ -369,7 +369,7 @@ class LibraryScreensTest {
         val companion = top("الصحابي الراوي")
         // The matn has no heading of its own any more: its frame is followed by the size control, so that line stands for it.
         val matn = top("100٪")
-        val chain = top("سلسلة الإسناد")
+        val chain = top("السند")
         val mukhrij = top("متفق عليه")
 
         assertTrue("the Companion is above the matn", companion < matn)
@@ -383,7 +383,7 @@ class LibraryScreensTest {
     fun study_theChainIsHiddenUntilAskedForAndCanBeHiddenAgain() {
         studyRoute(10)
 
-        compose.onNodeWithText("سلسلة الإسناد").assertExists()
+        compose.onNodeWithText("السند").assertExists()
         listOf("جامع", "الحميدي", "مالك").forEach { compose.onNodeWithText(it).assertDoesNotExist() }
 
         compose.onNodeWithText("إظهار السند").performClick()
@@ -421,10 +421,10 @@ class LibraryScreensTest {
     fun study_startingMemorizingJoinsTheScheduleAndOpensTheLearningFlow() {
         var learning: Long? = null
         studyRoute(2, onStartLearning = { learning = it })
-        compose.onNodeWithText("أضف إلى وِرد الحفظ").assertExists()
+        compose.onNodeWithText("ابدأ حفظه").assertExists()
         compose.onNodeWithText("مراجعة الآن").assertDoesNotExist()
 
-        compose.onNodeWithText("أضف إلى وِرد الحفظ").performClick()
+        compose.onNodeWithText("ابدأ حفظه").performClick()
         compose.waitForIdle()
 
         assertEquals(2L, learning)
@@ -440,7 +440,7 @@ class LibraryScreensTest {
         var reviewed: Long? = null
         studyRoute(1, onReview = { reviewed = it })
 
-        compose.onNodeWithText("أضف إلى وِرد الحفظ").assertDoesNotExist()
+        compose.onNodeWithText("ابدأ حفظه").assertDoesNotExist()
         compose.onNodeWithText("نسبة التذكّر الآن").assertExists()
         compose.onNodeWithText("مستحق").assertExists()
         compose.onNodeWithText("مراجعة الآن").performClick()

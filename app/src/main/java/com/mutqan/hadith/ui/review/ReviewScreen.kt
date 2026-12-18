@@ -82,6 +82,7 @@ import com.mutqan.hadith.ui.common.UiStateHost
 import com.mutqan.hadith.ui.common.contentWidth
 import com.mutqan.hadith.ui.common.nameRes
 import com.mutqan.hadith.ui.heatmap.ChainHeatmapView
+import com.mutqan.hadith.ui.theme.MarginNoteStyle
 import com.mutqan.hadith.ui.theme.MatnTextStyle
 import com.mutqan.hadith.ui.theme.MutqanTheme
 
@@ -221,6 +222,7 @@ fun ReviewContent(
             onMatn = { onEvent(ReviewEvent.RateMatn(it)) },
             onSanad = { onEvent(ReviewEvent.RateSanad(it)) },
             onSubmit = { onEvent(ReviewEvent.Submit) },
+            onLearned = { onEvent(ReviewEvent.Reveal) },
         )
     }
 }
@@ -262,6 +264,8 @@ private fun RatingPanel(
     onMatn: (ReviewRating) -> Unit,
     onSanad: (ReviewRating) -> Unit,
     onSubmit: () -> Unit,
+    /** The learner knows the new hadith: hide it for a first real recall. */
+    onLearned: () -> Unit,
 ) {
     // Redesign: a hairline over the paper colour, no raised panel.
     Column(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.background)) {
@@ -270,6 +274,21 @@ private fun RatingPanel(
             Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 20.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
+            // A new hadith is not graded while it is on screen to be read: one button hides it, and the grade comes
+            // after the attempt to recall it (P0-2).
+            if (session.stage == CardStage.LEARN) {
+                Text(
+                    stringResource(R.string.review_learn_hint),
+                    style = MarginNoteStyle,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Button(onClick = onLearned, modifier = Modifier.fillMaxWidth()) {
+                    Text(stringResource(R.string.review_learn_done))
+                }
+                return@Column
+            }
             // A component can only be rated once it has been shown, so an unseen card cannot be graded.
             RatingRow(stringResource(R.string.badge_matn), session.matnRating, onMatn, enabled = session.stage != CardStage.RECALL)
             // The chain is only graded once its layer is open; before that a card is rated on its Matn alone.

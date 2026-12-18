@@ -31,7 +31,7 @@
     <string name="tier_narrator">Narrator</string>
 
     <!-- Home -->
-    <string name="home_title">Mutqan</string>
+    <string name="home_title">Daily Study</string>
     <string name="home_nothing_new">You\'ve finished all the new hadiths</string>
     <string name="home_drills">Sanad Drills</string>
     <string name="drill_sanad_builder">Sanad Builder</string>
@@ -61,7 +61,9 @@
     <string name="home_review_done_hint">Come back tomorrow, or move on to a new hadith</string>
     <string name="home_review_empty">No reviews yet; they begin once you memorize your first hadith</string>
     <string name="home_next_title">Next Step in Memorization</string>
-    <string name="home_next_start">Learn This Hadith</string>
+    <string name="home_next_start">Read It and Start</string>
+    <string name="home_first_day_welcome">You learn a hadith\'s matn first, then its sanad, and it comes back for review until it holds.</string>
+    <string name="home_first_day_sign_in">Have saved progress? Sign in</string>
     <string name="home_next_choose_book">Choose another book</string>
     <string name="home_stats_learning">Learning</string>
     <string name="home_stats_mastered">Mastered</string>
@@ -88,6 +90,9 @@
     <string name="review_title_narrator">Narrator\'s Hadiths</string>
     <string name="review_progress">%1$d of %2$d</string>
     <string name="review_recall_prompt">Recall the matn from memory, then tap to reveal it</string>
+    <string name="review_recall_rest">Recall the rest of the matn, then tap to reveal it</string>
+    <string name="review_learn_hint">Read it until you know it; then it is hidden for you to recall</string>
+    <string name="review_learn_done">I Know It, Test Me</string>
     <string name="review_reveal_sanad">Tap to reveal the sanad</string>
     <string name="review_sanad_title">Sanad</string>
     <string name="review_sanad_hint">Tap the narrator you forgot or misplaced</string>
@@ -118,11 +123,11 @@
     <string name="builder_slot_wrong">Wrong position — tap to return it</string>
     <string name="builder_tray_title">Narrators</string>
     <string name="builder_tray_empty">All narrators placed</string>
-    <string name="builder_submit">Submit chain</string>
+    <string name="builder_submit">Submit sanad</string>
     <string name="builder_reveal">Show the answer</string>
-    <string name="builder_result_good">Chain mastered!</string>
+    <string name="builder_result_good">Sanad mastered!</string>
     <string name="builder_result_hard">Mostly right, but some positions need review</string>
-    <string name="builder_result_again">The chain needs more review</string>
+    <string name="builder_result_again">The sanad needs more review</string>
     <string name="builder_misplaced">Misplaced: %1$s</string>
     <string name="builder_retry">Try again</string>
     <string name="builder_correct_desc">Correct</string>
@@ -130,7 +135,7 @@
 
     <!-- Missing link -->
     <string name="missing_title">Missing Narrator</string>
-    <string name="missing_instruction">Who is the hidden narrator in this chain?</string>
+    <string name="missing_instruction">Who is the hidden narrator in this sanad?</string>
     <string name="missing_masked">[ ? ]</string>
     <string name="missing_correct">Correct, well done</string>
     <string name="missing_wrong">The answer: %1$s</string>
@@ -138,7 +143,7 @@
     <string name="missing_score">Correct answers: %1$d of %2$d</string>
     <string name="missing_next">Next question</string>
     <!-- Chain heatmap -->
-    <string name="heatmap_title">Chain Health</string>
+    <string name="heatmap_title">Sanad Health</string>
     <string name="heatmap_hint">Tap any narrator to see their record</string>
     <string name="heatmap_legend_strong">Strong (over %1$d%%)</string>
     <string name="heatmap_legend_fair">Fair (%1$d–%2$d%%)</string>
@@ -148,7 +153,7 @@
     <string name="health_fragile">Fragile</string>
     <string name="health_untested">Untested</string>
     <string name="heatmap_weakest">Weakest Link</string>
-    <string name="heatmap_weakest_note">This is the weakest link in this chain</string>
+    <string name="heatmap_weakest_note">This is the weakest link in this sanad</string>
     <string name="heatmap_collector">Collector: %1$s</string>
     <string name="heatmap_record">Missed %1$d of %2$d</string>
     <string name="heatmap_untested_record">Not tested yet</string>
@@ -238,9 +243,9 @@
     <!-- Hadith study -->
     <string name="study_title">Hadith Reader</string>
     <string name="study_matn_title">Matn</string>
-    <string name="study_sanad_title">Chain of Transmission</string>
-    <string name="study_sanad_show">Show chain</string>
-    <string name="study_sanad_hide">Hide chain</string>
+    <string name="study_sanad_title">Sanad</string>
+    <string name="study_sanad_show">Show sanad</string>
+    <string name="study_sanad_hide">Hide sanad</string>
     <string name="study_sanad_hint">From the compiler down to the Companion; pivot narrators are highlighted</string>
     <string name="study_sanad_compiler">Compiler</string>
     <string name="study_sanad_short_note">This hadith is shown with the Companion alone: no narration in the chains\' source could be followed all the way to him.</string>
@@ -257,7 +262,7 @@
     <string name="study_copied">Copied</string>
     <string name="study_copy_citation">— %1$s, hadith no. %2$s</string>
     <string name="study_start">Start Memorizing</string>
-    <string name="study_start_hint">You will learn its matn, then its sanad, and it joins your review schedule.</string>
+    <string name="study_start_hint">Read it until you know it, then test yourself: its matn first, then its sanad, and it comes back for review until it holds.</string>
     <string name="study_starting">Adding…</string>
     <string name="study_start_error">Couldn\'t add it. Try again.</string>
     <string name="study_retention_title">Current retention</string>
@@ -320,40 +325,40 @@
     <string name="about_ok">OK</string>
 
     <!-- Layers: the staged memorization of a hadith (core, Sanad tree, transmission terms) -->
-    <string name="layer_1_name">The core of the hadith</string>
-    <string name="layer_2_name">The Sanad tree</string>
-    <string name="layer_3_name">Transmission terms and precision</string>
-    <string name="layer_1_badge">Layer 1: matn and Companion</string>
-    <string name="layer_2_badge">Layer 2: the Sanad tree</string>
-    <string name="layer_3_badge">Layer 3: transmission terms and precision</string>
-    <string name="layer_1_desc">You memorize the matn, its Companion and its takhrij first, so the foundation is firm before the chain.</string>
-    <string name="layer_2_desc">You memorize the chain of narrators and their order, and train on it with Sanad builder and the missing narrator.</string>
-    <string name="layer_3_desc">You master the transmission terms (haddathana, akhbarana, \'an) and learn the weakest links of the chain.</string>
-    <string name="layer_progress_to_2">Progress toward unlocking the Sanad tree: %1$d%%</string>
+    <string name="layer_1_name">Matn</string>
+    <string name="layer_2_name">Sanad</string>
+    <string name="layer_3_name">Transmission terms</string>
+    <string name="layer_1_badge">Layer 1: Matn</string>
+    <string name="layer_2_badge">Layer 2: Sanad</string>
+    <string name="layer_3_badge">Layer 3: Transmission terms</string>
+    <string name="layer_1_desc">You memorize the matn, its Companion and its takhrij first, so the foundation is firm before the sanad.</string>
+    <string name="layer_2_desc">You memorize the narrators of the sanad and their order, and train on it with Sanad builder and the missing narrator.</string>
+    <string name="layer_3_desc">You master the transmission terms (haddathana, akhbarana, \'an) and learn the weakest links of the sanad.</string>
+    <string name="layer_progress_to_2">Progress toward unlocking the sanad: %1$d%%</string>
     <string name="layer_progress_to_3">Progress toward unlocking transmission terms: %1$d%%</string>
     <string name="layer_all_open">All layers are open</string>
-    <string name="layer_sanad_locked_hint">Master the core of the hadith to unlock the Sanad tree</string>
-    <string name="layer_terms_locked_hint">Firm up the chain to unlock transmission terms and precision</string>
-    <string name="layer_unlock_title_2">Sanad tree unlocked</string>
-    <string name="layer_unlock_title_3">Transmission terms and precision unlocked</string>
-    <string name="layer_unlock_body_2">You mastered the core of hadith %1$s; its chain and drills are now open to you.</string>
-    <string name="layer_unlock_body_3">The chain of hadith %1$s is firm; you will now be asked for its transmission terms and shown its weakest links.</string>
+    <string name="layer_sanad_locked_hint">Master the matn to unlock the sanad</string>
+    <string name="layer_terms_locked_hint">Firm up the sanad to unlock transmission terms</string>
+    <string name="layer_unlock_title_2">Sanad unlocked</string>
+    <string name="layer_unlock_title_3">Transmission terms unlocked</string>
+    <string name="layer_unlock_body_2">You mastered the matn of hadith %1$s; its sanad and drills are now open to you.</string>
+    <string name="layer_unlock_body_3">The sanad of hadith %1$s is firm; you will now be asked for its transmission terms and shown its weakest links.</string>
     <string name="layer_unlock_dismiss">Got it</string>
     <string name="layer_unlock_summary_title">Layers unlocked this session</string>
     <string name="layer_unlock_summary_item">Hadith %1$s: %2$s</string>
     <string name="review_tashkeel_hide">Hide tashkeel</string>
     <string name="review_tashkeel_show">Show tashkeel</string>
     <string name="review_tashkeel_hint">Recall how the words are vowelled too, then show the tashkeel to check</string>
-    <string name="review_drills_hint">Train this hadith\'s chain after the review</string>
-    <string name="review_terms_title">Transmission terms and precision</string>
+    <string name="review_drills_hint">Train this hadith\'s sanad after the review</string>
+    <string name="review_terms_title">Transmission terms</string>
     <string name="review_terms_hint">Recall the transmission term at each narrator (haddathana, akhbarana, \'an), then show them to check</string>
     <string name="review_terms_reveal">Show transmission terms</string>
     <string name="review_terms_masked">?</string>
-    <string name="review_empty_narrator_locked">This narrator\'s hadiths are still on layer 1; master the core of each one to unlock its chain and review it from here.</string>
+    <string name="review_empty_narrator_locked">This narrator\'s hadiths are still on layer 1; master the matn of each one to unlock its sanad and review it from here.</string>
     <string name="study_layer_title">Memorization stage</string>
-    <string name="study_drills_locked">This hadith\'s drills unlock once you master its core</string>
+    <string name="study_drills_locked">This hadith\'s drills unlock once you master its matn</string>
     <string name="study_retention_detail_matn">Matn %1$d%%</string>
-    <string name="home_drills_locked">Sanad drills unlock once you master the core of your first hadith</string>
+    <string name="home_drills_locked">Sanad drills unlock once you master the matn of your first hadith</string>
 
     <!-- Pacing, backlog batches, hints, layer explainer and the advanced-student switch -->
     <string name="pacing_title">Consistency Over Volume</string>
@@ -388,31 +393,31 @@
     <string name="review_hint_description">A hint about the Companion, then the takhrij, without showing the matn</string>
     <string name="review_hint_prompt">Stuck? Ask for a hint: the Companion first, then the takhrij</string>
     <string name="layer_lock_title">The method of mastery</string>
-    <string name="layer_lock_body">The chain is not built until the matn has settled in your memory, to keep your mind from scattering. Once the matn is stable, the Sanad tree and the narrator drills open on their own, and the transmission terms follow when the chain is stable too.</string>
+    <string name="layer_lock_body">The sanad is not built until the matn has settled in your memory, to keep your mind from scattering. Once the matn is stable, the sanad and its drills open on their own, and the transmission terms follow when the sanad is stable too.</string>
     <string name="layer_lock_advanced">An advanced student? You can open every layer in Settings, under Unlock All Layers.</string>
     <string name="layer_lock_close">Got it</string>
     <string name="layer_lock_tap_label">Why the Sanad is locked</string>
     <string name="settings_section_study">Study</string>
     <string name="settings_unlock_all">Unlock All Layers (Advanced)</string>
-    <string name="settings_unlock_all_hint">Opens the Sanad tree and the transmission terms on every hadith right away, without waiting for the matn to settle. For students who already know the material.</string>
+    <string name="settings_unlock_all_hint">Opens the sanad and the transmission terms on every hadith right away, without waiting for the matn to settle. For students who already know the material.</string>
     <!-- Sanad drill suite -->
-    <string name="drill_order_chain">Order the Chain</string>
-    <string name="drills_short_none">This hadith\'s chain has a single narrator, so there are no drills on it</string>
-    <string name="drills_short_order">Ordering the chain needs %1$d or more narrators</string>
+    <string name="drill_order_chain">Order the Sanad</string>
+    <string name="drills_short_none">This hadith\'s sanad has a single narrator, so there are no drills on it</string>
+    <string name="drills_short_order">Ordering the sanad needs %1$d or more narrators</string>
     <string name="home_drills_short">Sanad drills need a hadith with two or more narrators, and the hadiths you have opened have one each</string>
     <string name="drill_closed_title">This drill is closed for now</string>
-    <string name="drill_closed_layer">Sanad drills open once you master the core of the hadith. An advanced student can open them in Settings, under Unlock All Layers.</string>
-    <string name="drill_closed_short">This hadith\'s chain has %2$d narrator(s), and this drill needs %1$d or more.</string>
-    <string name="drill_closed_unidentified">The narrators of this chain are named only by a first name (like «Sufyan» or «Yahya»), so none of them can be asked for.</string>
+    <string name="drill_closed_layer">Sanad drills open once you master the matn of the hadith. An advanced student can open them in Settings, under Unlock All Layers.</string>
+    <string name="drill_closed_short">This hadith\'s sanad has %2$d narrator(s), and this drill needs %1$d or more.</string>
+    <string name="drill_closed_unidentified">The narrators of this sanad are named only by a first name (like «Sufyan» or «Yahya»), so none of them can be asked for.</string>
     <string name="missing_answer_name">Narrator: %1$s</string>
     <string name="missing_relation_from">Received from: %1$s</string>
     <string name="missing_relation_to">Passed on to: %1$s</string>
     <string name="missing_relation_collector">The collector\'s teacher</string>
-    <string name="missing_relation_first">The first narrator of the chain</string>
-    <string name="order_title">Order the Chain</string>
+    <string name="missing_relation_first">The first narrator of the sanad</string>
+    <string name="order_title">Order the Sanad</string>
     <string name="order_instruction">Put the narrators in the order they received the hadith: the Companion at the top, the collector\'s teacher at the bottom. Tap one narrator and then another to swap them, or move one with the arrows.</string>
     <string name="order_top_caption">First to narrate the hadith</string>
-    <string name="order_bottom_caption">End of the chain: the collector\'s teacher</string>
+    <string name="order_bottom_caption">End of the sanad: the collector\'s teacher</string>
     <string name="order_verify">Verify Order</string>
     <string name="order_reveal">Show the order</string>
     <string name="order_new_round">New attempt</string>
@@ -467,7 +472,7 @@
     <string name="practice_title">Custom practice</string>
     <string name="practice_free_note">A free practice: nothing from it is recorded in your review schedule.</string>
     <string name="practice_reveal_matn">Show the text</string>
-    <string name="practice_reveal_sanad">Show the chain</string>
+    <string name="practice_reveal_sanad">Show the sanad</string>
     <string name="practice_recalled">I knew it</string>
     <string name="practice_needs_look">Needs another look</string>
     <string name="practice_round">Round %1$d</string>

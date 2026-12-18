@@ -115,17 +115,25 @@ class ScreensTest {
         var closed = false
         compose.setContent { MutqanHadithTheme { ReviewRoute(viewModel, ReviewMode.NEW, onClose = { closed = true }) } }
 
-        // A hadith never seen is studied, not recalled: its text is shown straight away.
+        // A hadith never seen is learned first: its text is shown straight away, and nothing is graded while it is.
         compose.onNodeWithText("متن 1").assertExists()
         compose.onNodeWithText("استحضر المتن من ذاكرتك، ثم اضغط لكشفه").assertDoesNotExist()
+        compose.onAllNodesWithText("جيد").assertCountEquals(0)
+        // Once learned it is hidden for a real attempt, and graded only after that.
+        compose.onNodeWithText("حفظته، اختبرني").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("متن 1").assertDoesNotExist()
+        compose.onNodeWithText("استحضر المتن من ذاكرتك، ثم اضغط لكشفه").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("متن 1").assertExists()
         // Layer 1: the matn alone is graded, and the chain stays behind its lock.
         compose.onAllNodesWithText("جيد").assertCountEquals(1)
         compose.onAllNodesWithText("جيد")[0].assertIsEnabled()
         compose.onNodeWithText("إنهاء").assertIsNotEnabled()
         compose.onNodeWithText("اضغط لكشف السند").assertDoesNotExist()
-        compose.onNodeWithText("أتقن لبّ الحديث لفتح شجرة السند").assertExists()
+        compose.onNodeWithText("أتقن المتن لفتح السند").assertExists()
         compose.onAllNodesWithText("الحميدي").assertCountEquals(0)
-        compose.onNodeWithText("صحة السلسلة").assertDoesNotExist()
+        compose.onNodeWithText("صحة السند").assertDoesNotExist()
 
         compose.onAllNodesWithText("جيد")[0].performClick()
         compose.onNodeWithText("إنهاء").assertIsEnabled().performClick()
@@ -169,14 +177,14 @@ class ScreensTest {
         val viewModel = SanadBuilderViewModel(1, hadiths, submitReview, drillAccess, Random(7))
         compose.setContent { MutqanHadithTheme { SanadBuilderRoute(viewModel, onClose = {}) } }
 
-        compose.onNodeWithText("تسليم السلسلة").assertIsNotEnabled()
+        compose.onNodeWithText("تسليم السند").assertIsNotEnabled()
         chain.forEach { compose.onNodeWithText(it.primaryName).performClick() }
         compose.waitForIdle()
 
-        compose.onNodeWithText("تسليم السلسلة").assertIsEnabled().performClick()
+        compose.onNodeWithText("تسليم السند").assertIsEnabled().performClick()
         compose.waitForIdle()
 
-        compose.onNodeWithText("سلسلة متقنة!").assertExists()
+        compose.onNodeWithText("سند متقن!").assertExists()
         assertTrue(1L in reviews.mastery)
     }
 

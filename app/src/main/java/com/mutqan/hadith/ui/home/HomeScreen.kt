@@ -82,6 +82,8 @@ data class HomeActions(
     val onStartBookTest: () -> Unit = {},
     /** Opens the library, where the book new hadiths come from is chosen. */
     val onChooseBook: () -> Unit = {},
+    /** Opens where the learner signs in, to bring back progress saved online. */
+    val onSignIn: () -> Unit = {},
 )
 
 @Composable
@@ -92,11 +94,13 @@ fun HomeRoute(
     refreshing: Boolean = false,
     /** The learner pulled down: look for a newer library and sync the progress now. */
     onRefresh: () -> Unit = {},
+    /** Whether an account is signed in; the first day offers signing in to a learner who is not. */
+    signedIn: Boolean = true,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     // Coming back from a review changes what is due; the data flow updates itself, due-ness needs a nudge.
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.refresh() }
-    HomeScreen(state = state, actions = actions, onRetry = viewModel::refresh, refreshing = refreshing, onRefresh = onRefresh)
+    HomeScreen(state = state, actions = actions, onRetry = viewModel::refresh, refreshing = refreshing, onRefresh = onRefresh, signedIn = signedIn)
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -106,6 +110,7 @@ fun HomeScreen(
     actions: HomeActions,
     refreshing: Boolean = false,
     onRefresh: () -> Unit = {},
+    signedIn: Boolean = true,
     onRetry: () -> Unit,
 ) {
     Scaffold(
@@ -130,20 +135,30 @@ fun HomeScreen(
             contentAlignment = Alignment.TopCenter,
         ) {
             UiStateHost(state, onRetry, Modifier.contentWidth()) { dashboard ->
-                HomeContent(dashboard, actions, Modifier.contentWidth())
+                HomeContent(dashboard, actions, Modifier.contentWidth(), signedIn)
             }
         }
     }
 }
 
-/** The day's study in the order it is done: keep the streak, review what is due, then go on to what is new. */
+/**
+ * The day's study in the order it is done: keep the streak, review what is due, then go on to what is new. Before the
+ * first hadith is started there is nothing to review or count, so the first day is only the first hadith (idea D).
+ */
 @Composable
-fun HomeContent(dashboard: StudyDashboard, actions: HomeActions, modifier: Modifier = Modifier) {
+fun HomeContent(dashboard: StudyDashboard, actions: HomeActions, modifier: Modifier = Modifier, signedIn: Boolean = true) {
     LazyColumn(
         modifier = modifier.fillMaxSize(),
         contentPadding = PaddingValues(horizontal = 20.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(24.dp),
     ) {
+        if (dashboard.isFirstDay) {
+            item { FirstDayWelcome() }
+            item { NextStepSection(dashboard.nextToLearn, primary = true, onStudy = actions.onStudyHadith, onChooseBook = actions.onChooseBook) }
+            if (!signedIn) item { FirstDaySignIn(actions.onSignIn) }
+            item { Box(Modifier.size(8.dp)) }
+            return@LazyColumn
+        }
         // Only a running streak is worth a card; an invitation to start one is noise on a screen that already says what to do.
         if (dashboard.streak.current > 0) item { StreakHeader(dashboard.streak) }
         item { DailyReviewSection(dashboard, actions.onStartDueReview, actions.onStartAheadReview) }
@@ -152,6 +167,28 @@ fun HomeContent(dashboard: StudyDashboard, actions: HomeActions, modifier: Modif
         if (Features.PLACEMENT && dashboard.newCount + dashboard.studiedCount > 0) item { BookTestSection(actions.onStartBookTest) }
         item { DrillActions(dashboard, actions) }
         item { Box(Modifier.size(8.dp)) }
+    }
+}
+
+/** Nothing started, nothing due, no streak: the learner's first day. */
+private val StudyDashboard.isFirstDay: Boolean
+    get() = studiedCount == 0 && dueCount == 0 && aheadCount == 0 && streak.current == 0
+
+/** What the app will do with the first hadith, in one line, before it is started. */
+@Composable
+private fun FirstDayWelcome() {
+    Text(
+        stringResource(R.string.home_first_day_welcome),
+        style = MaterialTheme.typography.bodyLarge,
+        color = MaterialTheme.colorScheme.onSurface,
+    )
+}
+
+/** A returning learner on a new phone: their progress is one sign-in away, before they start again from nothing. */
+@Composable
+private fun FirstDaySignIn(onSignIn: () -> Unit) {
+    TextButton(onClick = onSignIn, modifier = Modifier.fillMaxWidth()) {
+        Text(stringResource(R.string.home_first_day_sign_in))
     }
 }
 

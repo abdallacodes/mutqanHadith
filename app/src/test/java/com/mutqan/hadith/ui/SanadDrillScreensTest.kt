@@ -165,14 +165,14 @@ class SanadDrillScreensTest {
         compose.onNodeWithText("الراوي المفقود").assertDoesNotExist()
         compose.onNodeWithText("ترتيب السند").assertDoesNotExist()
         compose.onNodeWithText("بناء السند").assertDoesNotExist()
-        compose.onNodeWithText("سند هذا الحديث راوٍ واحد، فلا تمارين عليه").assertExists()
+        compose.onNodeWithText("سند هذا الحديث راوٍ واحد، فلا تدريبات عليه").assertExists()
     }
 
     @Test
     fun reader_onLayerOneTheDrillsStayLockedWhateverTheChain() {
         showReader(1, MemorizationLayer.LAYER_1_CORE)
 
-        compose.onNodeWithText("تُفتح تدريبات هذا الحديث بعد أن تُتقن لبّه").assertExists()
+        compose.onNodeWithText("تُفتح تدريبات هذا الحديث بعد أن تُتقن متنه").assertExists()
         compose.onNodeWithText("ترتيب السند").assertDoesNotExist()
     }
 
@@ -211,8 +211,8 @@ class SanadDrillScreensTest {
 
         showHome(dashboard(items = listOf(opened), drill = null, drills = emptyList()))
 
-        compose.onNodeWithText("تمارين السند تحتاج حديثًا سنده راويان فأكثر، وأحاديثك المفتوحة الآن سندها راوٍ واحد").assertExists()
-        compose.onNodeWithText("تُفتح تدريبات السند حين تُتقن لبّ أول حديث لك").assertDoesNotExist()
+        compose.onNodeWithText("تدريبات السند تحتاج حديثًا سنده راويان فأكثر، وأحاديثك المفتوحة الآن سندها راوٍ واحد").assertExists()
+        compose.onNodeWithText("تُفتح تدريبات السند حين تُتقن متن أول حديث لك").assertDoesNotExist()
     }
 
     // -- After a review --------------------------------------------------------------------
@@ -319,7 +319,7 @@ class SanadDrillScreensTest {
         compose.waitForIdle()
 
         compose.onNodeWithText("الترتيب صحيح، أحسنت!").assertExists()
-        compose.onNodeWithText("سلسلة متقنة!").assertExists()
+        compose.onNodeWithText("سند متقن!").assertExists()
         compose.onNodeWithText("تحقق من الترتيب").assertDoesNotExist()
         compose.onNodeWithText("محاولة جديدة").assertExists()
         assertTrue(reviews.mastery.getValue(1).sanadLastReviewedAt == now)
@@ -364,8 +364,8 @@ class SanadDrillScreensTest {
         val vm = orderVm()
         compose.setContent { MutqanHadithTheme { OrderChainRoute(vm, onClose = {}) } }
 
-        compose.onNodeWithText("هذا التمرين مغلق الآن").assertExists()
-        compose.onNodeWithText("تُفتح تمارين السند بعد أن تُتقن لبّ الحديث. وطالب العلم المتقدم يفتحها من الإعدادات عند «تجاوز التدرج».").assertExists()
+        compose.onNodeWithText("هذا التدريب مغلق الآن").assertExists()
+        compose.onNodeWithText("تُفتح تدريبات السند بعد أن تُتقن متن الحديث. وطالب العلم المتقدم يفتحها من الإعدادات عند «تجاوز التدرج».").assertExists()
         compose.onNodeWithText("تحقق من الترتيب").assertDoesNotExist()
     }
 
@@ -375,7 +375,7 @@ class SanadDrillScreensTest {
         val vm = orderVm(hadithId = 2)
         compose.setContent { MutqanHadithTheme { OrderChainRoute(vm, onClose = {}) } }
 
-        compose.onNodeWithText("في سند هذا الحديث 2 من الرواة، وهذا التمرين يحتاج 3 فأكثر.").assertExists()
+        compose.onNodeWithText("في سند هذا الحديث 2 من الرواة، وهذا التدريب يحتاج 3 فأكثر.").assertExists()
     }
 
     @Test
@@ -383,7 +383,7 @@ class SanadDrillScreensTest {
         core(1)
         val builder = SanadBuilderViewModel(1, hadiths, submitReview, access, Random(1))
         compose.setContent { MutqanHadithTheme { SanadBuilderRoute(builder, onClose = {}) } }
-        compose.onNodeWithText("هذا التمرين مغلق الآن").assertExists()
+        compose.onNodeWithText("هذا التدريب مغلق الآن").assertExists()
     }
 
     @Test
@@ -392,7 +392,7 @@ class SanadDrillScreensTest {
         val vm = MissingLinkViewModel(3, linkHadiths, SubmitLinkDrillUseCase(linkHadiths, reviews, scheduler), access, Random(1))
         compose.setContent { MutqanHadithTheme { MissingLinkRoute(vm, onClose = {}) } }
 
-        compose.onNodeWithText("في سند هذا الحديث 1 من الرواة، وهذا التمرين يحتاج 2 فأكثر.").assertExists()
+        compose.onNodeWithText("في سند هذا الحديث 1 من الرواة، وهذا التدريب يحتاج 2 فأكثر.").assertExists()
     }
 
     // -- The missing narrator --------------------------------------------------------------

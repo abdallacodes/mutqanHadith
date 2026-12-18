@@ -105,6 +105,8 @@ internal fun CardPane(
         // Redesign: the card's facts are one line of margin text, the layer one red line; how near the next layer is
         // waits under the card until the matn is on screen (P1-2).
         MarginNote(listOf(card.sourceBook, stringResource(R.string.hadith_number, card.hadithNumber), card.grade))
+        // The chapter names the hadith: with the opening words in the frame it is what the matn is recalled from (P0-1).
+        if (card.chapter.isNotBlank()) MarginNote(listOf(stringResource(R.string.study_chapter, card.chapter)))
         if (!frame.practice) LayerBadge(card.layer, showProgress = false)
         // At layer 1 the Companion and the takhrij are cues for the matn: given as hints while it is being recalled,
         // and in full once it is on screen.
@@ -115,16 +117,26 @@ internal fun CardPane(
             SahabiCard(card.sahabi, onOpen = companionOpener(card.hadithId))
         }
 
-        // The matn in its ruled frame; a tap anywhere on it turns the card over.
-        MatnFrame(Modifier.clickable(enabled = stage != card.finalStage, onClick = onReveal)) {
+        // The matn in its ruled frame; a tap anywhere on it turns the card over. While a new hadith is being learned
+        // only its own button hides the text, so that a stray tap does not.
+        MatnFrame(Modifier.clickable(enabled = stage != card.finalStage && stage != CardStage.LEARN, onClick = onReveal)) {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 AnimatedVisibility(stage == CardStage.RECALL, enter = fadeIn(), exit = fadeOut() + shrinkVertically()) {
-                    Box(Modifier.fillMaxWidth().heightIn(min = 160.dp), contentAlignment = Alignment.Center) {
+                    // The opening words (المطلع) as the matn begins, then the call to recall the rest.
+                    val cue = openingCue(matn)
+                    Column(
+                        Modifier.fillMaxWidth().heightIn(min = 160.dp),
+                        verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
+                    ) {
+                        if (cue.isNotBlank()) {
+                            Text(cue, style = MatnTextStyle, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.fillMaxWidth())
+                        }
                         Text(
-                            stringResource(R.string.review_recall_prompt),
+                            stringResource(if (cue.isBlank()) R.string.review_recall_prompt else R.string.review_recall_rest),
                             style = MaterialTheme.typography.titleMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             textAlign = TextAlign.Center,
+                            modifier = Modifier.fillMaxWidth(),
                         )
                     }
                 }

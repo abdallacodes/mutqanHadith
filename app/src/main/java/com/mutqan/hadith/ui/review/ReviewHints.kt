@@ -18,6 +18,19 @@ val ReviewCard.hintKinds: List<HintKind>
         if (takhrij.isNotBlank()) add(HintKind.TAKHRIJ)
     }
 
+/** How many of the matn's first words a card shows before the reveal (المطلع). */
+const val OPENING_WORDS = 4
+
+/**
+ * The opening words of a matn, the cue a card shows before it is turned over: its first [words] words and an ellipsis.
+ * Blank for a matn so short that its opening would give most of it away.
+ */
+fun openingCue(matn: String, words: Int = OPENING_WORDS): String {
+    // Words only: a lone quote mark or dash from the source text is not part of the cue.
+    val all = matn.trim().split(Regex("\\s+")).filter { word -> word.any { it.isLetter() } }
+    return if (all.size <= words * 2) "" else all.take(words).joinToString(" ") + ELLIPSIS
+}
+
 private const val NON_JOINING_LETTERS = "اأإآدذرزوؤةىء"
 private const val TATWEEL = "ـ"
 private const val ELLIPSIS = "…"

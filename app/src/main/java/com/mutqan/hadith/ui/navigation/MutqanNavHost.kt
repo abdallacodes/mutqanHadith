@@ -234,10 +234,12 @@ private fun MutqanNavGraph(container: AppContainer, navController: NavHostContro
         composable(Routes.HOME) {
             val viewModel: HomeViewModel = viewModel(factory = container.homeViewModelFactory())
             val refreshing by container.syncCoordinator.refreshing.collectAsStateWithLifecycle()
+            val account by container.authRepository.user.collectAsStateWithLifecycle()
             HomeRoute(
                 viewModel = viewModel,
                 refreshing = refreshing,
                 onRefresh = container.syncCoordinator::refreshNow,
+                signedIn = account != null,
                 actions = HomeActions(
                     onStartDueReview = { navController.navigate(Routes.review(ReviewMode.DUE)) },
                     onStartAheadReview = { navController.navigate(Routes.review(ReviewMode.AHEAD)) },
@@ -248,6 +250,8 @@ private fun MutqanNavGraph(container: AppContainer, navController: NavHostContro
                     onOrderChain = { navController.navigate(Routes.orderChain(it)) },
                     onOpenSettings = { navController.navigate(Routes.SETTINGS) },
                     onChooseBook = { navController.navigateToTab(TopLevelTab.LIBRARY) },
+                    // The account is the first section of Settings, where signing in brings back saved progress.
+                    onSignIn = { navController.navigate(Routes.SETTINGS) },
                 ),
             )
         }

@@ -381,7 +381,7 @@ class LibraryViewModelsTest {
         val vm = reviewVm(ReviewMode.NEW, targetId = 10)
 
         assertEquals(listOf(10L), vm.session().queue.map { it.hadithId })
-        assertEquals(CardStage.MATN, vm.session().stage)
+        assertEquals(CardStage.LEARN, vm.session().stage)
     }
 
     @Test

@@ -211,7 +211,33 @@ class DailyDashboardScreensTest {
 
         compose.onNodeWithText("أتممت ورد اليوم بنجاح").assertDoesNotExist()
         compose.onNodeWithText("ابدأ ورد اليوم").assertDoesNotExist()
-        compose.onNodeWithText("لا مراجعات بعد؛ تبدأ مراجعاتك حين تحفظ أول حديث").assertExists()
+        compose.onNodeWithText("تحفظ متن الحديث أولًا، ثم سنده، ويعود إليك للمراجعة حتى يثبت.").assertExists()
+    }
+
+    @Test
+    fun home_onTheFirstDay_showsOnlyTheFirstHadith() {
+        showHome(dashboard(next = arbaeen1))
+
+        // Nothing to review and nothing to count yet: no review section, no zero stats.
+        compose.onNodeWithText("ورد المراجعة").assertDoesNotExist()
+        compose.onNodeWithText("قيد الحفظ").assertDoesNotExist()
+        compose.onNodeWithText("نسبة التذكّر").assertDoesNotExist()
+        compose.onNodeWithText("اقرأه وابدأ حفظه").assertExists()
+        // The sign-in line is only for a learner who is not signed in (the default here is signed in).
+        compose.onNodeWithText("لديك تقدّم محفوظ؟ سجّل الدخول").assertDoesNotExist()
+    }
+
+    @Test
+    fun home_onTheFirstDay_offersSignInToALearnerWhoIsNotSignedIn() {
+        var signIns = 0
+        compose.setContent {
+            MutqanHadithTheme {
+                HomeScreen(UiState.Success(dashboard(next = arbaeen1)), actions.copy(onSignIn = { signIns++ }), signedIn = false) {}
+            }
+        }
+
+        compose.onNodeWithText("لديك تقدّم محفوظ؟ سجّل الدخول").performClick()
+        assertEquals(1, signIns)
     }
 
     // -- The next hadith -------------------------------------------------------------------
@@ -226,7 +252,7 @@ class DailyDashboardScreensTest {
         compose.onNodeWithText("إنما الأعمال بالنيات").assertExists()
         compose.onNodeWithText("صحيح البخاري · كتاب بدء الوحى").assertExists()
 
-        compose.onNodeWithText("ابدأ حفظ هذا الحديث").performClick()
+        compose.onNodeWithText("اقرأه وابدأ حفظه").performClick()
 
         assertEquals(listOf("study11"), calls)
     }
@@ -245,7 +271,7 @@ class DailyDashboardScreensTest {
         showHome(dashboard(due = 2, learning = 2, next = arbaeen1))
 
         compose.onNodeWithText("ابدأ ورد اليوم").assertExists()
-        compose.onNodeWithText("ابدأ حفظ هذا الحديث").performClick()
+        compose.onNodeWithText("اقرأه وابدأ حفظه").performClick()
 
         assertEquals(listOf("study11"), calls)
     }
@@ -255,7 +281,7 @@ class DailyDashboardScreensTest {
         showHome(dashboard(due = 0, learning = 3, next = null))
 
         compose.onNodeWithText("أنهيت كل الأحاديث الجديدة").assertExists()
-        compose.onNodeWithText("ابدأ حفظ هذا الحديث").assertDoesNotExist()
+        compose.onNodeWithText("اقرأه وابدأ حفظه").assertDoesNotExist()
     }
 
     // -- Streak and stats ------------------------------------------------------------------
@@ -287,7 +313,7 @@ class DailyDashboardScreensTest {
     fun home_quickStats_showLearningMasteredAndRetention() {
         showHome(dashboard(due = 1, learning = 7, mastered = 3, retention = 0.834f))
 
-        // Each figure sits with its label in one tile ("متقن" is also the name of the app in the title bar).
+        // Each figure sits with its label in one tile.
         compose.onNode(hasText("7") and hasText("قيد الحفظ")).assertExists()
         compose.onNode(hasText("3") and hasText("متقن")).assertExists()
         compose.onNode(hasText("83٪") and hasText("نسبة التذكّر")).assertExists()
@@ -295,7 +321,7 @@ class DailyDashboardScreensTest {
 
     @Test
     fun home_quickStats_leaveRetentionEmptyUntilSomethingIsReviewed() {
-        showHome(dashboard())
+        showHome(dashboard(learning = 2))
 
         compose.onNode(hasText("—") and hasText("نسبة التذكّر")).assertExists()
     }

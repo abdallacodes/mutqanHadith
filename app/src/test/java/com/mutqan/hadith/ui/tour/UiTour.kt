@@ -215,7 +215,9 @@ abstract class UiTour(private val mode: TourMode) {
 
     @Test fun s21b_reviewDueRevealed() {
         openApp(progress = true); go(Routes.review(ReviewMode.DUE))
-        tap(R.string.review_recall_prompt)
+        // The card shows the matn's opening words and asks for the rest; a short matn gets the plain prompt.
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        tap(context.getString(R.string.review_recall_rest), context.getString(R.string.review_recall_prompt))
         shot("21b_review_due_revealed")
     }
 

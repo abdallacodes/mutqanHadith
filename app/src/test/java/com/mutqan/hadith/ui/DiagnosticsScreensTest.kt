@@ -342,7 +342,7 @@ class DiagnosticsScreensTest {
 
         compose.onNodeWithText("تفاصيل الحديث").assertExists()
         compose.onNodeWithText("متن 1").assertExists()
-        compose.onNodeWithText("صحة السلسلة").assertExists()
+        compose.onNodeWithText("صحة السند").assertExists()
         listOf("الحميدي", "سفيان", "الزهري", "أبو هريرة").forEach { compose.onNodeWithText(it).assertExists() }
         compose.onNodeWithText("أخطأت 2 من 3").assertExists()
 
@@ -391,12 +391,12 @@ class DiagnosticsScreensTest {
         record(1, 3, errors = 1, successes = 1)
         compose.setContent { MutqanHadithTheme { ReviewRoute(narratorReviewVm(3), ReviewMode.NARRATOR, onClose = {}) } }
 
-        compose.onNodeWithText("صحة السلسلة").assertDoesNotExist()
+        compose.onNodeWithText("صحة السند").assertDoesNotExist()
         compose.onNodeWithText("استحضر المتن من ذاكرتك، ثم اضغط لكشفه").performClick()
         compose.onNodeWithText("اضغط لكشف السند").performClick()
         compose.waitForIdle()
 
-        compose.onNodeWithText("صحة السلسلة").assertExists()
+        compose.onNodeWithText("صحة السند").assertExists()
         compose.onNodeWithText("أضعف حلقة").assertExists() // the Zuhri, the only link with a miss on record
     }
 
@@ -405,7 +405,7 @@ class DiagnosticsScreensTest {
         // Nothing studied yet: every hadith through the narrator is still on layer 1, which has no chain to review.
         compose.setContent { MutqanHadithTheme { ReviewRoute(narratorReviewVm(3), ReviewMode.NARRATOR, onClose = {}) } }
 
-        compose.onNodeWithText("أحاديث هذا الراوي ما زالت في الطبقة الأولى؛ أتقن لبّ كل حديث لتفتح سنده وتراجعه من هنا.").assertExists()
+        compose.onNodeWithText("أحاديث هذا الراوي ما زالت في الطبقة الأولى؛ أتقن متن كل حديث لتفتح سنده وتراجعه من هنا.").assertExists()
         compose.onNodeWithText("لا توجد أحاديث تمر بهذا الراوي.").assertDoesNotExist()
     }
 

@@ -46,8 +46,11 @@ enum class ReviewMode(val route: String) {
     }
 }
 
-/** How much of the card is revealed: the recall prompt, the Matn, then the whole chain. */
-enum class CardStage { RECALL, MATN, SANAD }
+/**
+ * How much of the card is revealed: the recall prompt, the Matn, then the whole chain. A new hadith starts one step
+ * earlier, at [LEARN]: its Matn is read until the learner knows it, then hidden for a real attempt before it is graded.
+ */
+enum class CardStage { LEARN, RECALL, MATN, SANAD }
 
 /**
  * One hadith to review. The [layer] it is in decides how far the card goes: before the Sanad tree opens, the chain is
@@ -65,6 +68,8 @@ data class ReviewCard(
     val layer: LayerStatus = LayerStatus.Fresh,
     /** The compiler the chain is read from, the head of its timeline; blank when the hadith has no chain to show. */
     val collector: String = "",
+    /** The title of its chapter (باب), the hadith's name and its first cue; blank when it has none. */
+    val chapter: String = "",
 ) {
     val activeLayer: MemorizationLayer get() = layer.layer
 
@@ -84,6 +89,7 @@ fun HadithWithFullSanad.toReviewCard(layer: LayerStatus = LayerStatus.Fresh) = R
     takhrij = hadith.takhrij,
     layer = layer,
     collector = hadith.collector,
+    chapter = hadith.chapter,
 )
 
 /** A review that opened [layer] for a hadith. */
@@ -160,7 +166,7 @@ data class ReviewSession(
 }
 
 sealed interface ReviewEvent {
-    /** Taps the card: recall prompt -> Matn -> Sanad. */
+    /** Turns the card over one step: learned Matn -> recall prompt -> Matn -> Sanad. */
     data object Reveal : ReviewEvent
     data class RateMatn(val rating: ReviewRating) : ReviewEvent
     data class RateSanad(val rating: ReviewRating) : ReviewEvent
@@ -354,7 +360,8 @@ class ReviewViewModel(
         )
     }
 
-    private fun initialStage() = if (mode == ReviewMode.NEW) CardStage.MATN else CardStage.RECALL
+    /** A new hadith is learned before it is recalled; every other card starts at the recall prompt. */
+    private fun initialStage() = if (mode == ReviewMode.NEW) CardStage.LEARN else CardStage.RECALL
 
     private inline fun update(transform: (ReviewSession) -> ReviewSession) {
         _state.value = (_state.value as? UiState.Success)?.let { UiState.Success(transform(it.data)) } ?: _state.value

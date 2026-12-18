@@ -172,7 +172,7 @@ class RetentionSuiteEnglishScreensTest {
         compose.onNodeWithText("Recall the matn from memory, then tap to reveal it").performClick()
         compose.waitForIdle()
 
-        compose.onNodeWithText("Master the core of the hadith to unlock the Sanad tree").performClick()
+        compose.onNodeWithText("Master the matn to unlock the sanad").performClick()
         compose.waitForIdle()
 
         compose.onNodeWithText("The method of mastery").assertExists()
