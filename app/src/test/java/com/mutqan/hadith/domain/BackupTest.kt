@@ -191,23 +191,26 @@ class BackupTest {
 
     @Test
     fun resetReturnsEveryHadithToUnseen() = runBlocking {
+        // Not every hadith of the library is offered for learning (notes and repeat narrations are skipped), so the
+        // measure of "every hadith unseen" is what a fresh install offers.
+        val fresh = hadiths.getUnseen().map { it.hadith.id }
         seedUserData()
-        val total = LibraryFixture.ALL_HADITHS.size
-        assertEquals(total - awkwardMastery.size, hadiths.getUnseen().size)
+        assertTrue(hadiths.getUnseen().size < fresh.size)
 
         reset()
 
         assertEquals(UserData.Empty, backup.readUserData())
-        assertEquals(total, hadiths.getUnseen().size)
+        assertEquals(fresh, hadiths.getUnseen().map { it.hadith.id })
         assertTrue(RoomReviewRepository(db).getNarratorOutcomeTotals().isEmpty())
         assertTrue(RoomReviewRepository(db).getReviewTimestamps().isEmpty())
     }
 
     @Test
     fun resetOnAFreshInstallIsHarmless() = runBlocking {
+        val fresh = hadiths.getUnseen().map { it.hadith.id }
         reset()
         assertEquals(UserData.Empty, backup.readUserData())
-        assertEquals(LibraryFixture.ALL_HADITHS.size, hadiths.getUnseen().size)
+        assertEquals(fresh, hadiths.getUnseen().map { it.hadith.id })
     }
 
     // -- Validation and atomicity -----------------------------------------------------------
