@@ -70,7 +70,6 @@ import com.mutqan.hadith.domain.drill.SanadDrillPolicy
 import com.mutqan.hadith.domain.model.LayerStatus
 import com.mutqan.hadith.domain.model.MemorizationLayer
 import com.mutqan.hadith.domain.model.RecallBand
-import com.mutqan.hadith.domain.narrator.NarratorAliases
 import com.mutqan.hadith.domain.usecase.HadithStudy
 import com.mutqan.hadith.ui.collections.AddToCollectionHost
 import com.mutqan.hadith.ui.collections.CollectButton
@@ -82,7 +81,6 @@ import com.mutqan.hadith.ui.common.LockedHint
 import com.mutqan.hadith.ui.common.MukhrijCard
 import com.mutqan.hadith.ui.common.MutqanTopBar
 import com.mutqan.hadith.ui.common.PacingDialog
-import com.mutqan.hadith.ui.common.CompanionBioCard
 import com.mutqan.hadith.ui.common.SahabiCard
 import com.mutqan.hadith.ui.common.companionOpener
 import com.mutqan.hadith.ui.common.SanadDrillButtons
@@ -232,14 +230,13 @@ private fun StudyContent(
         verticalArrangement = Arrangement.spacedBy(20.dp),
     ) {
         StudyHeader(hadith, ui.study.band)
-        if (hadith.sahabi.isNotBlank()) SahabiCard(NarratorAliases.canonicalName(hadith.sahabi), onOpen = companionOpener(hadith.id))
+        if (hadith.sahabi.isNotBlank()) SahabiCard(hadith.sahabi, onOpen = companionOpener(hadith.id))
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             MatnCard(hadith, ui.textScale, ui.showTashkeel, onSmaller, onLarger)
             if (hadith.takhrij.isNotBlank()) MukhrijCard(hadith.takhrij)
         }
         SanadCard(ui.study)
         ui.study.layer?.let { LayerCard(hadith.id, it, ui.study.hadith.sanad, onSanadBuilder, onMissingLink, onOrderChain) }
-        ui.study.companionBio?.let { CompanionBioCard(it) }
         Spacer(Modifier.height(8.dp))
     }
 }
@@ -368,9 +365,6 @@ private fun SanadCard(study: HadithStudy) {
         if (shown) {
             MarginNote(listOf(stringResource(R.string.study_sanad_hint)))
             SanadTimeline(collector = hadith.hadith.collector, links = hadith.sanad)
-            if (hadith.hadith.sanadSource.isNotBlank()) {
-                MarginNote(listOf(stringResource(R.string.study_sanad_source, hadith.hadith.sanadSource)))
-            }
             if (hadith.sanad.size == 1) {
                 MarginNote(listOf(stringResource(R.string.study_sanad_short_note)))
             }

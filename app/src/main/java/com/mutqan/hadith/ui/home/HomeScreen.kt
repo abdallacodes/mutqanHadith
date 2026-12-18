@@ -35,6 +35,7 @@ import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -48,6 +49,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.mutqan.hadith.R
+import com.mutqan.hadith.ui.Features
 import com.mutqan.hadith.domain.analytics.StudyStreak
 import com.mutqan.hadith.domain.model.ReviewBatching
 import com.mutqan.hadith.domain.usecase.NextToLearn
@@ -78,6 +80,8 @@ data class HomeActions(
     val onStartAheadReview: () -> Unit = {},
     /** Opens the test on the whole book. */
     val onStartBookTest: () -> Unit = {},
+    /** Opens the library, where the book new hadiths come from is chosen. */
+    val onChooseBook: () -> Unit = {},
 )
 
 @Composable
@@ -143,9 +147,9 @@ fun HomeContent(dashboard: StudyDashboard, actions: HomeActions, modifier: Modif
         // Only a running streak is worth a card; an invitation to start one is noise on a screen that already says what to do.
         if (dashboard.streak.current > 0) item { StreakHeader(dashboard.streak) }
         item { DailyReviewSection(dashboard, actions.onStartDueReview, actions.onStartAheadReview) }
-        item { NextStepSection(dashboard.nextToLearn, primary = dashboard.dueCount == 0, onStudy = actions.onStudyHadith) }
+        item { NextStepSection(dashboard.nextToLearn, primary = dashboard.dueCount == 0, onStudy = actions.onStudyHadith, onChooseBook = actions.onChooseBook) }
         item { QuickStatsRow(dashboard) }
-        if (dashboard.newCount + dashboard.studiedCount > 0) item { BookTestSection(actions.onStartBookTest) }
+        if (Features.PLACEMENT && dashboard.newCount + dashboard.studiedCount > 0) item { BookTestSection(actions.onStartBookTest) }
         item { DrillActions(dashboard, actions) }
         item { Box(Modifier.size(8.dp)) }
     }
@@ -269,7 +273,7 @@ private fun ReviewDoneBadge() {
 
 /** The first Hadith not yet started, in curriculum order; the button is the primary one once no review is waiting. */
 @Composable
-private fun NextStepSection(next: NextToLearn?, primary: Boolean, onStudy: (Long) -> Unit) {
+private fun NextStepSection(next: NextToLearn?, primary: Boolean, onStudy: (Long) -> Unit, onChooseBook: () -> Unit) {
     // Redesign: the next hadith is a passage on the page (its number in red ink, the Companion, three lines of
     // matn), not a card with a coloured number disc.
     PageSection(title = stringResource(R.string.home_next_title)) {
@@ -285,7 +289,7 @@ private fun NextStepSection(next: NextToLearn?, primary: Boolean, onStudy: (Long
         HadithCard(
             number = next.hadithNumber,
             matn = next.matn,
-            title = stringResource(R.string.home_next_number, next.hadithNumber),
+            title = listOf(next.sourceBook, next.bookTitle).filter { it.isNotBlank() }.joinToString(" · "),
             sahabi = next.sahabiName,
             hadithId = next.hadithId,
             bottom = {
@@ -297,6 +301,9 @@ private fun NextStepSection(next: NextToLearn?, primary: Boolean, onStudy: (Long
                     OutlinedButton(onClick = { onStudy(next.hadithId) }, modifier = Modifier.fillMaxWidth()) {
                         Text(stringResource(R.string.home_next_start))
                     }
+                }
+                TextButton(onClick = onChooseBook, modifier = Modifier.fillMaxWidth()) {
+                    Text(stringResource(R.string.home_next_choose_book))
                 }
             },
         )

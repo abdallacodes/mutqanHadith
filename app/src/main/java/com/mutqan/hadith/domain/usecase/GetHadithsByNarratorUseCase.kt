@@ -1,6 +1,5 @@
 package com.mutqan.hadith.domain.usecase
 
-import com.mutqan.hadith.domain.narrator.NarratorDirectory
 import com.mutqan.hadith.domain.repository.HadithRepository
 import com.mutqan.hadith.domain.repository.ReviewRepository
 import com.mutqan.hadith.domain.scheduler.DualDecayScheduler
@@ -10,7 +9,7 @@ import com.mutqan.hadith.domain.model.StabilityMetrics
 /** A Hadith whose chain passes through the narrator being inspected, with how he fared in it. */
 data class NarratorHadith(
     val hadithId: Long,
-    val hadithNumber: Int,
+    val hadithNumber: String,
     val sourceBook: String,
     val chapter: String,
     val matn: String,
@@ -42,19 +41,16 @@ class GetHadithsByNarratorUseCase(
     private val scheduler: SpacedRepetitionScheduler = DualDecayScheduler(),
 ) {
     /**
-     * Every Hadith through the man [narratorId] stands for (a canonical id, or any of his rows), under any of his
-     * names, in curriculum order; empty for an unknown narrator.
+     * The hadiths whose primary chain runs through the narrator [narratorId], in the order of the shelf, as many as
+     * [HadithRepository.getThroughNarrator] reads; empty for an unknown narrator.
      */
     suspend operator fun invoke(narratorId: Long): List<NarratorHadith> {
-        val library = hadiths.getAll()
-        val rows = NarratorDirectory.ofLibrary(library).membersOf(narratorId)
-        val through = library.filter { h -> h.edges.any { it.narrator.id in rows } }
+        val through = hadiths.getThroughNarrator(narratorId)
         if (through.isEmpty()) return emptyList()
-        val outcomes = rows.flatMap { reviews.getOutcomeCountsByHadith(it) }.groupBy { it.hadithId }
-            .mapValues { (_, counts) -> counts.sumOf { it.errorCount } to counts.sumOf { it.successCount } }
+        val outcomes = reviews.getOutcomeCountsByHadith(narratorId).associateBy { it.hadithId }
         val metrics = reviews.getAllMastery().associate { it.hadithId to scheduler.metrics(it) }
 
-        return through.sortedBy { it.hadith.id }.map { h ->
+        return through.map { h ->
             val chain = h.sanad
             val outcome = outcomes[h.hadith.id]
             NarratorHadith(
@@ -64,10 +60,10 @@ class GetHadithsByNarratorUseCase(
                 chapter = h.hadith.chapter,
                 matn = h.hadith.matnWithTashkeel,
                 sahabi = h.hadith.sahabi,
-                position = chain.indexOfFirst { it.narrator.id in rows } + 1,
+                position = chain.indexOfFirst { it.narrator.id == narratorId } + 1,
                 chainLength = chain.size,
-                errorCount = outcome?.first ?: 0,
-                successCount = outcome?.second ?: 0,
+                errorCount = outcome?.errorCount ?: 0,
+                successCount = outcome?.successCount ?: 0,
                 metrics = metrics[h.hadith.id],
             )
         }

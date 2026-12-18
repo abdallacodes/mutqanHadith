@@ -29,9 +29,9 @@ class StudyUseCasesTest {
     )
     private val reviews = FakeReviewRepository().also { r -> hadiths.seenIds = { r.mastery.keys } }
 
-    private val submitReview = SubmitReviewUseCase(hadiths, reviews, scheduler) { clock }
-    private val drill = SubmitLinkDrillUseCase(hadiths, reviews, scheduler) { clock }
-    private val dashboard = ObserveStudyDashboardUseCase(hadiths, reviews, scheduler) { clock }
+    private val submitReview = SubmitReviewUseCase(hadiths, reviews, scheduler, now = { clock })
+    private val drill = SubmitLinkDrillUseCase(hadiths, reviews, scheduler, now = { clock })
+    private val dashboard = ObserveStudyDashboardUseCase(hadiths, reviews, scheduler, now = { clock })
 
     // -- SubmitLinkDrillUseCase -------------------------------------------------------------
 
@@ -90,7 +90,7 @@ class StudyUseCasesTest {
     // -- ObserveStudyDashboardUseCase ---------------------------------------------------------
 
     @Test
-    fun dashboard_countsDueAndNewAndAveragesMasteryOverTheWholeLibrary() = runBlocking {
+    fun dashboard_countsDueAndNewAndAveragesMasteryOverTheStudiedHadiths() = runBlocking {
         // Hadith 1 reviewed long ago (due), Hadith 2 reviewed just now (not due), Hadith 3 untouched (new).
         reviews.mastery[1] = MasteryRecordEntity(1, 20f, 20f, now - 30 * DAY_MS, now - 30 * DAY_MS, now - DAY_MS, 4)
         reviews.mastery[2] = MasteryRecordEntity(2, 5f, 5f, now, now, now + 3 * DAY_MS, 1)
@@ -99,24 +99,27 @@ class StudyUseCasesTest {
 
         assertEquals(1, d.dueCount)
         assertEquals(1, d.newCount)
-        assertEquals(listOf(1L, 2L, 3L), d.items.map { it.hadithId })
-        assertEquals(listOf(true, false, false), d.items.map { it.isDue })
-        assertEquals(listOf(false, false, true), d.items.map { it.isNew })
-        val expected = (d.items[0].metrics!!.overallMastery + d.items[1].metrics!!.overallMastery + 0f) / 3
+        // The items are the hadiths in study; the untouched one is counted as new, not listed.
+        assertEquals(listOf(1L, 2L), d.items.map { it.hadithId })
+        assertEquals(listOf(true, false), d.items.map { it.isDue })
+        assertEquals(listOf(false, false), d.items.map { it.isNew })
+        val expected = (d.items[0].metrics!!.overallMastery + d.items[1].metrics!!.overallMastery) / 2
         assertEquals(expected, d.overallMastery, 1e-6f)
         assertTrue(d.overallMastery > 0f && d.overallMastery < 1f)
     }
 
     @Test
     fun dashboard_putsDueFirst_andNamesTheSahabi() = runBlocking {
+        reviews.mastery[1] = MasteryRecordEntity(1, 2f, 2f, now, now, now + DAY_MS, 1)
+        reviews.mastery[2] = MasteryRecordEntity(2, 2f, 2f, now, now, now + DAY_MS, 1)
         reviews.mastery[3] = MasteryRecordEntity(3, 2f, 2f, now - 5 * DAY_MS, now - 5 * DAY_MS, now - DAY_MS, 2)
 
         val d = dashboard().first()
 
         assertEquals(3L, d.items.first().hadithId)
-        assertEquals("عمر بن الخطاب", d.items.first { it.hadithId == 1L }.sahabiName)
-        assertEquals("أنس بن مالك", d.items.first { it.hadithId == 2L }.sahabiName)
-        assertEquals(listOf(1, 2, 3), d.items.map { it.hadithNumber }.sorted())
+        assertEquals("عمر", d.items.first { it.hadithId == 1L }.sahabiName)
+        assertEquals("أنس", d.items.first { it.hadithId == 2L }.sahabiName)
+        assertEquals(listOf("1", "2", "3"), d.items.map { it.hadithNumber }.sorted())
     }
 
     @Test
@@ -143,7 +146,7 @@ class StudyUseCasesTest {
 
     @Test
     fun dashboard_emptyLibrary() = runBlocking {
-        val empty = ObserveStudyDashboardUseCase(FakeHadithRepository(emptyList()), FakeReviewRepository(), scheduler) { clock }
+        val empty = ObserveStudyDashboardUseCase(FakeHadithRepository(emptyList()), FakeReviewRepository(), scheduler, now = { clock })
         val d = empty().first()
         assertEquals(0, d.dueCount)
         assertEquals(0f, d.overallMastery, 0f)

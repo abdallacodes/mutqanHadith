@@ -32,6 +32,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.test.core.app.ApplicationProvider
 import com.mutqan.hadith.data.db.MutqanDatabase
+import com.mutqan.hadith.data.library.LibraryFixture
 import com.mutqan.hadith.di.AppContainer
 import com.mutqan.hadith.ui.navigation.MutqanBottomBar
 import com.mutqan.hadith.ui.navigation.MutqanNavHost
@@ -184,9 +185,11 @@ class BottomNavigationTest {
         val context = ApplicationProvider.getApplicationContext<Context>()
         // The account code needs a Firebase app; in a full run another test may have made it, alone this one must.
         if (FirebaseApp.getApps(context).isEmpty()) FirebaseApp.initializeApp(context)
-        val container = AppContainer(context) {
-            MutqanDatabase.builder(it, name = null).allowMainThreadQueries().setQueryExecutor { command -> command.run() }.build()
-        }
+        val container = AppContainer(
+            context,
+            openDatabase = { MutqanDatabase.builder(it, name = null).allowMainThreadQueries().setQueryExecutor { command -> command.run() }.build() },
+            openLibrary = { LibraryFixture.open(it) },
+        )
         compose.setContent { MutqanHadithTheme { MutqanNavHost(container) } }
         compose.waitUntil(timeoutMillis = 10_000) {
             compose.onAllNodes(hasText("ابدأ حفظ هذا الحديث")).fetchSemanticsNodes().isNotEmpty()
@@ -203,7 +206,8 @@ class BottomNavigationTest {
         // A fresh install has nothing to review and no day to claim as done.
         compose.onNodeWithText("لا مراجعات بعد؛ تبدأ مراجعاتك حين تحفظ أول حديث").assertExists()
         compose.onNodeWithText("المحطة التالية في الحفظ").assertExists()
-        compose.onNodeWithText("الحديث رقم 1").assertExists()
+        // The first hadith of the shelf, with its book and its chapter's book.
+        compose.onNodeWithText("صحيح البخاري · كتاب بدء الوحى").assertExists()
         // There are no levels any more: the hadith is told by its number alone.
         compose.onNodeWithText("المستوى 1").assertDoesNotExist()
     }
@@ -213,9 +217,10 @@ class BottomNavigationTest {
         showApp()
 
         tab("المكتبة").performClick()
-        // The shelf of books: the Forty Hadith, and a note that more will come. Nothing is searched from here.
-        compose.onNodeWithText("الأربعون النووية").assertExists()
-        compose.onNodeWithText("قريبًا بإذن الله").assertExists()
+        // The shelf of the library's collections. Nothing is searched from here.
+        compose.onNodeWithText("صحيح البخاري").assertExists()
+        compose.onNodeWithText("صحيح مسلم").assertExists()
+        compose.onNodeWithText("قريبًا بإذن الله").assertDoesNotExist()
         compose.onNodeWithText("ابحث في نص الحديث…").assertDoesNotExist()
         compose.onNodeWithContentDescription("رجوع").assertDoesNotExist()
         tab("المكتبة").assertIsSelected()
@@ -232,14 +237,14 @@ class BottomNavigationTest {
     fun theLibraryKeepsItsSearchAcrossTabs() {
         showApp()
         tab("المكتبة").performClick()
-        compose.onNodeWithText("الأربعون النووية").performClick()
+        compose.onNodeWithText("صحيح البخاري").performClick()
         compose.waitForIdle()
         compose.onNode(hasSetTextAction()).performTextInput("الأعمال")
 
         tab("الورد اليومي").performClick()
         tab("المكتبة").performClick()
 
-        // The library is still in the book, with the search in it.
+        // The library is still in the collection, with the search in it.
         compose.onNode(hasSetTextAction()).assertTextContains("الأعمال")
     }
 

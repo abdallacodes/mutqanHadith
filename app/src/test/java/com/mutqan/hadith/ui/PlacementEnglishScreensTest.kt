@@ -42,7 +42,7 @@ class PlacementEnglishScreensTest {
     @get:Rule
     val compose = createComposeRule()
 
-    private val hadiths = FakeHadithRepository((1L..2L).map { hadith(it, listOf(narrator(1, "عمر", tier = "صحابي")), position = it.toInt()) })
+    private val hadiths = FakeHadithRepository((1L..2L).map { hadith(it, listOf(narrator(1, "عمر", tier = "صحابي")), position = it) })
     private val reviews = FakeReviewRepository().also { r -> hadiths.seenIds = { r.mastery.keys } }
     private val preferences = InMemoryStudyPreferences()
     private val placement = PlacementUseCase(hadiths, reviews, DualDecayScheduler(), preferences) { 1_700_000_000_000L }
@@ -82,14 +82,13 @@ class PlacementEnglishScreensTest {
     }
 
     @Test
-    fun settingsShowsTheStartingPointInEnglish() {
+    fun settingsDoesNotShowTheStartingPointRowWhilePlacementIsOff() {
         compose.setContent {
             MutqanHadithTheme {
                 SettingsScreen(SettingsUi(startingPoint = StartingPoint.EXPERT), "1.0", SettingsActions({}, {}, {}, {}, {}, {}, {}), AppLanguage.ENGLISH)
             }
         }
 
-        compose.onNodeWithText("Your starting point").assertExists()
-        compose.onNodeWithText("Your standing in the Forty: Expert. Tap to change it or to grade your hadiths.").assertExists()
+        compose.onNodeWithText("Your starting point").assertDoesNotExist()
     }
 }

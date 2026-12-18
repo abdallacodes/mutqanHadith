@@ -2,12 +2,13 @@ package com.mutqan.hadith.domain.usecase
 
 import com.mutqan.hadith.domain.analytics.StudyStreak
 import com.mutqan.hadith.domain.analytics.StudyStreakCalculator
-import com.mutqan.hadith.domain.narrator.NarratorDirectory
+import com.mutqan.hadith.domain.model.NarratorOutcomeCount
 import com.mutqan.hadith.domain.repository.HadithRepository
 import com.mutqan.hadith.domain.repository.NarratorRepository
 import com.mutqan.hadith.domain.repository.ReviewRepository
 import com.mutqan.hadith.domain.scheduler.SpacedRepetitionScheduler
 import java.time.ZoneId
+import kotlinx.coroutines.flow.first
 
 enum class MemoryComponent { MATN, SANAD }
 
@@ -73,14 +74,14 @@ class GetMasteryAnalyticsUseCase(
 ) {
     suspend operator fun invoke(): MasteryAnalytics {
         val at = now()
-        val libraryIds = hadiths.getAll().mapTo(mutableSetOf()) { it.hadith.id }
-        val mastery = reviews.getAllMastery().filter { it.hadithId in libraryIds }
+        val libraryTotal = hadiths.observeGroups().first().filter { it.parentId == null }.sumOf { it.hadithCount }
+        val mastery = reviews.getAllMastery()
 
         val metrics = mastery.map { it to scheduler.metrics(it) }
         val mastered = metrics.count { (_, m) -> m.overallMastery >= MASTERED_AT }
         val status = LibraryStatus(
-            total = libraryIds.size,
-            unseen = libraryIds.size - mastery.size,
+            total = libraryTotal,
+            unseen = (libraryTotal - mastery.size).coerceAtLeast(0),
             learning = mastery.size - mastered,
             mastered = mastered,
         )
@@ -115,31 +116,28 @@ class GetMasteryAnalyticsUseCase(
             )
         }
 
-    /** One entry per person: the tallies of every row that names the same man are added up under his canonical name. */
-    private suspend fun weakestNarrators(): List<WeakNarrator> {
-        val directory = NarratorDirectory.of(narrators.getAll())
-        return reviews.getNarratorOutcomeTotals()
-            .mapNotNull { total -> directory.canonicalOf(total.narratorId)?.let { it to total } }
-            .groupBy({ it.first }, { it.second })
-            .map { (person, totals) ->
-                WeakNarrator(
-                    narratorId = person.id,
-                    name = person.name,
-                    tier = person.tier,
-                    isPivot = person.isPivot,
-                    errorCount = totals.sumOf { it.errorCount },
-                    attempts = totals.sumOf { it.errorCount + it.successCount },
-                )
-            }
-            .filter { it.errorCount > 0 && it.attempts >= MIN_ATTEMPTS }
+    /** One entry per narrator, by sunnah.com's name for him; only the ones listed are looked up. */
+    private suspend fun weakestNarrators(): List<WeakNarrator> =
+        reviews.getNarratorOutcomeTotals()
+            .filter { it.errorCount > 0 && it.errorCount + it.successCount >= MIN_ATTEMPTS }
             .sortedWith(
-                compareByDescending<WeakNarrator> { it.errorRate }
+                compareByDescending<NarratorOutcomeCount> { it.errorCount.toFloat() / (it.errorCount + it.successCount) }
                     .thenByDescending { it.errorCount }
-                    .thenByDescending { it.attempts }
+                    .thenByDescending { it.errorCount + it.successCount }
                     .thenBy { it.narratorId },
             )
             .take(LEADERBOARD_SIZE)
-    }
+            .mapNotNull { total ->
+                val person = narrators.get(total.narratorId) ?: return@mapNotNull null
+                WeakNarrator(
+                    narratorId = person.id,
+                    name = person.fullName,
+                    tier = person.tier,
+                    isPivot = person.isPivot,
+                    errorCount = total.errorCount,
+                    attempts = total.errorCount + total.successCount,
+                )
+            }
 
     companion object {
         /** Overall mastery from which a Hadith counts as mastered: recall holds for weeks on both Matn and Sanad. */

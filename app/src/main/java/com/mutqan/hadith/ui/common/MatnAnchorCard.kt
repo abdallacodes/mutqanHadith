@@ -21,7 +21,7 @@ import com.mutqan.hadith.ui.theme.MatnCompactTextStyle
 @Composable
 fun MatnAnchorCard(
     sourceBook: String,
-    hadithNumber: Int,
+    hadithNumber: String,
     matn: String,
     modifier: Modifier = Modifier,
     /** A chip ahead of the book and number, for a drill that wants to say the matn is shown, not asked for. */

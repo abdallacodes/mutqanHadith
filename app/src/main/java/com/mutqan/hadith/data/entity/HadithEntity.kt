@@ -1,43 +1,33 @@
 package com.mutqan.hadith.data.entity
 
-import androidx.room.ColumnInfo
-import androidx.room.Entity
-import androidx.room.Index
-import androidx.room.PrimaryKey
-
-@Entity(tableName = "hadith", indices = [Index("level"), Index("groupId")])
+/**
+ * A hadith of the library as the app shows and drills it, put together from the library's rows by
+ * [com.mutqan.hadith.data.library.LibraryReader]. It is not a table: the library is read-only and lives in its own
+ * database ([com.mutqan.hadith.data.library.LibraryDatabase]); the learner's database only refers to it by [id].
+ */
 data class HadithEntity(
-    @PrimaryKey val id: Long,
+    /** sunnah.com's Arabic URN, stable from one library refresh to the next. */
+    val id: Long,
+    /** The words of the hadith after its chain (the matn sections joined), vowelled as the collection gives them. */
     val matnWithTashkeel: String,
-    /** [com.mutqan.hadith.data.text.ArabicNormalizer] output of [matnWithTashkeel], used for search. */
+    /** [com.mutqan.hadith.data.text.ArabicNormalizer] output of [matnWithTashkeel]. */
     val matnClean: String,
+    /** The collection's title: «صحيح البخاري». */
     val sourceBook: String,
-    val hadithNumber: Int,
+    /** The number the collection gives it: `1`, `8 a`. */
+    val hadithNumber: String,
+    /** The title of its chapter (باب); blank when it has none. */
     val chapter: String,
+    /** Its grades with who gave them («صحيح (الألباني)»); blank when the collection gives none. */
     val grade: String,
+    /** Who received the chain's first link: the collection's title, as the head of the chain. */
     val collector: String,
-    /** Who else reports the hadith, as the books word it: «متفق عليه», «رواه مسلم», «رواه البخاري». */
-    @ColumnInfo(defaultValue = "''") val takhrij: String,
-    /** The Companion the hadith is anchored to: the first layer of memorization, and the whole chain at level 1. */
-    @ColumnInfo(defaultValue = "''") val sahabi: String,
-    /**
-     * Retired: the app no longer has levels, and the catalog writes 1 here. The column stays because SQLite cannot drop
-     * one without rebuilding the table; nothing reads it.
-     */
-    @ColumnInfo(defaultValue = "3") val level: Int = 3,
-    /** The book or section this hadith is filed under (`catalog_group.id`); null until the catalog has placed it. */
+    /** Where it is recorded, as the first layer asks for it: «صحيح البخاري 1». */
+    val takhrij: String,
+    /** The Companion of its primary chain, by sunnah.com's name for him; blank when no chain reaches one. */
+    val sahabi: String,
+    /** The book (كتاب) it is filed under. */
     val groupId: Long? = null,
-    /** Where the hadith stands in the whole catalog, ascending: the order it is taught in. See `CurriculumOrder`. */
-    @ColumnInfo(defaultValue = "0") val position: Int = 0,
-    /**
-     * The book whose narration the chain is read from («صحيح مسلم», «سنن الترمذي»), shown with the chain; blank when the
-     * chain is the Companion alone because no narration of the hadith could be followed to him.
-     */
-    @ColumnInfo(defaultValue = "''") val sanadSource: String = "",
-    /**
-     * When the cloud catalog last wrote this row (the document's `updatedAt`, epoch millis); 0 for a row that only the
-     * bundled catalog has written. From the first cloud write on the cloud owns the row and a bundled catalog never
-     * overwrites it (see `SeedLoader.sync`).
-     */
-    @ColumnInfo(defaultValue = "0") val catalogUpdatedAt: Long = 0,
+    /** Its place on the whole shelf: the collection's place times a million, plus its place in the collection. */
+    val position: Long = 0,
 )

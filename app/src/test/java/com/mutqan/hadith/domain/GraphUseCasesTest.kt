@@ -34,9 +34,12 @@ class GraphUseCasesTest {
     private val h3 = hadith(3, listOf(n1, n6, n4))
 
     private val hadiths = FakeHadithRepository(listOf(h1, h2, h3))
-    private val reviews = FakeReviewRepository()
+    private val reviews = FakeReviewRepository().also { r -> hadiths.seenIds = { r.mastery.keys } }
     private val graphUseCase = GetNarratorGraphUseCase(hadiths, reviews)
     private val byNarrator = GetHadithsByNarratorUseCase(hadiths, reviews)
+
+    private fun studiedOnly(vararg library: com.mutqan.hadith.data.relation.HadithWithFullSanad) =
+        FakeHadithRepository(library.toList()).also { it.seenIds = { library.map { h -> h.hadith.id }.toSet() } }
 
     private fun event(hadithId: Long, narratorId: Long, succeeded: Boolean) =
         NarratorReviewEventEntity(hadithId = hadithId, narratorId = narratorId, reviewedAt = 1L, succeeded = succeeded)
@@ -45,10 +48,15 @@ class GraphUseCasesTest {
         reviews.mastery[it] = MasteryRecordEntity(it, 1f, 1f, 1L, 1L, 2L, 1)
     }
 
+    // The graph is drawn from the hadiths in study, so by default all three are.
+    init {
+        seedMastery(1, 2, 3)
+    }
+
     // -- Graph ------------------------------------------------------------------------------
 
     @Test
-    fun graph_hasOneNodePerDistinctNarratorInTheLibrary() = runBlocking {
+    fun graph_hasOneNodePerDistinctNarratorInStudy() = runBlocking {
         val graph = graphUseCase()
         assertEquals(listOf(1L, 2L, 3L, 4L, 5L, 6L), graph.nodes.map { it.id })
         assertEquals(6, graph.nodes.size)
@@ -94,14 +102,14 @@ class GraphUseCasesTest {
     @Test
     fun graph_aStepRepeatedInsideOneChainCountsOnce() = runBlocking {
         val odd = hadith(9, listOf(n1, n2, n1, n2)) // n2 -> n1 happens twice in this one chain
-        val graph = GetNarratorGraphUseCase(FakeHadithRepository(listOf(odd)), reviews)()
+        val graph = GetNarratorGraphUseCase(studiedOnly(odd), reviews)()
         assertEquals(1, graph.edges.single { it.fromNarratorId == 2L && it.toNarratorId == 1L }.sharedHadithCount)
         assertEquals(1, graph.edges.single { it.fromNarratorId == 1L && it.toNarratorId == 2L }.sharedHadithCount)
     }
 
     @Test
     fun graph_ignoresASelfLink() = runBlocking {
-        val graph = GetNarratorGraphUseCase(FakeHadithRepository(listOf(hadith(9, listOf(n1, n1)))), reviews)()
+        val graph = GetNarratorGraphUseCase(studiedOnly(hadith(9, listOf(n1, n1))), reviews)()
         assertEquals(1, graph.nodes.size)
         assertTrue(graph.edges.isEmpty())
     }
@@ -129,9 +137,9 @@ class GraphUseCasesTest {
     }
 
     @Test
-    fun graph_studiedOnlyKeepsTheHadithsThatHaveBeenReviewed() = runBlocking {
-        seedMastery(3)
-        val graph = graphUseCase(studiedOnly = true)
+    fun graph_keepsOnlyTheHadithsThatHaveBeenReviewed() = runBlocking {
+        reviews.mastery.keys.retainAll(setOf(3L))
+        val graph = graphUseCase()
         assertEquals(listOf(1L, 4L, 6L), graph.nodes.map { it.id })
         assertEquals(listOf(GraphEdge(4, 6, 1), GraphEdge(6, 1, 1)), graph.edges)
     }
@@ -159,7 +167,7 @@ class GraphUseCasesTest {
         assertEquals(listOf(1L, 2L), result.map { it.hadithId })
         assertEquals(listOf(3, 3), result.map { it.position })
         assertEquals(listOf(4, 4), result.map { it.chainLength })
-        assertEquals(listOf(1, 2), result.map { it.hadithNumber })
+        assertEquals(listOf("1", "2"), result.map { it.hadithNumber })
     }
 
     @Test
@@ -170,7 +178,7 @@ class GraphUseCasesTest {
 
     @Test
     fun byNarrator_carriesTheNarratorsOwnRecordInEachHadith() = runBlocking {
-        seedMastery(1)
+        reviews.mastery.keys.retainAll(setOf(1L)) // only hadith 1 is in study
         reviews.events += listOf(event(1, 4, false), event(1, 4, true), event(1, 4, true), event(3, 4, false), event(1, 2, false))
         val result = byNarrator(4).associateBy { it.hadithId }
 

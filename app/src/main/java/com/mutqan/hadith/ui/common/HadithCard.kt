@@ -26,7 +26,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.mutqan.hadith.R
-import com.mutqan.hadith.domain.narrator.NarratorAliases
 import com.mutqan.hadith.ui.theme.MatnCompactTextStyle
 
 /**
@@ -37,7 +36,7 @@ import com.mutqan.hadith.ui.theme.MatnCompactTextStyle
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun HadithCard(
-    number: Int,
+    number: String,
     matn: String,
     modifier: Modifier = Modifier,
     /** Opens the hadith; null for a card that is not a link as a whole (Home's, which has its own button). */
@@ -66,7 +65,7 @@ fun HadithCard(
                     if (title != null) Text(title, style = MaterialTheme.typography.titleSmall)
                     if (!sahabi.isNullOrBlank()) {
                         NarratorNameText(
-                            stringResource(R.string.sahabi_label, NarratorAliases.canonicalName(sahabi)),
+                            stringResource(R.string.sahabi_label, sahabi),
                             MaterialTheme.typography.bodyMedium,
                             if (title == null) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
                             onOpen = hadithId?.let { companionOpener(it) },
@@ -98,10 +97,10 @@ fun HadithCard(
 
 /** The hadith's number in red ink, read out as «hadith no. N». */
 @Composable
-private fun HadithNumber(number: Int) {
+private fun HadithNumber(number: String) {
     val description = stringResource(R.string.hadith_number, number)
     Text(
-        number.toString(),
+        number,
         style = RubricHeadingStyle,
         color = MutqanTheme.colors.rubric,
         modifier = Modifier.widthIn(min = 28.dp).clearAndSetSemantics { contentDescription = description },

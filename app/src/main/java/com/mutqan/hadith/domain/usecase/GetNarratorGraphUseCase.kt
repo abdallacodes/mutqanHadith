@@ -3,43 +3,29 @@ package com.mutqan.hadith.domain.usecase
 import com.mutqan.hadith.domain.graph.GraphEdge
 import com.mutqan.hadith.domain.graph.NarratorGraph
 import com.mutqan.hadith.domain.graph.NarratorNode
-import com.mutqan.hadith.domain.narrator.NarratorDirectory
 import com.mutqan.hadith.domain.repository.HadithRepository
 import com.mutqan.hadith.domain.repository.ReviewRepository
 
 /**
- * Builds the narrator network from every chain in the library: each narrator becomes a node and
- * each teacher-to-student step an edge, deduplicated so a step shared by several Hadiths is one
- * edge whose weight is the number of Hadiths that contain it.
- *
- * A node is a person, not a row of the catalog: the rows that name one man differently («ابن عباس», «عبد الله بن
- * عباس») are merged into one node under his canonical id (see [NarratorDirectory]), so the chains that share him meet
- * at him instead of running side by side. His recall tally adds up the tallies of all his rows.
+ * Builds the narrator network from the primary chains of the hadiths the learner has taken into study (the whole
+ * library is far too big to draw): each narrator becomes a node and each teacher-to-student step an edge, deduplicated
+ * so a step shared by several Hadiths is one edge whose weight is the number of Hadiths that contain it. A node is a
+ * person: one library id, whatever spelling each chain gives him.
  */
 class GetNarratorGraphUseCase(
     private val hadiths: HadithRepository,
     private val reviews: ReviewRepository,
 ) {
-    /** With [studiedOnly], only Hadiths that already have a mastery record take part. */
-    suspend operator fun invoke(studiedOnly: Boolean = false): NarratorGraph {
-        val studied = if (studiedOnly) reviews.getAllMastery().mapTo(mutableSetOf()) { it.hadithId } else null
-        val everything = hadiths.getAll()
-        // Built from the whole library, so a person keeps his id whichever hadiths take part.
-        val directory = NarratorDirectory.ofLibrary(everything)
-        val library = everything.filter { studied == null || it.hadith.id in studied }
-        val errors = mutableMapOf<Long, Int>()
-        val successes = mutableMapOf<Long, Int>()
-        for (total in reviews.getNarratorOutcomeTotals()) {
-            val person = directory.canonicalId(total.narratorId)
-            errors.merge(person, total.errorCount, Int::plus)
-            successes.merge(person, total.successCount, Int::plus)
-        }
+    suspend operator fun invoke(): NarratorGraph {
+        val library = hadiths.getStudied()
+        val totals = reviews.getNarratorOutcomeTotals().associateBy { it.narratorId }
+        val people = library.flatMap { it.sanad }.associate { it.narrator.id to it.narrator }
 
         val hadithsOfNarrator = mutableMapOf<Long, MutableSet<Long>>()
         val hadithsOfEdge = mutableMapOf<Pair<Long, Long>, MutableSet<Long>>()
 
         for (hadith in library) {
-            val chain = hadith.sanad.map { directory.canonicalId(it.narrator.id) }
+            val chain = hadith.sanad.map { it.narrator.id }
             for (person in chain) {
                 hadithsOfNarrator.getOrPut(person) { mutableSetOf() } += hadith.hadith.id
             }
@@ -52,17 +38,16 @@ class GetNarratorGraphUseCase(
             }
         }
 
-        val nodes = hadithsOfNarrator.keys.sorted().mapNotNull { id -> directory.canonicalOf(id) }.map { person ->
+        val nodes = hadithsOfNarrator.keys.sorted().mapNotNull(people::get).map { person ->
             NarratorNode(
                 id = person.id,
-                name = person.name,
+                name = person.fullName,
                 fullName = person.fullName,
                 tier = person.tier,
                 isPivot = person.isPivot,
-                errorCount = errors[person.id] ?: 0,
-                successCount = successes[person.id] ?: 0,
+                errorCount = totals[person.id]?.errorCount ?: 0,
+                successCount = totals[person.id]?.successCount ?: 0,
                 hadithCount = hadithsOfNarrator[person.id]?.size ?: 0,
-                aliases = person.aliases,
             )
         }
         val edges = hadithsOfEdge

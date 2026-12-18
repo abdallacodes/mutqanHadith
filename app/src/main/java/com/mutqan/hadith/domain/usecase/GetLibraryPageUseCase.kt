@@ -94,21 +94,23 @@ class GetLibraryPageUseCase(
                 open != null -> hadiths.getHadithsInGroup(open.id)
                 else -> flowOf(emptyList())
             }
-            combine(listed, hadiths.observePlacements(), reviews.observeAllMastery()) { found, placements, mastery ->
+            combine(listed, reviews.observeAllMastery()) { found, mastery ->
                 val at = now()
                 val records = mastery.associateBy { it.hadithId }
                 val metrics = records.mapValues { (_, record) -> scheduler.metrics(record) }
                 fun progressOf(id: Long) = hadithProgress(metrics[id])
                 fun isDue(id: Long) = records[id]?.let { it.nextReviewDue <= at } ?: false
 
-                val filed = placements.groupBy({ it.groupId }, { it.hadithId })
+                // Only the studied hadiths are placed: every other one of a group is new, and the group knows its size.
+                val filed = hadiths.getPlacements(records.keys).groupBy({ it.groupId }, { it.hadithId })
                 fun idsUnder(id: Long?): List<Long> = tree.subtree(id).flatMap { filed[it].orEmpty() }
-                fun statusOf(ids: List<Long>) = LibraryStatus(
-                    total = ids.size,
-                    unseen = ids.count { progressOf(it) == HadithProgress.NEW },
-                    learning = ids.count { progressOf(it) == HadithProgress.LEARNING },
-                    mastered = ids.count { progressOf(it) == HadithProgress.MASTERED },
-                )
+                fun totalOf(id: Long?): Int = id?.let { tree.get(it)?.hadithCount } ?: tree.sections(null).sumOf { it.hadithCount }
+                fun statusOf(id: Long?, studied: List<Long>): LibraryStatus {
+                    val learning = studied.count { progressOf(it) == HadithProgress.LEARNING }
+                    val mastered = studied.count { progressOf(it) == HadithProgress.MASTERED }
+                    val total = totalOf(id)
+                    return LibraryStatus(total, (total - learning - mastered).coerceAtLeast(0), learning, mastered)
+                }
 
                 val here = idsUnder(open?.id)
                 LibraryPage(
@@ -118,11 +120,11 @@ class GetLibraryPageUseCase(
                     } else {
                         tree.sections(open?.id).map { section ->
                             val ids = idsUnder(section.id)
-                            LibraryGroup(section, statusOf(ids), ids.count(::isDue), tree.sections(section.id).size)
+                            LibraryGroup(section, statusOf(section.id, ids), ids.count(::isDue), tree.sections(section.id).size)
                         }
                     },
                     hadiths = found.map { LibraryHadith(it, metrics[it.id], isDue(it.id)) },
-                    status = statusOf(here),
+                    status = statusOf(open?.id, here),
                     dueCount = here.count(::isDue),
                     searched = query,
                 )

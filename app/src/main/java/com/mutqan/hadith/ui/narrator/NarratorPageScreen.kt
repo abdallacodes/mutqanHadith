@@ -97,21 +97,7 @@ internal fun NarratorPageBody(
                         if (node.fullName.isNotBlank() && node.fullName != node.name) {
                             Text(node.fullName, style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant)
                         }
-                        if (node.aliases.isNotEmpty()) {
-                            Text(
-                                stringResource(R.string.narrator_also_known, node.aliases.joinToString(stringResource(R.string.list_separator))),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = scheme.onSurfaceVariant,
-                            )
-                        }
                         MarginNote(listOf(tierLabel(node.tier), if (node.isPivot) stringResource(R.string.narrator_pivot_badge) else ""))
-                    }
-                }
-                if (page.bio.isNotEmpty()) {
-                    item {
-                        PageSection(stringResource(R.string.narrator_bio_title), Modifier.padding(bottom = 24.dp)) {
-                            page.bio.forEach { Text(it, style = MaterialTheme.typography.bodyLarge) }
-                        }
                     }
                 }
                 item {

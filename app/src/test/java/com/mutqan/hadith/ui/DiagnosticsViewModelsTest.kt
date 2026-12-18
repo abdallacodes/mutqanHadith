@@ -93,17 +93,18 @@ class DiagnosticsViewModelsTest {
 
     @Test
     fun graph_loadsTheNetworkTogetherWithItsLayout() = runTest {
+        studied(1, 2, 3)
         val ui = graphVm().ui()
 
         assertEquals(listOf(1L, 2L, 3L, 4L, 5L), ui.graph.nodes.map { it.id })
         assertEquals(ui.graph.nodes.map { it.id }.toSet(), ui.layout.placements.keys)
         assertTrue(ui.layout.width > 0 && ui.layout.height > 0)
-        assertFalse(ui.studiedOnly)
         assertNull(ui.selectedId)
     }
 
     @Test
     fun graph_selectingANodeHighlightsIt() = runTest {
+        studied(1, 2, 3)
         val vm = graphVm()
 
         vm.onEvent(NarratorGraphEvent.SelectNode(3))
@@ -113,6 +114,7 @@ class DiagnosticsViewModelsTest {
 
     @Test
     fun graph_aTapOnAnUnknownNodeIsIgnored() = runTest {
+        studied(1, 2, 3)
         val vm = graphVm()
         vm.onEvent(NarratorGraphEvent.SelectNode(999))
         assertNull(vm.ui().selectedId)
@@ -120,6 +122,7 @@ class DiagnosticsViewModelsTest {
 
     @Test
     fun graph_clearingTheSelectionDropsTheHighlight() = runTest {
+        studied(1, 2, 3)
         val vm = graphVm()
         vm.onEvent(NarratorGraphEvent.SelectNode(2))
         vm.onEvent(NarratorGraphEvent.SelectNode(4))
@@ -131,40 +134,38 @@ class DiagnosticsViewModelsTest {
     }
 
     @Test
-    fun graph_studiedOnlyShrinksTheNetworkToTheHadithsTheUserHasStarted() = runTest {
+    fun graph_drawsOnlyTheNetworkOfTheHadithsTheUserHasStarted() = runTest {
         studied(3)
-        val vm = graphVm()
-        assertEquals(5, vm.ui().graph.nodes.size)
 
-        vm.onEvent(NarratorGraphEvent.SetStudiedOnly(true))
+        val ui = graphVm().ui()
 
-        val ui = vm.ui()
-        assertTrue(ui.studiedOnly)
         assertEquals(listOf(4L, 5L), ui.graph.nodes.map { it.id })
         assertEquals(ui.graph.nodes.map { it.id }.toSet(), ui.layout.placements.keys)
-
-        vm.onEvent(NarratorGraphEvent.SetStudiedOnly(false))
-        assertFalse(vm.ui().studiedOnly)
-        assertEquals(5, vm.ui().graph.nodes.size)
     }
 
     @Test
-    fun graph_aSelectionThatLeavesTheFilteredNetworkIsDropped_aSurvivingOneStays() = runTest {
-        studied(3)
+    fun graph_aSelectionThatLeavesTheNetworkIsDropped_aSurvivingOneStays() = runTest {
+        studied(1, 2, 3)
         val vm = graphVm()
 
         vm.onEvent(NarratorGraphEvent.SelectNode(4))
-        vm.onEvent(NarratorGraphEvent.SetStudiedOnly(true))
+        reviews.mastery.remove(1L)
+        reviews.mastery.remove(2L)
+        vm.load()
         assertEquals(4L, vm.ui().selectedId)
 
-        vm.onEvent(NarratorGraphEvent.SetStudiedOnly(false))
+        studied(1, 2)
+        vm.load()
         vm.onEvent(NarratorGraphEvent.SelectNode(1))
-        vm.onEvent(NarratorGraphEvent.SetStudiedOnly(true))
+        reviews.mastery.remove(1L)
+        reviews.mastery.remove(2L)
+        vm.load()
         assertNull(vm.ui().selectedId)
     }
 
     @Test
     fun graph_reloadingRefreshesTheHealthColoursWithoutLosingTheView() = runTest {
+        studied(1, 2, 3)
         val vm = graphVm()
         vm.onEvent(NarratorGraphEvent.SelectNode(3))
         assertEquals(0, vm.ui().graph.node(3)!!.attempts)
@@ -178,9 +179,10 @@ class DiagnosticsViewModelsTest {
 
     @Test
     fun graph_aFailedLoadIsAnErrorState_andRetryRecovers() = runTest {
+        studied(1, 2, 3)
         var broken = true
         val flaky = object : HadithRepository by hadiths {
-            override suspend fun getAll(): List<HadithWithFullSanad> = if (broken) error("db closed") else hadiths.getAll()
+            override suspend fun getStudied(): List<HadithWithFullSanad> = if (broken) error("db closed") else hadiths.getStudied()
         }
         val vm = graphVm(hadithRepo = flaky)
         assertEquals(UiState.Error("db closed"), vm.state.value)
@@ -209,7 +211,7 @@ class DiagnosticsViewModelsTest {
         val ui = detailsVm(1).ui()
 
         assertEquals(1L, ui.hadithId)
-        assertEquals(1, ui.hadithNumber)
+        assertEquals("1", ui.hadithNumber)
         assertEquals("متن 1", ui.matn)
         assertEquals(listOf(1L, 2L, 3L, 4L), ui.heatmap.nodes.map { it.performance.narratorId })
         val pivot = ui.heatmap.nodes.first { it.performance.narratorId == 3L }
@@ -234,7 +236,7 @@ class DiagnosticsViewModelsTest {
 
         broken = false
         vm.load()
-        assertEquals(2, vm.ui().hadithNumber)
+        assertEquals("2", vm.ui().hadithNumber)
     }
 
     // -- Review of a narrator's hadiths ----------------------------------------------------

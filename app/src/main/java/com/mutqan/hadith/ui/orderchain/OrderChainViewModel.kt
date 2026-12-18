@@ -27,7 +27,7 @@ data class OrderChainResult(
 
 data class OrderChainUi(
     val hadithId: Long,
-    val hadithNumber: Int,
+    val hadithNumber: String,
     val sourceBook: String,
     val matn: String,
     val chain: ChainOrderState,

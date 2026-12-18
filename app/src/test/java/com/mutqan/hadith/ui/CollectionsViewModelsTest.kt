@@ -276,7 +276,7 @@ class CollectionsViewModelsTest {
         settle()
 
         assertEquals(listOf(2L), vm.loaded().hadiths.map { it.hadith.id })
-        assertEquals(6, hadiths.getAll().size)
+        assertEquals(6, hadiths.getWithSanad((1L..6L).toList()).size)
     }
 
     @Test

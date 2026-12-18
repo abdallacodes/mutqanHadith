@@ -52,12 +52,14 @@ class DailyDashboardScreensTest {
         onSanadBuilder = { calls += "builder$it" },
         onMissingLink = { calls += "link$it" },
         onOpenSettings = { calls += "settings" },
+        onChooseBook = { calls += "choosebook" },
     )
 
     private val arbaeen1 = NextToLearn(
         hadithId = 11,
-        hadithNumber = 1,
-        sourceBook = "الأربعون النووية",
+        hadithNumber = "1",
+        sourceBook = "صحيح البخاري",
+        bookTitle = "كتاب بدء الوحى",
         sahabiName = "عمر بن الخطاب",
         matn = "إنما الأعمال بالنيات",
     )
@@ -142,13 +144,11 @@ class DailyDashboardScreensTest {
     }
 
     @Test
-    fun home_offersTheTestOnTheWholeBook() {
+    fun home_doesNotOfferTheTestOnTheWholeBookWhileThePlacementFeaturesAreOff() {
         showHome(dashboard(learning = 2, next = arbaeen1))
 
-        compose.onNodeWithText("اختبر نفسك في الأربعين").assertExists()
-        compose.onNodeWithText("ابدأ الاختبار").performClick()
-
-        assertEquals(listOf("booktest"), calls)
+        compose.onNodeWithText("اختبر نفسك في الأربعين").assertDoesNotExist()
+        compose.onNodeWithText("ابدأ الاختبار").assertDoesNotExist()
     }
 
     @Test
@@ -221,14 +221,23 @@ class DailyDashboardScreensTest {
         showHome(dashboard(next = arbaeen1))
 
         compose.onNodeWithText("المحطة التالية في الحفظ").assertExists()
-        compose.onNodeWithText("الحديث رقم 1").assertExists()
         compose.onNodeWithText("المستوى 1").assertDoesNotExist()
         compose.onNodeWithText("الصحابي: عمر بن الخطاب").assertExists()
         compose.onNodeWithText("إنما الأعمال بالنيات").assertExists()
+        compose.onNodeWithText("صحيح البخاري · كتاب بدء الوحى").assertExists()
 
         compose.onNodeWithText("ابدأ حفظ هذا الحديث").performClick()
 
         assertEquals(listOf("study11"), calls)
+    }
+
+    @Test
+    fun home_nextToLearn_offersTheLibraryToChooseAnotherBook() {
+        showHome(dashboard(next = arbaeen1))
+
+        compose.onNodeWithText("اختر كتابًا آخر").performClick()
+
+        assertEquals(listOf("choosebook"), calls)
     }
 
     @Test

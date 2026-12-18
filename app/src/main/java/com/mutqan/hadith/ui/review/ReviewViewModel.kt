@@ -8,8 +8,6 @@ import com.mutqan.hadith.domain.model.LayerStatus
 import com.mutqan.hadith.domain.model.MemorizationLayer
 import com.mutqan.hadith.domain.model.ReviewBatching
 import com.mutqan.hadith.domain.model.ReviewRating
-import com.mutqan.hadith.domain.narrator.NarratorAliases
-import com.mutqan.hadith.domain.narrator.getThroughPerson
 import com.mutqan.hadith.domain.repository.HadithRepository
 import com.mutqan.hadith.domain.usecase.ChainHeatmap
 import com.mutqan.hadith.domain.usecase.GetDueHadithsUseCase
@@ -57,7 +55,7 @@ enum class CardStage { RECALL, MATN, SANAD }
  */
 data class ReviewCard(
     val hadithId: Long,
-    val hadithNumber: Int,
+    val hadithNumber: String,
     val sourceBook: String,
     val grade: String,
     val matn: String,
@@ -82,14 +80,14 @@ fun HadithWithFullSanad.toReviewCard(layer: LayerStatus = LayerStatus.Fresh) = R
     matn = hadith.matnWithTashkeel,
     links = sanad,
     // The Companion by his canonical name, so that the hint and the label agree whichever way the book writes him.
-    sahabi = NarratorAliases.canonicalName(hadith.sahabi.ifBlank { sanad.lastOrNull()?.narrator?.primaryName.orEmpty() }),
+    sahabi = hadith.sahabi,
     takhrij = hadith.takhrij,
     layer = layer,
     collector = hadith.collector,
 )
 
 /** A review that opened [layer] for a hadith. */
-data class LayerUnlock(val hadithId: Long, val hadithNumber: Int, val layer: MemorizationLayer)
+data class LayerUnlock(val hadithId: Long, val hadithNumber: String, val layer: MemorizationLayer)
 
 data class ReviewSession(
     val mode: ReviewMode,
@@ -219,7 +217,7 @@ class ReviewViewModel(
                             getUnseen(limit = NEW_BATCH_SIZE)
                         }
                     ReviewMode.SINGLE -> listOfNotNull(targetId?.let { hadiths.getWithSanad(it) })
-                    ReviewMode.NARRATOR -> targetId?.let { hadiths.getThroughPerson(it) }.orEmpty()
+                    ReviewMode.NARRATOR -> targetId?.let { hadiths.getThroughNarrator(it) }.orEmpty()
                 }
                 // Reviewing a hadith that was never started would take it into study behind the daily limit's back.
                 val notStarted = mode == ReviewMode.SINGLE && found.any { !getLayers.isInStudy(it.hadith.id) }

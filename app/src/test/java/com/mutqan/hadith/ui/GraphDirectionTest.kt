@@ -10,6 +10,7 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.unit.LayoutDirection
+import com.mutqan.hadith.data.entity.MasteryRecordEntity
 import com.mutqan.hadith.domain.FakeHadithRepository
 import com.mutqan.hadith.domain.FakeReviewRepository
 import com.mutqan.hadith.domain.hadith
@@ -56,7 +57,11 @@ class GraphDirectionTest {
     private val n4 = narrator(4, names[3], "صحابي")
     private val n5 = narrator(5, names[4], "شيخ المصنف")
     private val hadiths = FakeHadithRepository(listOf(hadith(1, listOf(n1, n2, n3, n4)), hadith(2, listOf(n5, n2, n3, n4)), hadith(3, listOf(n5, n4))))
-    private val reviews = FakeReviewRepository()
+    // The graph draws the hadiths in study: all three are.
+    private val reviews = FakeReviewRepository().also { r ->
+        hadiths.seenIds = { r.mastery.keys }
+        (1L..3L).forEach { r.mastery[it] = MasteryRecordEntity(it, 1f, 1f, 1L, 1L, 2L, 1) }
+    }
 
     private var direction by mutableStateOf(LayoutDirection.Ltr)
 
@@ -85,14 +90,14 @@ class GraphDirectionTest {
     fun nodesStayWhereTheLayoutPutThemInBothDirections() {
         showGraph()
         val leftToRight = nodeBounds()
-        val filterInLeftToRight = compose.onNodeWithText("كل الأحاديث").fetchSemanticsNode().boundsInRoot
+        val fitButtonInLeftToRight = compose.onNodeWithText("ملاءمة العرض").fetchSemanticsNode().boundsInRoot
 
         direction = LayoutDirection.Rtl
         compose.waitForIdle()
         val rightToLeft = nodeBounds()
-        val filterInRightToLeft = compose.onNodeWithText("كل الأحاديث").fetchSemanticsNode().boundsInRoot
+        val fitButtonInRightToLeft = compose.onNodeWithText("ملاءمة العرض").fetchSemanticsNode().boundsInRoot
 
-        assertTrue("the chrome around the canvas does mirror, so the switch took effect", filterInLeftToRight != filterInRightToLeft)
+        assertTrue("the chrome around the canvas does mirror, so the switch took effect", fitButtonInLeftToRight != fitButtonInRightToLeft)
         assertEquals(leftToRight, rightToLeft)
     }
 

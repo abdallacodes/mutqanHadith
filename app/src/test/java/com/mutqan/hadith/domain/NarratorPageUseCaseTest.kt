@@ -1,7 +1,6 @@
 package com.mutqan.hadith.domain
 
 import com.mutqan.hadith.data.entity.NarratorReviewEventEntity
-import com.mutqan.hadith.domain.narrator.bioParagraphs
 import com.mutqan.hadith.domain.usecase.GetHadithsByNarratorUseCase
 import com.mutqan.hadith.domain.usecase.GetNarratorPageUseCase
 import kotlinx.coroutines.runBlocking
@@ -11,7 +10,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** What a narrator's own page is made of: who he is, what was written about him, and where he stands in the library. */
+/** What a narrator's own page is made of: who he is, and where he stands in the library. */
 class NarratorPageUseCaseTest {
 
     private val zuhri = narrator(3, "الزهري", tier = "تابعي").copy(isPivot = true)
@@ -37,7 +36,6 @@ class NarratorPageUseCaseTest {
         assertTrue(page.node.isPivot)
         assertEquals(listOf(1L, 2L), page.hadiths.map { it.hadithId })
         assertEquals(2, page.node.hadithCount)
-        assertTrue(page.bio.isEmpty())
     }
 
     @Test
@@ -51,23 +49,13 @@ class NarratorPageUseCaseTest {
     }
 
     @Test
-    fun whatAnAdminWroteComesInParagraphs() = runBlocking {
-        val written = zuhri.copy(bio = "الأولى.\n\nالثانية.\r\n \r\nالثالثة.\n\n")
+    fun theLibrarysCountOfHisHadithsIsKeptWhenMoreThanTheListedOnes() = runBlocking {
+        val prolific = zuhri.copy(hadithCount = 250)
 
-        assertEquals(listOf("الأولى.", "الثانية.", "الثالثة."), page(written, companion)(3)!!.bio)
-    }
+        val page = page(prolific, companion)(3)!!
 
-    @Test
-    fun anyRowOfTheSameManLandsOnOnePageWithTheBioOfWhicheverRowHasIt() = runBlocking {
-        val kept = narrator(60, "عمر بن الخطاب", tier = "صحابي").copy(bio = "نبذة الأصل")
-        val duplicate = narrator(61, "ابن الخطاب", tier = "صحابي").copy(sameAsId = 60)
-
-        val fromDuplicate = page(kept, duplicate)(61)!!
-        val fromKept = page(kept, duplicate)(60)!!
-
-        assertEquals(60L, fromDuplicate.node.id)
-        assertEquals(fromKept.node.id, fromDuplicate.node.id)
-        assertEquals(listOf("نبذة الأصل"), fromDuplicate.bio)
+        assertEquals(250, page.node.hadithCount)
+        assertEquals(2, page.hadiths.size)
     }
 
     @Test
@@ -83,12 +71,5 @@ class NarratorPageUseCaseTest {
     fun anIdNotInTheCatalogHasNoPage() = runBlocking {
         assertNull(page(zuhri)(999))
         assertNotNull(page(zuhri)(3))
-    }
-
-    @Test
-    fun theParagraphSplitIgnoresBlankText() {
-        assertTrue(bioParagraphs("").isEmpty())
-        assertTrue(bioParagraphs("\n\n  \n").isEmpty())
-        assertEquals(listOf("سطر\nواحد"), bioParagraphs("  سطر\nواحد  "))
     }
 }

@@ -44,7 +44,7 @@ class PlacementScreensTest {
     val compose = createComposeRule()
 
     private val companion = narrator(1, "عمر", tier = "صحابي")
-    private val hadiths = FakeHadithRepository((1L..3L).map { hadith(it, listOf(companion), position = it.toInt()) })
+    private val hadiths = FakeHadithRepository((1L..3L).map { hadith(it, listOf(companion), position = it) })
     private val reviews = FakeReviewRepository().also { r -> hadiths.seenIds = { r.mastery.keys } }
     private val preferences = InMemoryStudyPreferences()
     private val placement = PlacementUseCase(hadiths, reviews, DualDecayScheduler(), preferences) { 1_700_000_000_000L }
@@ -159,31 +159,19 @@ class PlacementScreensTest {
     // -- Settings ----------------------------------------------------------------------------
 
     @Test
-    fun settingsShowsTheStartingPointAndOpensTheScreen() {
-        var opened = 0
+    fun settingsDoesNotShowTheStartingPointRowWhilePlacementIsOff() {
         compose.setContent {
             MutqanHadithTheme {
                 SettingsScreen(
                     SettingsUi(startingPoint = StartingPoint.INTERMEDIATE),
                     "1.0",
-                    SettingsActions({}, {}, {}, {}, {}, {}, {}, onOpenPlacement = { opened++ }),
+                    SettingsActions({}, {}, {}, {}, {}, {}, {}),
                     AppLanguage.ARABIC,
                 )
             }
         }
 
-        compose.onNodeWithText("نقطة البداية").performClick()
-
-        assertEquals(1, opened)
-        compose.onNodeWithText("حالتك في حفظ الأربعين: متوسط. اضغط للتغيير أو لتقييم أحاديثك.").assertExists()
-    }
-
-    @Test
-    fun settingsInvitesTheLearnerToSetTheStartingPointWhenNoneIsSet() {
-        compose.setContent {
-            MutqanHadithTheme { SettingsScreen(SettingsUi(), "1.0", SettingsActions({}, {}, {}, {}, {}, {}, {}), AppLanguage.ARABIC) }
-        }
-
-        compose.onNodeWithText("لم تحدّد نقطة بدايتك بعد. اضغط لتحديدها.").assertExists()
+        compose.onNodeWithText("نقطة البداية").assertDoesNotExist()
+        compose.onNodeWithText("لم تحدّد نقطة بدايتك بعد. اضغط لتحديدها.").assertDoesNotExist()
     }
 }

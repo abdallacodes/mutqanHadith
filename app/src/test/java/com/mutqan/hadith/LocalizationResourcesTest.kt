@@ -1,5 +1,6 @@
 package com.mutqan.hadith
 
+import com.mutqan.hadith.data.library.LibraryReader
 import java.io.File
 import javax.xml.parsers.DocumentBuilderFactory
 import org.junit.Assert.assertEquals
@@ -153,12 +154,10 @@ class LocalizationResourcesTest {
     }
 
     @Test
-    fun theTiersTheSeedStoresAreWordedInArabicExactlyAsTheDatasetStoresThem() {
-        val seed = File("src/main/assets/seed_hadiths.json").readText(Charsets.UTF_8)
-        val stored = Regex(""""tier"\s*:\s*"([^"]+)"""").findAll(seed).map { it.groupValues[1] }.toSet()
+    fun theTiersTheLibraryReaderGivesAreWordedInArabicExactlyAsItGivesThem() {
+        val given = setOf(LibraryReader.COMPANION_TIER, LibraryReader.TEACHER_TIER, LibraryReader.NARRATOR_TIER)
         val worded = arabic.filterKeys { it.startsWith("tier_") }.values.map { it.value }.toSet()
-        assertTrue("the seed has no tiers to compare with", stored.isNotEmpty())
-        assertTrue("every tier the seed stores is worded: ${stored - worded}", worded.containsAll(stored))
+        assertTrue("every tier the reader gives is worded: ${given - worded}", worded.containsAll(given))
     }
 
     @Test

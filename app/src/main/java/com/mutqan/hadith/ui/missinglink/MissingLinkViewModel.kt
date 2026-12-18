@@ -9,7 +9,6 @@ import com.mutqan.hadith.domain.drill.MissingLinkRound
 import com.mutqan.hadith.domain.drill.MissingLinkRoundFactory
 import com.mutqan.hadith.domain.drill.SanadDrill
 import com.mutqan.hadith.domain.repository.HadithRepository
-import com.mutqan.hadith.domain.repository.NarratorRepository
 import com.mutqan.hadith.domain.usecase.CheckSanadDrillAccessUseCase
 import com.mutqan.hadith.domain.usecase.LinkDrillOutcome
 import com.mutqan.hadith.domain.usecase.SubmitLinkDrillUseCase
@@ -21,7 +20,7 @@ import kotlinx.coroutines.launch
 import kotlin.random.Random
 
 data class MissingLinkUi(
-    val hadithNumber: Int,
+    val hadithNumber: String,
     val sourceBook: String,
     val matn: String,
     val round: MissingLinkRound,
@@ -46,7 +45,6 @@ sealed interface MissingLinkEvent {
 class MissingLinkViewModel(
     private val hadithId: Long,
     private val hadiths: HadithRepository,
-    private val narrators: NarratorRepository,
     private val submitDrill: SubmitLinkDrillUseCase,
     private val checkAccess: CheckSanadDrillAccessUseCase,
     private val random: Random = Random.Default,
@@ -74,7 +72,7 @@ class MissingLinkViewModel(
                     UiState.Blocked(access)
                 } else {
                     hadith = found
-                    allNarrators = narrators.getAll()
+                    allNarrators = distractorPool(found)
                     UiState.Success(
                         MissingLinkUi(
                             hadithNumber = found.hadith.hadithNumber,
@@ -124,5 +122,18 @@ class MissingLinkViewModel(
 
     private inline fun update(transform: (MissingLinkUi) -> MissingLinkUi) {
         _state.value = (_state.value as? UiState.Success)?.let { UiState.Success(transform(it.data)) } ?: _state.value
+    }
+
+    /**
+     * The people the distractors are drawn from: the narrators of other hadiths of the same Companion, who lived in
+     * the same circles and so are the plausible mix-ups.
+     */
+    private suspend fun distractorPool(found: HadithWithFullSanad): List<NarratorEntity> {
+        val companion = found.sanad.lastOrNull()?.narrator?.id ?: return emptyList()
+        return hadiths.getThroughNarrator(companion, DISTRACTOR_HADITHS).flatMap { h -> h.sanad.map { it.narrator } }
+    }
+
+    private companion object {
+        const val DISTRACTOR_HADITHS = 40
     }
 }

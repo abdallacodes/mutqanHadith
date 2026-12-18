@@ -85,10 +85,15 @@ class SanadDrillScreensTest {
     private val scheduler = DualDecayScheduler()
     private val library = listOf(hadith(1, chain4), hadith(2, chain2), hadith(3, chain1))
     private val hadiths = FakeHadithRepository(library)
-    private val narrators = FakeNarratorRepository(
-        chain4 + chain2 + chain1 + (20L..30L).map { narrator(it, "راوي $it") } + (31L..36L).map { narrator(it, "صحابي $it", companion) },
-    )
     private val reviews = FakeReviewRepository().also { r -> hadiths.seenIds = { r.mastery.keys } }
+
+    /** The library as the missing-narrator drill reads it: its distractors are the narrators of other hadiths of the same Companion. */
+    private val linkHadiths = FakeHadithRepository(
+        library + listOf(
+            hadith(101, (20L..30L).map { narrator(it, "راوي $it") } + (31L..36L).map { narrator(it, "صحابي $it", companion) } + chain4.last()),
+            hadith(102, (20L..30L).map { narrator(it, "راوي $it") } + (31L..36L).map { narrator(it, "صحابي $it", companion) } + chain2.last()),
+        ),
+    ).also { r -> r.seenIds = { reviews.mastery.keys } }
     private val access = CheckSanadDrillAccessUseCase(reviews, scheduler)
     private val submitReview = SubmitReviewUseCase(hadiths, reviews, scheduler) { now }
     private val calls = mutableListOf<String>()
@@ -199,7 +204,7 @@ class SanadDrillScreensTest {
     @Test
     fun home_whenEveryOpenChainIsTooShortSaysSoInsteadOfPretendingTheyAreLocked() {
         val opened = DashboardItem(
-            hadithId = 3, hadithNumber = 3, sourceBook = "كتاب", sahabiName = "أنس بن مالك",
+            hadithId = 3, hadithNumber = "3", sourceBook = "كتاب", sahabiName = "أنس بن مالك",
             metrics = StabilityMetrics(2f, 1f, 0.5f, 0.5f, 0.5f), isDue = false,
             layer = LayerStatus(MemorizationLayer.LAYER_2_SANAD_TREE, 0.5f),
         )
@@ -384,7 +389,7 @@ class SanadDrillScreensTest {
     @Test
     fun closedDrill_theMissingNarratorOnAChainOfOne() {
         tree(3)
-        val vm = MissingLinkViewModel(3, hadiths, narrators, SubmitLinkDrillUseCase(hadiths, reviews, scheduler), access, Random(1))
+        val vm = MissingLinkViewModel(3, linkHadiths, SubmitLinkDrillUseCase(linkHadiths, reviews, scheduler), access, Random(1))
         compose.setContent { MutqanHadithTheme { MissingLinkRoute(vm, onClose = {}) } }
 
         compose.onNodeWithText("في سند هذا الحديث 1 من الرواة، وهذا التمرين يحتاج 2 فأكثر.").assertExists()
@@ -395,7 +400,7 @@ class SanadDrillScreensTest {
     @Test
     fun missingNarrator_afterTheAnswerTheCardNamesHimAndWhereHeStands() {
         tree(1)
-        val vm = MissingLinkViewModel(1, hadiths, narrators, SubmitLinkDrillUseCase(hadiths, reviews, scheduler) { now }, access, Random(3))
+        val vm = MissingLinkViewModel(1, linkHadiths, SubmitLinkDrillUseCase(linkHadiths, reviews, scheduler) { now }, access, Random(3))
         compose.setContent { MutqanHadithTheme { MissingLinkRoute(vm, onClose = {}) } }
         val round = (vm.state.value as UiState.Success).data.round
 
@@ -414,7 +419,7 @@ class SanadDrillScreensTest {
     @Test
     fun missingNarrator_aWrongAnswerSaysWhoItWas() {
         tree(1)
-        val vm = MissingLinkViewModel(1, hadiths, narrators, SubmitLinkDrillUseCase(hadiths, reviews, scheduler) { now }, access, Random(3))
+        val vm = MissingLinkViewModel(1, linkHadiths, SubmitLinkDrillUseCase(linkHadiths, reviews, scheduler) { now }, access, Random(3))
         compose.setContent { MutqanHadithTheme { MissingLinkRoute(vm, onClose = {}) } }
         val round = (vm.state.value as UiState.Success).data.round
         val wrong = round.options.first { it.id != round.answer.id }
@@ -429,7 +434,7 @@ class SanadDrillScreensTest {
     @Test
     fun missingNarrator_aNameInTheChainOpensHisPage_theHiddenOneOnlyOnceAnswered() {
         tree(1)
-        val vm = MissingLinkViewModel(1, hadiths, narrators, SubmitLinkDrillUseCase(hadiths, reviews, scheduler) { now }, access, Random(3))
+        val vm = MissingLinkViewModel(1, linkHadiths, SubmitLinkDrillUseCase(linkHadiths, reviews, scheduler) { now }, access, Random(3))
         val opened = mutableListOf<Long>()
         compose.setContent {
             MutqanHadithTheme { CompositionLocalProvider(LocalOpenNarrator provides { opened += it }) { MissingLinkRoute(vm, onClose = {}) } }

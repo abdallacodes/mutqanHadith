@@ -216,13 +216,13 @@ class CollectionsUseCasesTest {
     fun delete_removesTheCollectionAndLeavesTheLibraryAndTheOthersAlone() = runBlocking {
         val doomed = saved(create("Doomed", firstHadithId = 1))
         val kept = saved(create("Kept", firstHadithId = 1))
-        val libraryBefore = hadiths.getAll()
+        val libraryBefore = hadiths.getWithSanad(library.map { it.hadith.id })
 
         delete(doomed)
 
         assertEquals(listOf("Kept"), titles())
         assertEquals(listOf(1L), collections.getHadithIds(kept))
-        assertEquals(libraryBefore, hadiths.getAll())
+        assertEquals(libraryBefore, hadiths.getWithSanad(library.map { it.hadith.id }))
         assertNull(collections.observe(doomed).first())
     }
 

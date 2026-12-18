@@ -5,10 +5,9 @@ import com.mutqan.hadith.data.entity.HadithEntity
 import com.mutqan.hadith.data.entity.MasteryRecordEntity
 import com.mutqan.hadith.data.entity.NarratorEntity
 import com.mutqan.hadith.data.entity.NarratorReviewEventEntity
-import com.mutqan.hadith.data.entity.SanadEdgeEntity
 import com.mutqan.hadith.data.relation.HadithPlacement
 import com.mutqan.hadith.data.relation.HadithWithFullSanad
-import com.mutqan.hadith.data.relation.SanadEdgeWithNarrator
+import com.mutqan.hadith.data.relation.SanadLink
 import com.mutqan.hadith.data.text.ArabicNormalizer
 import com.mutqan.hadith.domain.model.CurriculumOrder
 import com.mutqan.hadith.domain.model.HadithOutcomeCount
@@ -30,23 +29,25 @@ fun narrator(id: Long, name: String = "راوي $id", tier: String = "تابعي
  * A Hadith whose chain is [narrators] in order (index 0 = the collector's teacher), filed under [groupId] and taught
  * at [position]; both unset, as for a row the catalog has not placed.
  */
-fun hadith(id: Long, narrators: List<NarratorEntity>, position: Int = 0, groupId: Long? = null): HadithWithFullSanad =
+fun hadith(id: Long, narrators: List<NarratorEntity>, position: Long = 0, groupId: Long? = null): HadithWithFullSanad =
     HadithWithFullSanad(
         hadith = HadithEntity(
-            id, "متن $id", "متن $id", "كتاب", id.toInt(), "باب", "صحيح", "جامع",
+            id, "متن $id", "متن $id", "كتاب", id.toString(), "باب", "صحيح", "جامع",
             takhrij = "متفق عليه",
             sahabi = narrators.lastOrNull()?.primaryName.orEmpty(),
             groupId = groupId,
             position = position,
         ),
-        edges = narrators.mapIndexed { i, n ->
-            SanadEdgeWithNarrator(SanadEdgeEntity(id * 100 + i, id, n.id, i, "عن"), n)
-        },
+        sanad = narrators.mapIndexed { i, n -> SanadLink(i, "عن", n) },
     )
 
+/**
+ * [groups] is the shelf; by default one collection that holds every hadith, so that a library's size is what the
+ * hadiths say (the dashboard and the analytics count the library by its collections).
+ */
 class FakeHadithRepository(
     hadiths: List<HadithWithFullSanad>,
-    private val groups: List<CatalogGroupEntity> = emptyList(),
+    private val groups: List<CatalogGroupEntity> = listOf(CatalogGroupEntity(-1, null, "كتاب", "", 1, hadithCount = hadiths.size)),
 ) : HadithRepository {
     private val all = hadiths.sortedBy { it.hadith.id }
     private val byId = all.associateBy { it.hadith.id }
@@ -58,19 +59,18 @@ class FakeHadithRepository(
 
     override suspend fun getWithSanad(ids: Collection<Long>) = ids.mapNotNull { byId[it] }
 
-    override suspend fun getUnseen() = all.filter { it.hadith.id !in seenIds() }.sortedWith(compareBy(CurriculumOrder) { it.hadith })
+    override suspend fun getUnseen(limit: Int) =
+        all.filter { it.hadith.id !in seenIds() }.sortedWith(compareBy(CurriculumOrder) { it.hadith }).take(limit)
 
-    override fun observeAll(): Flow<List<HadithWithFullSanad>> = flowOf(all)
+    override suspend fun getStudied() = all.filter { it.hadith.id in seenIds() }
 
-    override suspend fun getAll() = all
-
-    override suspend fun getThroughNarrator(narratorId: Long) =
-        all.filter { h -> h.edges.any { it.narrator.id == narratorId } }.sortedWith(compareBy(CurriculumOrder) { it.hadith })
+    override suspend fun getThroughNarrator(narratorId: Long, limit: Int) =
+        all.filter { h -> h.sanad.any { it.narrator.id == narratorId } }.sortedWith(compareBy(CurriculumOrder) { it.hadith }).take(limit)
 
     override fun observeGroups(): Flow<List<CatalogGroupEntity>> = flowOf(groups.sortedWith(compareBy({ it.position }, { it.id })))
 
-    override fun observePlacements(): Flow<List<HadithPlacement>> =
-        flowOf(all.map { it.hadith }.sortedWith(CurriculumOrder).map { HadithPlacement(it.id, it.groupId) })
+    override suspend fun getPlacements(hadithIds: Collection<Long>): List<HadithPlacement> =
+        all.map { it.hadith }.filter { it.id in hadithIds }.map { HadithPlacement(it.id, it.groupId) }
 
     override fun getHadithsInGroup(groupId: Long): Flow<List<HadithEntity>> =
         flowOf(all.map { it.hadith }.filter { it.groupId == groupId }.sortedWith(CurriculumOrder))
@@ -85,7 +85,7 @@ class FakeHadithRepository(
 }
 
 class FakeNarratorRepository(private val narrators: List<NarratorEntity>) : NarratorRepository {
-    override suspend fun getAll() = narrators
+    override suspend fun get(id: Long) = narrators.firstOrNull { it.id == id }
 }
 
 class FakeReviewRepository : ReviewRepository {

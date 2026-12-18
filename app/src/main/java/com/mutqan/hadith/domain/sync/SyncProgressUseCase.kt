@@ -39,7 +39,10 @@ class SyncProgressUseCase(
 
         val cloud = remote.pull(uid, start.eventCursor)
         val phone = backup.readUserData()
-        val library = backup.libraryIds()
+        val library = backup.libraryIds(
+            cloud.mastery.map { it.hadithId } + cloud.events.map { it.hadithId },
+            cloud.events.map { it.narratorId },
+        )
         val phoneHasProgress = phone.mastery.isNotEmpty() || phone.events.isNotEmpty()
         if (newAccount && chosen == null && phoneHasProgress && cloud.hasProgress) {
             return SyncOutcome.NeedsChoice(phone.mastery.size, cloud.mastery.size)

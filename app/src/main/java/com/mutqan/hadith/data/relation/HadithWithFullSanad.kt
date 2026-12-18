@@ -1,16 +1,7 @@
 package com.mutqan.hadith.data.relation
 
-import androidx.room.Embedded
-import androidx.room.Relation
 import com.mutqan.hadith.data.entity.HadithEntity
 import com.mutqan.hadith.data.entity.NarratorEntity
-import com.mutqan.hadith.data.entity.SanadEdgeEntity
-
-data class SanadEdgeWithNarrator(
-    @Embedded val edge: SanadEdgeEntity,
-    @Relation(parentColumn = "narratorId", entityColumn = "id")
-    val narrator: NarratorEntity,
-)
 
 /** A narrator in a reconstructed chain, with the term used to receive from him. */
 data class SanadLink(
@@ -19,14 +10,13 @@ data class SanadLink(
     val narrator: NarratorEntity,
 )
 
+/**
+ * A hadith with its primary chain: the first one that reaches the Companion, co-narrators left out (they are shown
+ * beside their partner, never drilled). [sanad] is empty for a hadith whose chains reach no Companion: it is learned
+ * by its first layer only.
+ */
 data class HadithWithFullSanad(
-    @Embedded val hadith: HadithEntity,
-    @Relation(entity = SanadEdgeEntity::class, parentColumn = "id", entityColumn = "hadithId")
-    val edges: List<SanadEdgeWithNarrator>,
-) {
-    /** The chain ordered by [SanadLink.orderIndex]: collector's teacher first, Sahabi last. */
-    val sanad: List<SanadLink>
-        get() = edges
-            .sortedBy { it.edge.orderIndex }
-            .map { SanadLink(it.edge.orderIndex, it.edge.transmissionTerm, it.narrator) }
-}
+    val hadith: HadithEntity,
+    /** The chain in order: the compiler's teacher first, the Companion last. */
+    val sanad: List<SanadLink>,
+)

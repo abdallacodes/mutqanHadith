@@ -12,18 +12,15 @@ import com.mutqan.hadith.MutqanApplication
 import java.util.concurrent.TimeUnit
 
 /**
- * Keeps the library and the learner's progress up to date while the app is closed: once about every twelve hours, when
- * there is a network, it checks for a newer library and, if someone is signed in, syncs their progress. The same
- * code as when the app opens, so there is one way to sync, not two.
+ * Keeps the learner's progress in step with their account while the app is closed: once about every twelve hours, when
+ * there is a network and someone is signed in. The same code as when the app opens, so there is one way to sync, not two.
  */
 class BackgroundSyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
 
     override suspend fun doWork(): Result {
         val container = (applicationContext as MutqanApplication).container
-        val library = container.catalogSyncer.refreshAndAwait(force = true)
-        val progress = container.progressSyncer.syncAndAwait()
         // A failed run is tried again later by WorkManager, with a growing wait.
-        return if (library && progress) Result.success() else Result.retry()
+        return if (container.progressSyncer.syncAndAwait()) Result.success() else Result.retry()
     }
 
     companion object {

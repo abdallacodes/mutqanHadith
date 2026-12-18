@@ -25,7 +25,7 @@ data class BuilderResult(
 
 data class SanadBuilderUi(
     val hadithId: Long,
-    val hadithNumber: Int,
+    val hadithNumber: String,
     val sourceBook: String,
     val matn: String,
     val builder: SanadBuilderState,

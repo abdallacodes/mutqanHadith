@@ -67,8 +67,11 @@ class ScreensTest {
 
     private val scheduler = DualDecayScheduler()
     private val hadiths = FakeHadithRepository(library)
-    private val narrators = FakeNarratorRepository(chain + distractors)
     private val reviews = FakeReviewRepository().also { hadiths.seenIds = { it.mastery.keys } }
+
+    /** The library as the missing-narrator drill reads it: its distractors are the narrators of other hadiths of the same Companion. */
+    private val linkHadiths = FakeHadithRepository(library + hadith(101, distractors + chain.last()))
+        .also { r -> r.seenIds = { reviews.mastery.keys } }
     private val submitReview = SubmitReviewUseCase(hadiths, reviews, scheduler)
     private val drillAccess = CheckSanadDrillAccessUseCase(reviews, scheduler)
 
@@ -196,7 +199,7 @@ class ScreensTest {
     @Test
     fun missing_link_marks_the_hidden_narrator_and_reports_the_answer() {
         openTreeOfHadith1()
-        val viewModel = MissingLinkViewModel(1, hadiths, narrators, SubmitLinkDrillUseCase(hadiths, reviews, scheduler), drillAccess, Random(3))
+        val viewModel = MissingLinkViewModel(1, linkHadiths, SubmitLinkDrillUseCase(linkHadiths, reviews, scheduler), drillAccess, Random(3))
         compose.setContent { MutqanHadithTheme { MissingLinkRoute(viewModel, onClose = {}) } }
 
         compose.onNodeWithText("[ ؟ ]").assertExists()

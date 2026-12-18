@@ -140,7 +140,7 @@ class RetentionSuiteDomainTest {
     }
 
     private fun card(sahabi: String, takhrij: String) =
-        ReviewCard(1, 1, "الأربعون النووية", "", "متن", emptyList(), sahabi = sahabi, takhrij = takhrij)
+        ReviewCard(1, "1", "الأربعون النووية", "", "متن", emptyList(), sahabi = sahabi, takhrij = takhrij)
 
     @Test
     fun theHintsOfACardAreTheCompanionThenTheTakhrijIfItHasThem() {

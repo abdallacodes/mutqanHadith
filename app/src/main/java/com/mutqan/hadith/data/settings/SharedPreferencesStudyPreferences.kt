@@ -19,7 +19,16 @@ class SharedPreferencesStudyPreferences(context: Context) : StudyPreferences {
         preferences.getString(KEY_STARTING_POINT, null)?.let { name -> StartingPoint.entries.firstOrNull { it.name == name } },
     )
 
+    private val book = MutableStateFlow(preferences.getLong(KEY_NEW_BOOK, NO_BOOK).takeIf { it != NO_BOOK })
+
     override val unlockAllLayers: StateFlow<Boolean> = unlockAll.asStateFlow()
+
+    override val newHadithsBook: StateFlow<Long?> = book.asStateFlow()
+
+    override fun setNewHadithsBook(bookId: Long) {
+        preferences.edit().putLong(KEY_NEW_BOOK, bookId).apply()
+        book.value = bookId
+    }
 
     override val startingPoint: StateFlow<StartingPoint?> = point.asStateFlow()
 
@@ -49,6 +58,8 @@ class SharedPreferencesStudyPreferences(context: Context) : StudyPreferences {
         const val KEY_STARTING_POINT = "starting_point"
         const val KEY_STARTS_DAY = "new_starts_day"
         const val KEY_STARTS_COUNT = "new_starts_count"
+        const val KEY_NEW_BOOK = "new_hadiths_book"
         const val NO_DAY = Long.MIN_VALUE
+        const val NO_BOOK = -1L
     }
 }

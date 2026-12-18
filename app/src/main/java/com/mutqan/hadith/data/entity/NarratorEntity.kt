@@ -1,32 +1,18 @@
 package com.mutqan.hadith.data.entity
 
-import androidx.room.ColumnInfo
-import androidx.room.Entity
-import androidx.room.PrimaryKey
-
-@Entity(tableName = "narrator")
+/**
+ * A narrator of the library: one sunnah.com id is one person. Not a table; see [HadithEntity].
+ */
 data class NarratorEntity(
-    @PrimaryKey val id: Long,
+    /** sunnah.com's narrator id. */
+    val id: Long,
+    /** The name as the chain at hand writes it, in the nominative and unvowelled; sunnah.com's name outside a chain. */
     val primaryName: String,
+    /** sunnah.com's canonical name for the person. */
     val fullName: String,
+    /** Their place in the chain at hand: the Companion, the compiler's teacher, or a narrator; see `TierRank`. */
     val tier: String,
     val isPivot: Boolean = false,
-    /**
-     * When the cloud catalog last wrote this row (the document's `updatedAt`, epoch millis); 0 for a row that only the
-     * bundled catalog has written. From the first cloud write on the cloud owns the row and a bundled catalog never
-     * overwrites it (see `SeedLoader.sync`).
-     */
-    @ColumnInfo(defaultValue = "0") val catalogUpdatedAt: Long = 0,
-    /**
-     * The row this one is the same person as, written by an admin in the cloud catalog; null for a row nobody has said
-     * is a duplicate. It changes nothing stored: the app only groups the two rows as one narrator when it reads them
-     * (see `NarratorDirectory`), so it can be set and cleared without touching anyone's progress.
-     */
-    val sameAsId: Long? = null,
-    /**
-     * What an admin wrote about this narrator in the cloud catalog, shown on the study screen when the narrator is the
-     * Companion of the hadith: paragraphs separated by a blank line. Empty for a narrator nobody has written about, which
-     * is every narrator in the bundled catalog.
-     */
-    @ColumnInfo(defaultValue = "''") val bio: String = "",
+    /** In how many hadiths of the whole library he is in a chain; 0 when read from a chain. */
+    val hadithCount: Int = 0,
 )

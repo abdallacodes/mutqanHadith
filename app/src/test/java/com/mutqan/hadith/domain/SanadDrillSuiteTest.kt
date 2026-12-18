@@ -11,7 +11,7 @@ import com.mutqan.hadith.domain.drill.ratingForChainMistakes
 import com.mutqan.hadith.domain.model.LayerStatus
 import com.mutqan.hadith.domain.model.MemorizationLayer
 import com.mutqan.hadith.domain.model.ReviewRating
-import com.mutqan.hadith.domain.narrator.NarratorDirectory
+import com.mutqan.hadith.domain.narrator.NarratorNormalizer
 import com.mutqan.hadith.domain.scheduler.DualDecayScheduler
 import com.mutqan.hadith.domain.usecase.CheckSanadDrillAccessUseCase
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -87,19 +87,12 @@ class SanadDrillSuiteTest {
     }
 
     @Test
-    fun policy_aChainOfBareFirstNamesHasNoNarratorToAskFor_butCanStillBeOrdered() {
+    fun policy_everyNarratorOfAChainCanBeAskedFor_aBareFirstNameIncluded() {
         val chain = chainOf("سفيان", "يحيى", "محمد")
 
-        assertEquals(DrillAccess.NoIdentifiedNarrator, SanadDrillPolicy.access(SanadDrill.MISSING_NARRATOR, layer2, chain))
-        assertEquals(DrillAccess.Open, SanadDrillPolicy.access(SanadDrill.ORDER_CHAIN, layer2, chain))
-    }
-
-    @Test
-    fun policy_oneNarratorKnownByNameIsEnoughToAskFor() {
-        val chain = chainOf("سفيان", "يحيى", "الزهري")
-
         assertEquals(DrillAccess.Open, SanadDrillPolicy.access(SanadDrill.MISSING_NARRATOR, layer2, chain))
-        assertEquals(listOf(2), SanadDrillPolicy.identifiedIndices(chain))
+        assertEquals(DrillAccess.Open, SanadDrillPolicy.access(SanadDrill.ORDER_CHAIN, layer2, chain))
+        assertEquals(listOf(0, 1, 2), SanadDrillPolicy.identifiedIndices(chain))
     }
 
     // -- The layer, as the student's setting changes it ----------------------------------------
@@ -163,7 +156,7 @@ class SanadDrillSuiteTest {
 
     // -- The missing-narrator question ---------------------------------------------------------
 
-    // Two spellings of the same Companion in the pool, as the Arba'in and 'Umdat write them.
+    // The narrators to draw distractors from: one library id is one person, however alike two names read.
     private val pool = listOf(
         narrator(16, "ابن عمر", companion), narrator(36, "عبد الله بن عمر", companion),
         narrator(42, "ابن عباس", companion), narrator(58, "عبد الله بن عباس", companion),
@@ -176,35 +169,29 @@ class SanadDrillSuiteTest {
         narrator(10, "سفيان الثوري"), narrator(11, "يحيى بن سعيد القطان"),
     )
 
-    private fun directoryOf(vararg extra: NarratorEntity) = NarratorDirectory.of(pool + extra)
-
     @Test
-    fun missingNarrator_askedAboutAManWrittenTwoWaysItOffersHimOnce_asTheCanonicalPerson() {
+    fun missingNarrator_theAnswerIsTheChainsOwnPersonAndIsOfferedOnce() {
         val chain = hadith(1, listOf(narrator(1, "الحميدي", "شيخ المصنف"), narrator(42, "ابن عباس", companion)))
-        val directory = directoryOf(chain.sanad[0].narrator)
 
         repeat(60) { seed ->
             val round = MissingLinkRoundFactory.create(chain, pool + chain.sanad[0].narrator, Random(seed), avoidIndex = 0)
 
-            // The hidden node is the chain's own row «ابن عباس»; the answer is the person, by his canonical row and name.
             assertEquals(42L, round.hiddenNarrator.id)
-            assertEquals(58L, round.answer.id)
-            assertEquals("عبد الله بن عباس", round.answer.name)
+            assertEquals(42L, round.answer.id)
+            assertEquals("ابن عباس", round.answer.name)
             assertEquals(1, round.options.count { it.id == round.answer.id })
-            assertTrue(round.options.none { it.id == 42L })
-            assertTrue("seed $seed: not canonical", round.options.all { directory.canonicalOf(it.id)!!.id == it.id })
+            assertTrue(round.options.none { it.id == 1L })
         }
     }
 
     @Test
-    fun missingNarrator_hasFourDistinctPeople_noneOfThemInTheChainOrAnAliasOfOneInIt() {
+    fun missingNarrator_hasFourDistinctPeople_noneOfThemInTheChainOrALongerNameOfOneInIt() {
         val chain = hadith(
             1,
             listOf(narrator(1, "الحميدي", "شيخ المصنف"), narrator(16, "ابن عمر", companion), narrator(72, "أنس بن مالك", companion)),
         )
         val all = pool + chain.sanad[0].narrator
-        val directory = NarratorDirectory.of(all)
-        val inChain = chain.sanad.map { directory.canonicalId(it.narrator.id) }.toSet()
+        val inChain = chain.sanad.map { it.narrator.id }.toSet()
 
         repeat(80) { seed ->
             val round = MissingLinkRoundFactory.create(chain, all, Random(seed))
@@ -213,32 +200,13 @@ class SanadDrillSuiteTest {
             assertEquals("seed $seed", 4, people.size)
             assertEquals("seed $seed: a man twice", 4, people.toSet().size)
             assertTrue(round.answer.id in people)
-            val distractors = people.filter { it != round.answer.id }
-            assertTrue("seed $seed: a chain member offered: $distractors", distractors.none { it in inChain })
-            // Neither spelling of Ibn 'Umar nor of Anas is a distractor, whichever of them was hidden.
-            assertTrue(distractors.none { directory.membersOf(it).any { row -> row in setOf(16L, 36L, 21L, 72L) } })
+            val distractors = round.options.filter { it.id != round.answer.id }
+            assertTrue("seed $seed: a chain member offered: $distractors", distractors.none { it.id in inChain })
+            assertTrue(
+                "seed $seed: a name that opens a chain narrator's: $distractors",
+                distractors.none { d -> chain.sanad.any { NarratorNormalizer.mayBeSamePerson(d.fullName, it.narrator.fullName) } },
+            )
         }
-    }
-
-    @Test
-    fun missingNarrator_neverHidesOrOffersABareFirstName() {
-        val chain = hadith(
-            1,
-            listOf(narrator(1, "الحميدي", "شيخ المصنف"), narrator(2, "سفيان"), narrator(18, "يحيى"), narrator(12, "عمر", companion)),
-        )
-        val all = pool + chain.sanad[0].narrator
-        val bare = setOf(2L, 18L, 38L, 13L)
-        val seen = mutableSetOf<Int>()
-
-        repeat(120) { seed ->
-            val round = MissingLinkRoundFactory.create(chain, all, Random(seed))
-            seen += round.maskedIndex
-
-            assertTrue("seed $seed hid ${round.hiddenNarrator.primaryName}", round.hiddenNarrator.id !in bare)
-            assertTrue("seed $seed offered a bare name: ${round.options}", round.options.none { it.id in bare })
-        }
-        // Both of the narrators that can be asked for are asked for, and only those.
-        assertEquals(setOf(0, 3), seen)
     }
 
     @Test
@@ -285,15 +253,6 @@ class SanadDrillSuiteTest {
             MissingLinkRoundFactory.create(hadith(1, listOf(narrator(34, "أبو هريرة", companion))), pool, Random(1))
             fail("expected IllegalArgumentException")
         } catch (_: IllegalArgumentException) {
-        }
-    }
-
-    @Test
-    fun missingNarrator_aChainOfBareNamesCannotBeAsked() {
-        try {
-            MissingLinkRoundFactory.create(hadith(1, listOf(narrator(2, "سفيان"), narrator(18, "يحيى"))), pool, Random(1))
-            fail("expected IllegalStateException")
-        } catch (_: IllegalStateException) {
         }
     }
 
@@ -465,16 +424,16 @@ class SanadDrillSuiteTest {
     // -- Two narrators who read alike ----------------------------------------------------------
 
     @Test
-    fun order_oneManWrittenTwoWaysMayStandAtEitherOfHisPlaces() {
-        // «ابن عمر» and «عبد الله بن عمر» are one Companion; a chain that carries both has him at two places.
+    fun order_oneManTwiceInAChainMayStandAtEitherOfHisPlaces() {
+        // One library id is one person: a chain that carries him twice has him at two places, and either fits.
         val chain = hadith(
             1,
-            listOf(narrator(5, "نافع"), narrator(16, "ابن عمر", companion), narrator(36, "عبد الله بن عمر", companion)),
+            listOf(narrator(5, "نافع"), narrator(16, "ابن عمر", companion), narrator(16, "ابن عمر", companion)),
         ).sanad
         val state = ChainOrderState.start(chain, Random(1))
 
-        val rightWay = state.arranged("عبد الله بن عمر", "ابن عمر", "نافع").verify()
-        val otherWay = state.arranged("ابن عمر", "عبد الله بن عمر", "نافع").verify()
+        val rightWay = state.copy(order = listOf(state.target[0], state.target[1], state.target[2]), verdict = null).verify()
+        val otherWay = state.copy(order = listOf(state.target[1], state.target[0], state.target[2]), verdict = null).verify()
 
         assertTrue(rightWay.isSolved)
         assertTrue(otherWay.isSolved)
@@ -511,7 +470,8 @@ class SanadDrillSuiteTest {
 
     @Test
     fun order_aChainOfOneManThroughoutCannotBeScrambledAndStartsAsItIs() {
-        val chain = hadith(1, listOf(narrator(16, "ابن عمر", companion), narrator(36, "عبد الله بن عمر", companion))).sanad
+        // The library knows one man by one id, whatever name each place of the chain gives him.
+        val chain = hadith(1, listOf(narrator(16, "ابن عمر", companion), narrator(16, "عبد الله بن عمر", companion))).sanad
 
         val state = ChainOrderState.start(chain, Random(5))
 

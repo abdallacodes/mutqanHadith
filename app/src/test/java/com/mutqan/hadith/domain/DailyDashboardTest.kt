@@ -69,7 +69,7 @@ class DailyDashboardTest {
 
         assertNotNull(next)
         assertEquals(2L, next!!.hadithId)
-        assertEquals(2, next.hadithNumber)
+        assertEquals("2", next.hadithNumber)
         assertEquals("عمر بن الخطاب", next.sahabiName)
         assertEquals("متن 2", next.matn)
     }
@@ -92,7 +92,7 @@ class DailyDashboardTest {
         library.forEach { started(it.hadith.id) }
         assertNull(dashboard().first().nextToLearn)
 
-        val empty = ObserveStudyDashboardUseCase(FakeHadithRepository(emptyList()), FakeReviewRepository(), scheduler) { now }
+        val empty = ObserveStudyDashboardUseCase(FakeHadithRepository(emptyList()), FakeReviewRepository(), scheduler, now = { now })
         assertNull(empty().first().nextToLearn)
     }
 

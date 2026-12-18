@@ -247,6 +247,7 @@ private fun MutqanNavGraph(container: AppContainer, navController: NavHostContro
                     onMissingLink = { navController.navigate(Routes.missingLink(it)) },
                     onOrderChain = { navController.navigate(Routes.orderChain(it)) },
                     onOpenSettings = { navController.navigate(Routes.SETTINGS) },
+                    onChooseBook = { navController.navigateToTab(TopLevelTab.LIBRARY) },
                 ),
             )
         }

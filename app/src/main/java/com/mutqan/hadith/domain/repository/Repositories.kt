@@ -13,44 +13,55 @@ import com.mutqan.hadith.domain.model.HadithOutcomeCount
 import com.mutqan.hadith.domain.model.NarratorOutcomeCount
 import kotlinx.coroutines.flow.Flow
 
+/**
+ * The library's hadiths, read a bounded slice at a time: by id, by book, by narrator with a limit, or the ones the
+ * learner has taken into study. Nothing here reads the whole library (tens of thousands of hadiths).
+ */
 interface HadithRepository {
     suspend fun getWithSanad(id: Long): HadithWithFullSanad?
 
+    /** The hadiths of [ids] the library holds, in the order of [ids]. */
     suspend fun getWithSanad(ids: Collection<Long>): List<HadithWithFullSanad>
 
-    /** Hadiths with no mastery record yet, in curriculum order. */
-    suspend fun getUnseen(): List<HadithWithFullSanad>
+    /** Up to [limit] hadiths with no mastery record yet, in the order of the shelf, from the book new hadiths come from. */
+    suspend fun getUnseen(limit: Int = UNSEEN_LIMIT): List<HadithWithFullSanad>
 
-    fun observeAll(): Flow<List<HadithWithFullSanad>>
+    /** The hadiths the learner has taken into study (those with a mastery record). */
+    suspend fun getStudied(): List<HadithWithFullSanad>
 
-    suspend fun getAll(): List<HadithWithFullSanad>
+    /** Up to [limit] hadiths whose primary chain passes through [narratorId], in the order of the shelf. */
+    suspend fun getThroughNarrator(narratorId: Long, limit: Int = THROUGH_NARRATOR_LIMIT): List<HadithWithFullSanad>
 
-    /** Every Hadith whose chain passes through [narratorId], at any position, in curriculum order. */
-    suspend fun getThroughNarrator(narratorId: Long): List<HadithWithFullSanad>
-
-    /** Every group of the catalog, books and sections alike, among their siblings' order; emits again when the catalog changes. */
+    /** The shelf: every collection and its books, among their siblings' order. */
     fun observeGroups(): Flow<List<CatalogGroupEntity>>
 
-    /** Where each hadith is filed, in curriculum order; emits again when the library changes. */
-    fun observePlacements(): Flow<List<HadithPlacement>>
+    /** Where each of [hadithIds] is filed. */
+    suspend fun getPlacements(hadithIds: Collection<Long>): List<HadithPlacement>
 
-    /** The hadiths filed directly under [groupId] in curriculum order; emits again when the library changes. */
+    /** The hadiths filed directly under [groupId] (a book) in its order; none for a collection. */
     fun getHadithsInGroup(groupId: Long): Flow<List<HadithEntity>>
 
     /**
-     * The hadiths filed under any of [groupIds] whose text contains [query], with or without tashkeel, in curriculum
-     * order; a query with nothing searchable in it finds none.
+     * The hadiths filed under any of [groupIds] whose words hold every word of [query], with or without tashkeel, at
+     * most [SEARCH_LIMIT] of the library's matches; a query with nothing searchable in it finds none.
      */
     fun searchInGroups(groupIds: Collection<Long>, query: String): Flow<List<HadithEntity>>
+
+    companion object {
+        const val UNSEEN_LIMIT = 50
+        const val THROUGH_NARRATOR_LIMIT = 300
+        const val SEARCH_LIMIT = 300
+    }
 }
 
 interface NarratorRepository {
-    suspend fun getAll(): List<NarratorEntity>
+    /** The narrator under sunnah.com's [id], by sunnah.com's name for them; null when the library has none. */
+    suspend fun get(id: Long): NarratorEntity?
 }
 
 /** A [NarratorRepository] with nobody in it; the default for code that is not given the real one. */
 class NoNarrators : NarratorRepository {
-    override suspend fun getAll(): List<NarratorEntity> = emptyList()
+    override suspend fun get(id: Long): NarratorEntity? = null
 }
 
 /**

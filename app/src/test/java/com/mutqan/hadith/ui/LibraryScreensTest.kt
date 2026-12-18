@@ -80,17 +80,17 @@ class LibraryScreensTest {
     private val middle = narrator(3, "مالك", tier = "راوٍ")
     private val teacher = narrator(2, "الحميدي", tier = "شيخ المصنف")
 
-    // Two books; the second has a section, and the section a hadith of its own.
+    // Two books; the second has a section, and the section a hadith of its own (a book's count includes its sections).
     private val groups = listOf(
-        CatalogGroupEntity(1, null, "الكتاب الأول", "First book", 0),
-        CatalogGroupEntity(2, null, "الكتاب الثاني", "Second book", 1),
-        CatalogGroupEntity(3, 2, "باب الإيمان", "Faith", 0),
+        CatalogGroupEntity(1, null, "الكتاب الأول", "First book", 0, hadithCount = 2),
+        CatalogGroupEntity(2, null, "الكتاب الثاني", "Second book", 1, hadithCount = 2),
+        CatalogGroupEntity(3, 2, "باب الإيمان", "Faith", 0, hadithCount = 1),
     )
     private val library = listOf(
         hadith(1, listOf(companion), position = 1, groupId = 1).withMatn("إِنَّمَا الْأَعْمَالُ بِالنِّيَّاتِ"),
         hadith(2, listOf(companion), position = 2, groupId = 1).withMatn("الدِّينُ النَّصِيحَةُ"),
         hadith(11, listOf(teacher, companion), position = 4, groupId = 2).withMatn("بُنِيَ الْإِسْلَامُ عَلَى خَمْسٍ"),
-        hadith(10, listOf(teacher, middle, companion), position = 3, groupId = 3).withMatn("إِنَّمَا الْأَعْمَالُ بِالنِّيَّةِ").let { it.copy(hadith = it.hadith.copy(sanadSource = "صحيح البخاري")) },
+        hadith(10, listOf(teacher, middle, companion), position = 3, groupId = 3).withMatn("إِنَّمَا الْأَعْمَالُ بِالنِّيَّةِ"),
     )
     private val hadiths = FakeHadithRepository(library, groups)
     private val reviews = LiveReviewRepository().also { r -> hadiths.seenIds = { r.mastery.keys } }
@@ -362,8 +362,6 @@ class LibraryScreensTest {
         compose.onAllNodesWithText("عمر بن الخطاب").assertCountEquals(2)
         compose.onNodeWithText("صحابي").assertExists()
         compose.onNodeWithText("يُعرض هذا الحديث بالصحابي وحده، إذ لم نجد في مصدر الأسانيد روايةً يمكن تتبّع سندها كاملًا إلى الصحابي.").assertExists()
-        // No narration was found for it, so no book is named for its chain.
-        compose.onNodeWithText("السند من: صحيح البخاري").assertDoesNotExist()
     }
 
     @Test
@@ -390,7 +388,6 @@ class LibraryScreensTest {
 
         compose.onNodeWithText("سلسلة الإسناد").assertExists()
         listOf("جامع", "الحميدي", "مالك").forEach { compose.onNodeWithText(it).assertDoesNotExist() }
-        compose.onNodeWithText("السند من: صحيح البخاري").assertDoesNotExist()
 
         compose.onNodeWithText("إظهار السند").performClick()
         compose.onNodeWithText("الحميدي").assertExists()
@@ -407,9 +404,8 @@ class LibraryScreensTest {
 
         listOf("جامع", "الحميدي", "مالك").forEach { compose.onNodeWithText(it).assertExists() }
         compose.onAllNodesWithText("عمر بن الخطاب").assertCountEquals(2)
-        // An unclassified narrator is named plainly, the book the chain is read from is named, and the short-chain note is not shown.
+        // An unclassified narrator is named plainly and the short-chain note is not shown.
         compose.onNodeWithText("راوٍ").assertExists()
-        compose.onNodeWithText("السند من: صحيح البخاري").assertExists()
         compose.onNodeWithText("يُعرض هذا الحديث بالصحابي وحده، إذ لم نجد في مصدر الأسانيد روايةً يمكن تتبّع سندها كاملًا إلى الصحابي.").assertDoesNotExist()
     }
 

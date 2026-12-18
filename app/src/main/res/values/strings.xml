@@ -7,8 +7,10 @@
     <string name="action_retry">إعادة المحاولة</string>
     <string name="action_back_home">العودة إلى الرئيسية</string>
     <string name="loading">جارٍ التحميل…</string>
+    <string name="library_preparing">جارٍ تجهيز المكتبة…</string>
+    <string name="library_preparing_note">يحدث هذا مرة واحدة بعد تثبيت التطبيق أو تحديث مكتبته.</string>
     <string name="error_generic">تعذّر تحميل البيانات</string>
-    <string name="hadith_number">حديث رقم %1$d</string>
+    <string name="hadith_number">حديث رقم %1$s</string>
     <string name="sahabi_label">الصحابي: %1$s</string>
     <string name="badge_matn">المتن</string>
     <string name="badge_sanad">السند</string>
@@ -67,8 +69,8 @@
     <string name="home_review_done_hint">عُد غدًا بإذن الله، أو تقدّم إلى حديث جديد</string>
     <string name="home_review_empty">لا مراجعات بعد؛ تبدأ مراجعاتك حين تحفظ أول حديث</string>
     <string name="home_next_title">المحطة التالية في الحفظ</string>
-    <string name="home_next_number">الحديث رقم %1$d</string>
     <string name="home_next_start">ابدأ حفظ هذا الحديث</string>
+    <string name="home_next_choose_book">اختر كتابًا آخر</string>
     <string name="home_stats_learning">قيد الحفظ</string>
     <string name="home_stats_mastered">متقن</string>
     <string name="home_stats_retention">نسبة التذكّر</string>
@@ -166,13 +168,10 @@
 
     <!-- Narrator graph -->
     <string name="graph_title">شبكة الأسانيد</string>
-    <string name="graph_filter_all">كل الأحاديث</string>
-    <string name="graph_filter_studied">المحفوظة فقط</string>
     <string name="graph_legend_pivot">مدار</string>
     <string name="graph_legend_normal">راوٍ</string>
     <string name="graph_legend_edge">الخط الأسمك: أحاديث أكثر</string>
     <string name="graph_reset_view">ملاءمة العرض</string>
-    <string name="graph_empty">لا توجد أسانيد لعرضها</string>
     <string name="graph_empty_studied">لم تحفظ أي حديث بعد</string>
     <string name="graph_node_cd">%1$s، %2$s</string>
     <string name="graph_node_pivot_cd">%1$s، %2$s، مدار</string>
@@ -185,7 +184,6 @@
     <string name="narrator_stat_error_rate">نسبة الخطأ</string>
     <string name="narrator_hadiths_title">أحاديثك عبر هذا الراوي</string>
     <string name="narrator_page_title">الراوي</string>
-    <string name="narrator_bio_title">نبذة عن الراوي</string>
     <string name="narrator_hadiths_empty">لا توجد أحاديث تمر بهذا الراوي</string>
     <string name="narrator_review_pivot">راجع أحاديث هذا المدار</string>
     <string name="narrator_review_normal">راجع أحاديث هذا الراوي</string>
@@ -237,8 +235,8 @@
     <string name="library_hadiths_label">الأحاديث</string>
     <string name="library_group_size">%1$s · %2$s</string>
     <string name="library_group_empty">لا أحاديث في هذا القسم بعد</string>
-    <string name="library_more_title">قريبًا بإذن الله</string>
-    <string name="library_more_body">ستُضاف كتب أخرى من كتب السنّة في التحديثات القادمة.</string>
+    <string name="library_new_from_here">خذ الأحاديث الجديدة من هذا الكتاب</string>
+    <string name="library_new_comes_from_here">الأحاديث الجديدة تأتيك من هذا الكتاب</string>
     <string name="library_no_results">لا نتائج لـ «%1$s» في «%2$s»</string>
     <string name="library_no_results_hint">جرّب كلمة أخرى، أو جزءًا أقصر من الحديث.</string>
     <string name="progress_new">جديد</string>
@@ -253,12 +251,8 @@
     <string name="study_sanad_hide">إخفاء السند</string>
     <string name="study_sanad_hint">من المصنّف إلى الصحابي، والمدار مُبرَز</string>
     <string name="study_sanad_compiler">المصنّف</string>
-    <string name="study_sanad_source">السند من: %1$s</string>
     <string name="study_sanad_short_note">يُعرض هذا الحديث بالصحابي وحده، إذ لم نجد في مصدر الأسانيد روايةً يمكن تتبّع سندها كاملًا إلى الصحابي.</string>
     <string name="study_sahabi_title">الصحابي الراوي</string>
-    <string name="study_bio_title">نبذة عن الصحابي</string>
-    <string name="study_bio_show">اقرأ</string>
-    <string name="study_bio_hide">إخفاء</string>
     <string name="study_takhrij">التخريج: %1$s</string>
     <string name="study_grade">الدرجة: %1$s</string>
     <string name="study_chapter">الباب: %1$s</string>
@@ -269,7 +263,7 @@
     <string name="study_tashkeel_show">إظهار التشكيل على المتن</string>
     <string name="study_copy">نسخ</string>
     <string name="study_copied">تم النسخ</string>
-    <string name="study_copy_citation">— %1$s، حديث رقم %2$d</string>
+    <string name="study_copy_citation">— %1$s، حديث رقم %2$s</string>
     <string name="study_start">أضف إلى وِرد الحفظ</string>
     <string name="study_start_hint">ستحفظ متنه ثم سنده، ويدخل في جدول مراجعاتك.</string>
     <string name="study_starting">جارٍ الإضافة…</string>
@@ -312,7 +306,6 @@
 • تاريخ النسخة: %3$s
 
 سيحلّ هذا محلّ تقدمك الحالي كله.</string>
-    <string name="settings_import_skipped">لن يُستعاد تقدّمك في %1$d من الأحاديث، لأنها من كتب لم تعد في التطبيق.</string>
     <string name="settings_import_confirm">استعادة</string>
     <string name="settings_msg_exported">تم حفظ النسخة الاحتياطية</string>
     <string name="settings_msg_export_failed">تعذّر حفظ الملف، جرّب موقعًا آخر</string>
@@ -322,6 +315,7 @@
     <string name="settings_err_not_backup">هذا الملف ليس نسخة احتياطية من متقن - حديث</string>
     <string name="settings_err_corrupt">ملف النسخة تالف أو معدَّل ولا يمكن قراءته</string>
     <string name="settings_err_newer">أُنشئت هذه النسخة بإصدار أحدث من التطبيق (الصيغة %1$d)، حدّث التطبيق ثم أعد المحاولة</string>
+    <string name="settings_err_old">هذه النسخة من إصدار قديم سبق مكتبة الأحاديث الجديدة، فلا يمكن استعادتها</string>
     <string name="settings_err_unknown">تشير النسخة إلى أحاديث أو رواة غير موجودين في هذا الإصدار، حدّث التطبيق إلى أحدث إصدار</string>
     <string name="settings_err_too_large">الملف أكبر من أن يكون نسخة احتياطية</string>
     <string name="settings_err_unreadable">تعذّرت قراءة الملف</string>
@@ -361,11 +355,11 @@
     <string name="layer_terms_locked_hint">ثبّت السند لفتح صيغ الأداء والضبط</string>
     <string name="layer_unlock_title_2">تم فتح شجرة السند</string>
     <string name="layer_unlock_title_3">تم فتح صيغ الأداء والضبط</string>
-    <string name="layer_unlock_body_2">أتقنت لبّ الحديث رقم %1$d؛ صار سنده وتدريباته متاحة لك.</string>
-    <string name="layer_unlock_body_3">ثبت سند الحديث رقم %1$d؛ ستُسأل الآن عن صيغ أدائه وتُبرَز لك أضعف حلقاته.</string>
+    <string name="layer_unlock_body_2">أتقنت لبّ الحديث رقم %1$s؛ صار سنده وتدريباته متاحة لك.</string>
+    <string name="layer_unlock_body_3">ثبت سند الحديث رقم %1$s؛ ستُسأل الآن عن صيغ أدائه وتُبرَز لك أضعف حلقاته.</string>
     <string name="layer_unlock_dismiss">حسنًا</string>
     <string name="layer_unlock_summary_title">طبقات فُتحت في هذه الجلسة</string>
-    <string name="layer_unlock_summary_item">الحديث رقم %1$d: %2$s</string>
+    <string name="layer_unlock_summary_item">الحديث رقم %1$s: %2$s</string>
     <string name="review_tashkeel_hide">إخفاء التشكيل</string>
     <string name="review_tashkeel_show">إظهار التشكيل</string>
     <string name="review_tashkeel_hint">استحضر ضبط الكلمات أيضًا، ثم أظهر التشكيل لتتحقق</string>
@@ -436,7 +430,6 @@
     <string name="settings_section_study">الدراسة</string>
     <string name="settings_unlock_all">تجاوز التدرج (طالب علم متقدم)</string>
     <string name="settings_unlock_all_hint">تُفتح شجرة السند وصيغ الأداء على كل الأحاديث فورًا دون انتظار ثبات المتن. يناسب من تمرّس بالحديث.</string>
-    <string name="narrator_also_known">يُعرف أيضًا بـ: %1$s</string>
     <!-- Sanad drill suite -->
     <string name="drill_order_chain">ترتيب السند</string>
     <string name="drills_short_none">سند هذا الحديث راوٍ واحد، فلا تمارين عليه</string>
@@ -582,13 +575,6 @@
     <string name="settings_msg_account_deleted">حُذف تقدّمك المحفوظ وحسابك. تقدّمك على هذا الهاتف باقٍ.</string>
     <string name="settings_msg_account_delete_failed">تعذّر الحذف. اختر الحساب نفسه وتأكد من الاتصال بالإنترنت ثم أعد المحاولة.</string>
     <string name="settings_msg_account_deleted_partly">حُذف تقدّمك من الحساب، لكن تعذّر حذف الحساب نفسه، فخرجتَ منه. ادخل وأعد المحاولة.</string>
-    <string name="settings_section_library">المكتبة</string>
-    <string name="settings_library_update">تحديث المكتبة</string>
-    <string name="settings_library_never">لم يُبحث عن جديد الأحاديث بعد. اضغط للتحقق الآن.</string>
-    <string name="settings_library_current">المكتبة محدَّثة، وآخر فحص: %1$s. اضغط للتحقق الآن.</string>
-    <string name="settings_library_updated">آخر تحديث للمكتبة: %1$s. اضغط للتحقق من جديد.</string>
-    <string name="settings_library_checking">جارٍ البحث عن تحديث…</string>
-    <string name="settings_library_failed">تعذّر الاتصال. سنعيد المحاولة لاحقًا، أو اضغط للمحاولة الآن.</string>
     <string name="settings_sync">مزامنة الآن</string>
     <string name="settings_sync_never">لم يُحفظ تقدّمك في الحساب بعد. اضغط للمزامنة.</string>
     <string name="settings_sync_last">آخر مزامنة: %1$s. اضغط للمزامنة الآن.</string>

@@ -50,7 +50,7 @@ import kotlinx.coroutines.launch
 
 data class HadithDetailsUi(
     val hadithId: Long,
-    val hadithNumber: Int,
+    val hadithNumber: String,
     val sourceBook: String,
     val chapter: String,
     val grade: String,

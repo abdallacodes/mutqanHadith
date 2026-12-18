@@ -46,7 +46,7 @@ class BookTestTest {
 
     private val now = 1_700_000_000_000L
     private val scheduler = DualDecayScheduler()
-    private val hadiths = FakeHadithRepository((1L..12L).map { hadith(it, listOf(narrator(1, "عمر", tier = "صحابي")), position = it.toInt()) })
+    private val hadiths = FakeHadithRepository((1L..12L).map { hadith(it, listOf(narrator(1, "عمر", tier = "صحابي")), position = it) })
     private val reviews = FakeReviewRepository().also { r -> hadiths.seenIds = { r.mastery.keys } }
     private val placement = PlacementUseCase(hadiths, reviews, scheduler, InMemoryStudyPreferences()) { now }
 

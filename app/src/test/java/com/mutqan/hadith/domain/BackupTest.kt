@@ -7,10 +7,12 @@ import com.mutqan.hadith.data.backup.ContentResolverBackupFileStore
 import com.mutqan.hadith.data.db.MutqanDatabase
 import com.mutqan.hadith.data.entity.MasteryRecordEntity
 import com.mutqan.hadith.data.entity.NarratorReviewEventEntity
+import com.mutqan.hadith.data.library.LibraryDatabase
+import com.mutqan.hadith.data.library.LibraryFixture
+import com.mutqan.hadith.data.library.LibraryReader
+import com.mutqan.hadith.data.repository.LibraryHadithRepository
 import com.mutqan.hadith.data.repository.RoomBackupRepository
-import com.mutqan.hadith.data.repository.RoomHadithRepository
 import com.mutqan.hadith.data.repository.RoomReviewRepository
-import com.mutqan.hadith.data.seed.SeedLoader
 import com.mutqan.hadith.domain.backup.BackupCodec
 import com.mutqan.hadith.domain.backup.BackupException
 import com.mutqan.hadith.domain.backup.ExportUserDataUseCase
@@ -34,17 +36,17 @@ import java.io.FileNotFoundException
 import java.time.ZoneOffset
 
 /**
- * Backup, restore and reset, end to end against a real (in-memory) Room database seeded with the
- * Forty Hadith. org.json needs the Android runtime, hence Robolectric.
+ * Backup, restore and reset, end to end against a real (in-memory) Room database for the progress and the library
+ * fixture for the hadiths and narrators it refers to. org.json needs the Android runtime, hence Robolectric.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
 class BackupTest {
 
     private val context: Context = ApplicationProvider.getApplicationContext()
-    private val seed = SeedLoader.load(context)
-    private val seededCounts = seed.hadiths.size to seed.narrators.size
     private lateinit var db: MutqanDatabase
+    private lateinit var library: LibraryDatabase
+    private lateinit var reader: LibraryReader
     private lateinit var backup: RoomBackupRepository
     private var clock = 1_760_000_000_000L
 
@@ -55,39 +57,47 @@ class BackupTest {
     @Before
     fun setUp() {
         db = MutqanDatabase.builder(context, name = null).allowMainThreadQueries().build()
-        backup = RoomBackupRepository(db)
+        library = LibraryFixture.open(context)
+        reader = LibraryReader(library.libraryDao())
+        backup = RoomBackupRepository(db, reader)
         export = ExportUserDataUseCase(backup, { clock }, { ZoneOffset.UTC })
         importer = ImportUserDataUseCase(backup)
         reset = ResetProgressUseCase(backup)
     }
 
     @After
-    fun tearDown() = db.close()
+    fun tearDown() {
+        db.close()
+        library.close()
+    }
 
     /** Values chosen to expose rounding: floats that are not exact in decimal, longs past 2^53, nulls, extremes. */
     private val awkwardMastery = listOf(
-        MasteryRecordEntity(11, 0.1f, 365f, 1_700_000_000_123L, null, 1_700_086_400_000L, 7),
-        MasteryRecordEntity(12, 0f, 1.0E-4f, null, 1_700_000_000_000L, 0L, 0),
-        MasteryRecordEntity(13, 3.3333333f, 12.345679f, Long.MAX_VALUE - 1, 9_007_199_254_740_993L, Long.MAX_VALUE, Int.MAX_VALUE),
-        MasteryRecordEntity(20, 89.99999f, 0.20000002f, 1L, 2L, 3L, 1),
+        MasteryRecordEntity(H1, 0.1f, 365f, 1_700_000_000_123L, null, 1_700_086_400_000L, 7),
+        MasteryRecordEntity(H2, 0f, 1.0E-4f, null, 1_700_000_000_000L, 0L, 0),
+        MasteryRecordEntity(H3, 3.3333333f, 12.345679f, Long.MAX_VALUE - 1, 9_007_199_254_740_993L, Long.MAX_VALUE, Int.MAX_VALUE),
+        MasteryRecordEntity(H4, 89.99999f, 0.20000002f, 1L, 2L, 3L, 1),
     )
+
+    // Narrators of the fixture.
+    private val narratorIds = listOf(469L, 488L, 490L)
 
     private fun events(narrators: List<Long>) = listOf(
-        NarratorReviewEventEntity(id = 7, hadithId = 11, narratorId = narrators[0], reviewedAt = 1_700_000_000_123L, succeeded = true),
-        NarratorReviewEventEntity(id = 8, hadithId = 11, narratorId = narrators[1], reviewedAt = 1_700_000_000_123L, succeeded = false),
-        NarratorReviewEventEntity(id = 1_000, hadithId = 13, narratorId = narrators[2], reviewedAt = 9_007_199_254_740_993L, succeeded = false),
-        NarratorReviewEventEntity(id = 4_000_000_000L, hadithId = 20, narratorId = narrators[0], reviewedAt = Long.MAX_VALUE, succeeded = true),
+        NarratorReviewEventEntity(id = 7, hadithId = H1, narratorId = narrators[0], reviewedAt = 1_700_000_000_123L, succeeded = true),
+        NarratorReviewEventEntity(id = 8, hadithId = H1, narratorId = narrators[1], reviewedAt = 1_700_000_000_123L, succeeded = false),
+        NarratorReviewEventEntity(id = 1_000, hadithId = H3, narratorId = narrators[2], reviewedAt = 9_007_199_254_740_993L, succeeded = false),
+        NarratorReviewEventEntity(id = 4_000_000_000L, hadithId = H4, narratorId = narrators[0], reviewedAt = Long.MAX_VALUE, succeeded = true),
     )
-
-    private fun narratorIds() = runBlocking { db.narratorDao().getAll().map { it.id } }
 
     private fun seedUserData(): UserData = runBlocking {
         db.masteryDao().upsertAll(awkwardMastery)
-        db.reviewHistoryDao().insertAll(events(narratorIds()))
+        db.reviewHistoryDao().insertAll(events(narratorIds))
         backup.readUserData()
     }
 
-    private fun counts() = runBlocking { db.hadithDao().count() to db.narratorDao().getAll().size }
+    private val hadiths get() = LibraryHadithRepository(reader, db)
+
+    private fun libraryRows() = runBlocking { hadiths.getWithSanad(LibraryFixture.ALL_HADITHS) to reader.groups() }
 
     // -- Round trip -------------------------------------------------------------------------
 
@@ -130,7 +140,7 @@ class BackupTest {
         val root = JSONObject(first.json)
 
         assertEquals("mutqan-hadith-backup", root.getString("format"))
-        assertEquals(1, root.getInt("version"))
+        assertEquals(2, root.getInt("version"))
         assertEquals(clock, root.getLong("exportedAt"))
         assertEquals(4, root.getJSONArray("masteryRecords").length())
         assertEquals(4, root.getJSONArray("narratorReviewEvents").length())
@@ -155,9 +165,9 @@ class BackupTest {
         val exported = export().json
 
         // Progress made after the backup was taken.
-        db.masteryDao().upsert(MasteryRecordEntity(15, 9f, 9f, 5L, 5L, 5L, 5))
+        db.masteryDao().upsert(MasteryRecordEntity(LibraryFixture.BUKHARI_8, 9f, 9f, 5L, 5L, 5L, 5))
         db.masteryDao().upsert(awkwardMastery[0].copy(repetitionCount = 99))
-        db.reviewHistoryDao().insertAll(listOf(NarratorReviewEventEntity(hadithId = 15, narratorId = narratorIds()[0], reviewedAt = 5L, succeeded = false)))
+        db.reviewHistoryDao().insertAll(listOf(NarratorReviewEventEntity(hadithId = LibraryFixture.BUKHARI_8, narratorId = narratorIds[0], reviewedAt = 5L, succeeded = false)))
 
         importer(exported)
 
@@ -166,17 +176,15 @@ class BackupTest {
 
     @Test
     fun theLibraryIsUntouchedByRestoreAndReset() = runBlocking {
-        val library = RoomHadithRepository(db).getAll()
+        val before = libraryRows()
         seedUserData()
         val exported = export().json
 
         reset()
-        assertEquals(seededCounts, counts())
-        assertEquals(library, RoomHadithRepository(db).getAll())
+        assertEquals(before, libraryRows())
 
         importer(exported)
-        assertEquals(seededCounts, counts())
-        assertEquals(library, RoomHadithRepository(db).getAll())
+        assertEquals(before, libraryRows())
     }
 
     // -- Reset ------------------------------------------------------------------------------
@@ -184,12 +192,13 @@ class BackupTest {
     @Test
     fun resetReturnsEveryHadithToUnseen() = runBlocking {
         seedUserData()
-        assertEquals(seed.hadiths.size - awkwardMastery.size, RoomHadithRepository(db).getUnseen().size)
+        val total = LibraryFixture.ALL_HADITHS.size
+        assertEquals(total - awkwardMastery.size, hadiths.getUnseen().size)
 
         reset()
 
         assertEquals(UserData.Empty, backup.readUserData())
-        assertEquals(seed.hadiths.size, RoomHadithRepository(db).getUnseen().size)
+        assertEquals(total, hadiths.getUnseen().size)
         assertTrue(RoomReviewRepository(db).getNarratorOutcomeTotals().isEmpty())
         assertTrue(RoomReviewRepository(db).getReviewTimestamps().isEmpty())
     }
@@ -198,7 +207,7 @@ class BackupTest {
     fun resetOnAFreshInstallIsHarmless() = runBlocking {
         reset()
         assertEquals(UserData.Empty, backup.readUserData())
-        assertEquals(seededCounts, counts())
+        assertEquals(LibraryFixture.ALL_HADITHS.size, hadiths.getUnseen().size)
     }
 
     // -- Validation and atomicity -----------------------------------------------------------
@@ -219,7 +228,7 @@ class BackupTest {
     fun aBackupOfUnknownNarratorsIsRefusedAndNothingChanges() = runBlocking {
         val before = seedUserData()
         val foreign = BackupCodec.encode(
-            UserData(emptyList(), listOf(NarratorReviewEventEntity(id = 1, hadithId = 11, narratorId = 424_242, reviewedAt = 1L, succeeded = true))),
+            UserData(emptyList(), listOf(NarratorReviewEventEntity(id = 1, hadithId = H1, narratorId = 424_242, reviewedAt = 1L, succeeded = true))),
             clock,
         )
 
@@ -231,39 +240,23 @@ class BackupTest {
     }
 
     @Test
-    fun aBackupWithProgressOnRetiredHadithsRestoresTheRestAndCountsWhatItSkipped() = runBlocking {
-        val kept = awkwardMastery[0]
-        val written = BackupCodec.encode(
-            UserData(
-                // Sahih al-Bukhari 1 and 'Umdat al-Ahkam 5 were in the catalog until it was cut down to the Forty Hadith.
-                listOf(kept, kept.copy(hadithId = 1), kept.copy(hadithId = 1005)),
-                listOf(
-                    NarratorReviewEventEntity(id = 1, hadithId = 1, narratorId = narratorIds()[0], reviewedAt = 1L, succeeded = true),
-                    NarratorReviewEventEntity(id = 2, hadithId = 11, narratorId = narratorIds()[0], reviewedAt = 2L, succeeded = true),
-                ),
-            ),
-            clock,
-        )
-
-        val prepared = importer.prepare(written)
-
-        assertEquals(2, prepared.skippedHadiths)
-        assertEquals(1, prepared.masteryCount)
-        assertEquals(1, prepared.eventCount)
-        importer.apply(prepared)
-        assertEquals(listOf(11L), backup.readUserData().mastery.map { it.hadithId })
-        assertEquals(listOf(2L), backup.readUserData().events.map { it.id })
-    }
-
-    @Test
-    fun aHadithTheCatalogNeverHadIsStillRefusedBesideRetiredOnes() = runBlocking {
+    fun aBackupMixingKnownAndUnknownHadithsIsRefusedWhole() = runBlocking {
         val before = seedUserData()
-        val foreign = BackupCodec.encode(UserData(listOf(awkwardMastery[0].copy(hadithId = 1), awkwardMastery[1].copy(hadithId = 999)), emptyList()), clock)
+        val foreign = BackupCodec.encode(UserData(listOf(awkwardMastery[0], awkwardMastery[1].copy(hadithId = 999)), emptyList()), clock)
 
         val error = assertThrows(BackupException.UnknownContent::class.java) { runBlocking { importer(foreign) } }
 
         assertEquals(1, error.missingHadiths)
         assertEquals(before, backup.readUserData())
+    }
+
+    @Test
+    fun aBackupOfTheOldCatalogIsRefusedAsAnOldFormat() {
+        val old = JSONObject(BackupCodec.encode(UserData(awkwardMastery, emptyList()), clock)).put("version", 1).toString()
+
+        val error = assertThrows(BackupException.OldFormat::class.java) { runBlocking { importer.prepare(old) } }
+
+        assertEquals(1, error.found)
     }
 
     @Test
@@ -286,11 +279,12 @@ class BackupTest {
     @Test
     fun aFailureWhileWritingRollsTheWholeRestoreBack() = runBlocking {
         val before = seedUserData()
-        // Bypasses the use case's checks on purpose: the second table's insert violates a foreign key
+        // Bypasses the use case's checks on purpose: the second table's insert repeats a primary key
         // after the first table was already replaced, which only a transaction can undo.
+        val event = NarratorReviewEventEntity(id = 1, hadithId = H2, narratorId = narratorIds[0], reviewedAt = 1L, succeeded = true)
         val broken = UserData(
-            mastery = listOf(MasteryRecordEntity(12, 5f, 5f, 5L, 5L, 5L, 5)),
-            events = listOf(NarratorReviewEventEntity(id = 1, hadithId = 999, narratorId = narratorIds()[0], reviewedAt = 1L, succeeded = true)),
+            mastery = listOf(MasteryRecordEntity(H2, 5f, 5f, 5L, 5L, 5L, 5)),
+            events = listOf(event, event),
         )
 
         runCatching { backup.replaceUserData(broken) }.also { assertTrue("the bad insert must fail", it.isFailure) }
@@ -326,7 +320,7 @@ class BackupTest {
         val data = UserData(awkwardMastery.reversed(), events(listOf(1, 2, 3)).reversed())
         val decoded = BackupCodec.decode(BackupCodec.encode(data, 42L))
 
-        assertEquals(1, decoded.formatVersion)
+        assertEquals(2, decoded.formatVersion)
         assertEquals(42L, decoded.exportedAt)
         assertEquals(awkwardMastery.sortedBy { it.hadithId }, decoded.data.mastery)
         assertEquals(events(listOf(1, 2, 3)).sortedBy { it.id }, decoded.data.events)
@@ -348,15 +342,15 @@ class BackupTest {
     @Test
     fun aNewerFormatIsRefusedWithBothVersions() {
         val error = assertThrows(BackupException.UnsupportedVersion::class.java) {
-            BackupCodec.decode(sampleJson().put("version", 2).toString())
+            BackupCodec.decode(sampleJson().put("version", 3).toString())
         }
-        assertEquals(2, error.found)
-        assertEquals(1, error.supported)
+        assertEquals(3, error.found)
+        assertEquals(2, error.supported)
     }
 
     @Test
     fun malformedFieldsAreRejectedInsteadOfCoerced() {
-        assertRejected<BackupException.Corrupt> { put("version", "1") }
+        assertRejected<BackupException.Corrupt> { put("version", "2") }
         assertRejected<BackupException.Corrupt> { put("version", 0) }
         assertRejected<BackupException.Corrupt> { put("exportedAt", -1) }
         assertRejected<BackupException.Corrupt> { remove("masteryRecords") }
@@ -391,8 +385,8 @@ class BackupTest {
     @Test
     fun aNullLastReviewIsKeptNull() {
         val decoded = BackupCodec.decode(sampleJson().toString())
-        assertNull(decoded.data.mastery.first { it.hadithId == 11L }.sanadLastReviewedAt)
-        assertNull(decoded.data.mastery.first { it.hadithId == 12L }.matnLastReviewedAt)
+        assertNull(decoded.data.mastery.first { it.hadithId == H1 }.sanadLastReviewedAt)
+        assertNull(decoded.data.mastery.first { it.hadithId == H2 }.matnLastReviewedAt)
     }
 
     // -- File names and files ---------------------------------------------------------------
@@ -431,5 +425,12 @@ class BackupTest {
             runBlocking { ContentResolverBackupFileStore(context.contentResolver).read(Uri.fromFile(File(context.cacheDir, "nope.json")).toString()) }
         }
         Unit
+    }
+
+    private companion object {
+        const val H1 = LibraryFixture.BUKHARI_1
+        const val H2 = LibraryFixture.BUKHARI_2
+        const val H3 = LibraryFixture.BUKHARI_3
+        const val H4 = LibraryFixture.BUKHARI_4_NO_CHAIN
     }
 }

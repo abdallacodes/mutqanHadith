@@ -11,8 +11,7 @@ import com.mutqan.hadith.data.text.ArabicNormalizer
  * - [displayName] is the name that is left, for showing;
  * - [key] is the form two spellings of one name share: no tashkeel, one hamza, «ابن» as «بن», «عبدالله» as «عبد الله».
  *
- * Which different names are one person is not decided here: that is the curated [NarratorAliases] table. A key only
- * makes the lookup in it tolerant of spelling and grammar.
+ * Which different names are one person is not decided here: the library's narrator ids say it.
  */
 object NarratorNormalizer {
 

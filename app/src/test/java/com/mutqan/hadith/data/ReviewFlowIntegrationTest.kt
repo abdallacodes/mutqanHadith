@@ -3,9 +3,10 @@ package com.mutqan.hadith.data
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import com.mutqan.hadith.data.db.MutqanDatabase
-import com.mutqan.hadith.data.entity.HadithEntity
-import com.mutqan.hadith.data.entity.SanadEdgeEntity
-import com.mutqan.hadith.data.repository.RoomHadithRepository
+import com.mutqan.hadith.data.library.LibraryDatabase
+import com.mutqan.hadith.data.library.LibraryFixture
+import com.mutqan.hadith.data.library.LibraryReader
+import com.mutqan.hadith.data.repository.LibraryHadithRepository
 import com.mutqan.hadith.data.repository.RoomReviewRepository
 import com.mutqan.hadith.domain.model.ReviewRating.EASY
 import com.mutqan.hadith.domain.model.ReviewRating.GOOD
@@ -24,12 +25,13 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
-/** The Phase 2 use cases wired to the real Room repositories and the seeded Forty Hadith. */
+/** The Phase 2 use cases wired to the real Room repositories and the library fixture. */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
 class ReviewFlowIntegrationTest {
 
     private lateinit var db: MutqanDatabase
+    private lateinit var library: LibraryDatabase
     private var clock = 1_700_000_000_000L
 
     private lateinit var submit: SubmitReviewUseCase
@@ -40,7 +42,8 @@ class ReviewFlowIntegrationTest {
     fun setUp() {
         val context = ApplicationProvider.getApplicationContext<Context>()
         db = MutqanDatabase.builder(context, name = null).allowMainThreadQueries().build()
-        val hadiths = RoomHadithRepository(db)
+        library = LibraryFixture.open(context)
+        val hadiths = LibraryHadithRepository(LibraryReader(library.libraryDao()), db)
         val reviews = RoomReviewRepository(db)
         val scheduler = DualDecayScheduler()
         submit = SubmitReviewUseCase(hadiths, reviews, scheduler) { clock }
@@ -49,21 +52,16 @@ class ReviewFlowIntegrationTest {
     }
 
     @After
-    fun tearDown() = db.close()
+    fun tearDown() {
+        db.close()
+        library.close()
+    }
 
     @Test
     fun reviewCycle_persistsSchedulesAndSurfacesTheWeakNarrator() = runBlocking {
-        // The Forty Hadith have the Companion alone for a chain, so this one is given a chain of three out of the seed's narrators.
-        val yahya = 16L
-        db.hadithDao().insertWithSanad(
-            HadithEntity(100, "نص", "نص", "كتاب", 100, "باب", "صحيح", "جامع", takhrij = "رواه مسلم", sahabi = "أبو سعيد الخدري", level = 2),
-            listOf(
-                SanadEdgeEntity(hadithId = 100, narratorId = 12, orderIndex = 0, transmissionTerm = "حدثنا"),
-                SanadEdgeEntity(hadithId = 100, narratorId = yahya, orderIndex = 1, transmissionTerm = "أخبرنا"),
-                SanadEdgeEntity(hadithId = 100, narratorId = 29, orderIndex = 2, transmissionTerm = "عن"),
-            ),
-        )
-        val niyyah = db.hadithDao().getHadithWithSanad(100)!!
+        // Bukhari 1 has a chain of six; the learner keeps losing Yahya ibn Saeed in the middle of it.
+        val yahya = 8272L
+        val niyyah = LibraryHadithRepository(LibraryReader(library.libraryDao()), db).getWithSanad(LibraryFixture.BUKHARI_1)!!
 
         assertTrue(getDue().isEmpty())
 
@@ -93,8 +91,8 @@ class ReviewFlowIntegrationTest {
     }
 
     @Test
-    fun dueQueue_ordersSeededHadithsByUrgency() = runBlocking {
-        val ids = db.hadithDao().getAllWithSanad().take(3).map { it.hadith.id }
+    fun dueQueue_ordersLibraryHadithsByUrgency() = runBlocking {
+        val ids = listOf(LibraryFixture.BUKHARI_1, LibraryFixture.BUKHARI_2, LibraryFixture.BUKHARI_3)
         submit(ids[0], EASY, EASY)
         submit(ids[1], HARD, HARD)
         submit(ids[2], GOOD, GOOD)
@@ -107,15 +105,5 @@ class ReviewFlowIntegrationTest {
         assertEquals(ids[1], due.first().hadith.hadith.id)
         assertEquals(ids[0], due.last().hadith.hadith.id)
         assertEquals(due.sortedBy { it.retrievability.weakest }.map { it.hadith.hadith.id }, due.map { it.hadith.hadith.id })
-    }
-
-    @Test
-    fun deletingAHadith_cascadesToItsReviewHistory() = runBlocking {
-        val id = db.hadithDao().getAllWithSanad().first().hadith.id
-        submit(id, GOOD, GOOD)
-        db.openHelper.writableDatabase.execSQL("DELETE FROM hadith WHERE id = $id")
-
-        assertEquals(null, db.masteryDao().getByHadithId(id))
-        assertTrue(db.reviewHistoryDao().getOutcomeCounts(id).isEmpty())
     }
 }
