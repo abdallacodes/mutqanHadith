@@ -1,6 +1,9 @@
 package com.mutqan.hadith.ui.common
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -71,8 +74,32 @@ fun MarginNote(
     modifier: Modifier = Modifier,
     color: Color = MaterialTheme.colorScheme.onSurfaceVariant,
 ) {
-    val text = parts.filter { it.isNotBlank() }.joinToString(MARGIN_SEPARATOR)
-    if (text.isNotEmpty()) Text(text, style = MarginNoteStyle, color = color, modifier = modifier)
+    MarginLine(parts.filter { it.isNotBlank() }.map { MarginItem(it, color) }, modifier)
+}
+
+/** One fact of a margin line, in its own colour (red ink for "due"). */
+data class MarginItem(val text: String, val color: Color, val emphasis: Boolean = false)
+
+/**
+ * The facts of a margin line as separate words joined by middle dots. A fact that does not fit moves whole to the next
+ * line, never breaking inside a word, and each stays its own text for screen readers and tests.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun MarginLine(items: List<MarginItem>, modifier: Modifier = Modifier) {
+    if (items.isEmpty()) return
+    val dot = MaterialTheme.colorScheme.outline
+    FlowRow(modifier, horizontalArrangement = Arrangement.spacedBy(6.dp), itemVerticalAlignment = Alignment.CenterVertically) {
+        items.forEachIndexed { i, item ->
+            Text(
+                item.text,
+                style = MarginNoteStyle,
+                color = item.color,
+                fontWeight = if (item.emphasis) FontWeight.Medium else null,
+            )
+            if (i < items.lastIndex) Text("·", style = MarginNoteStyle, color = dot, modifier = Modifier.clearAndSetSemantics {})
+        }
+    }
 }
 
 const val MARGIN_SEPARATOR = "  ·  "

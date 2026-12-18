@@ -168,7 +168,8 @@ class SettingsAnalyticsScreensTest {
         showAnalytics(UiState.Success(empty))
 
         compose.onNodeWithText("ابدأ أول مراجعة لتظهر هنا إحصائياتك").assertExists()
-        compose.onNodeWithText("ابدأ سلسلتك اليوم").assertExists()
+        // No streak, no streak card: it shows once there is one.
+        compose.onNodeWithText("ابدأ سلسلتك اليوم").assertDoesNotExist()
         compose.onAllNodesWithText("لم يُراجع بعد").assertCountEquals(2)
         compose.onNodeWithText("0 من 10 متقن").assertExists()
         compose.onNodeWithText("لا يوجد بعد راوٍ تكرّر خطؤك فيه. ستظهر هنا أكثر الأسماء تفلّتًا من ذاكرتك بعد بضع مراجعات.").assertExists()

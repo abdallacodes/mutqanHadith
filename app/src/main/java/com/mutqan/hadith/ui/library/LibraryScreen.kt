@@ -9,6 +9,8 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.withStyle
 import com.mutqan.hadith.ui.common.MARGIN_SEPARATOR
 import com.mutqan.hadith.ui.common.MarginNote
+import com.mutqan.hadith.ui.common.MarginLine
+import com.mutqan.hadith.ui.common.MarginItem
 import com.mutqan.hadith.ui.common.RubricHeading
 import com.mutqan.hadith.ui.common.RubricHeadingStyle
 import com.mutqan.hadith.ui.theme.MarginNoteStyle
@@ -339,18 +341,9 @@ private fun StatusChips(status: LibraryStatus, dueCount: Int) {
         stringResource(R.string.library_status_count, stringResource(HadithProgress.LEARNING.labelRes()), status.learning),
         stringResource(R.string.library_status_count, stringResource(HadithProgress.MASTERED.labelRes()), status.mastered),
     )
+    val soft = MaterialTheme.colorScheme.onSurfaceVariant
     val due = if (dueCount > 0) stringResource(R.string.library_status_count, stringResource(R.string.badge_due), dueCount) else null
-    Text(
-        buildAnnotatedString {
-            append(parts.joinToString(MARGIN_SEPARATOR))
-            if (due != null) {
-                append(MARGIN_SEPARATOR)
-                withStyle(SpanStyle(color = rubric, fontWeight = FontWeight.Medium)) { append(due) }
-            }
-        },
-        style = MarginNoteStyle,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-    )
+    MarginLine(parts.map { MarginItem(it, soft) } + listOfNotNull(due?.let { MarginItem(it, rubric, emphasis = true) }))
 }
 
 /** A book or a section on the list: its name, how much is in it and how far the user has come through all of it. */
@@ -478,7 +471,6 @@ fun ProgressBadge(progress: HadithProgress, mastery: Float?, modifier: Modifier 
             fontWeight = FontWeight.Medium,
             color = if (progress == HadithProgress.NEW) MaterialTheme.colorScheme.onSurfaceVariant else color,
             maxLines = 1,
-            softWrap = false,
         )
         if (progress != HadithProgress.NEW && mastery != null) {
             Text(
@@ -486,7 +478,6 @@ fun ProgressBadge(progress: HadithProgress, mastery: Float?, modifier: Modifier 
                 style = MarginNoteStyle,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
-                softWrap = false,
             )
         }
     }

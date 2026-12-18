@@ -385,7 +385,6 @@ class LayeredScreensTest {
         compose.onNodeWithText("الراوي المفقود").assertDoesNotExist()
         // Only the matn counts toward how well it is remembered while the chain is not asked for.
         compose.onNodeWithText("المتن 90٪").assertExists()
-        compose.onNodeWithText("90٪").assertExists()
     }
 
     @Test
@@ -403,7 +402,6 @@ class LayeredScreensTest {
         compose.onNodeWithText("التقدّم نحو فتح صيغ الأداء: 50٪").assertExists()
         compose.onNodeWithText("تُفتح تدريبات هذا الحديث بعد أن تُتقن لبّه").assertDoesNotExist()
         compose.onNodeWithText("المتن 90٪ · السند 60٪").assertExists()
-        compose.onNodeWithText("60٪").assertExists() // the weaker of the two decides
 
         compose.onNodeWithText("بناء السند").assertIsEnabled().performClick()
         compose.onNodeWithText("الراوي المفقود").assertIsEnabled().performClick()

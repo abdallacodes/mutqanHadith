@@ -365,10 +365,10 @@ class DailyDashboardScreensTest {
         compose.onNodeWithText("شبكة الرواة").performClick()
         compose.onNodeWithText("تحليلات الإتقان").performClick()
         compose.onNodeWithText("سجل الذاكرة").performClick()
-        compose.onNodeWithText("الإعدادات").performClick()
+        // The settings are the gear's alone: the redesign dropped the card that repeated it.
         compose.onNodeWithContentDescription("الإعدادات").performClick()
 
-        assertEquals(listOf("graph", "analytics", "analytics", "settings", "settings"), calls)
+        assertEquals(listOf("graph", "analytics", "analytics", "settings"), calls)
     }
 
     @Test
@@ -381,7 +381,8 @@ class DailyDashboardScreensTest {
         )
         showInsights(UiState.Success(empty))
 
-        compose.onNodeWithText("ابدأ سلسلة الحفظ اليوم").assertExists()
+        // No streak yet, so no invitation to one: the streak shows once it is earned.
+        compose.onNodeWithText("ابدأ سلسلة الحفظ اليوم").assertDoesNotExist()
         compose.onNodeWithText("ساعة المتن: —").assertExists()
         compose.onNodeWithText("ساعة السند: —").assertExists()
         compose.onNodeWithText("0 من 10 متقن").assertExists()
@@ -392,7 +393,7 @@ class DailyDashboardScreensTest {
         showInsights(UiState.Loading)
         compose.onAllNodesWithText("جارٍ التحميل…").assertCountEquals(2)
         compose.onNodeWithText("شبكة الرواة").performClick()
-        compose.onNodeWithText("الإعدادات").performClick()
+        compose.onNodeWithContentDescription("الإعدادات").performClick()
 
         assertEquals(listOf("graph", "settings"), calls)
     }

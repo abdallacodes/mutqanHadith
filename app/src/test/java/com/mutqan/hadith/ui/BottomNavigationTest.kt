@@ -1,5 +1,6 @@
 package com.mutqan.hadith.ui
 
+import com.google.firebase.FirebaseApp
 import android.content.Context
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
@@ -181,6 +182,8 @@ class BottomNavigationTest {
 
     private fun showApp() {
         val context = ApplicationProvider.getApplicationContext<Context>()
+        // The account code needs a Firebase app; in a full run another test may have made it, alone this one must.
+        if (FirebaseApp.getApps(context).isEmpty()) FirebaseApp.initializeApp(context)
         val container = AppContainer(context) {
             MutqanDatabase.builder(it, name = null).allowMainThreadQueries().setQueryExecutor { command -> command.run() }.build()
         }
@@ -285,7 +288,7 @@ class BottomNavigationTest {
         compose.waitForIdle()
 
         tab("الشبكة والتحليلات").performClick()
-        compose.onNodeWithText("الإعدادات").performClick()
+        compose.onNodeWithContentDescription("الإعدادات").performClick()
         compose.waitForIdle()
         tab("المكتبة").assertDoesNotExist()
         compose.onNodeWithContentDescription("رجوع").performClick()

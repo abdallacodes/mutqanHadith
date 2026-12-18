@@ -61,7 +61,7 @@ fun HadithCard(
     Column(modifier.fillMaxWidth().then(linked)) {
         Column(Modifier.padding(vertical = if (onClick != null) 14.dp else 0.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                HadithNumber(number, describe = title == null)
+                HadithNumber(number)
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(0.dp)) {
                     if (title != null) Text(title, style = MaterialTheme.typography.titleSmall)
                     if (!sahabi.isNullOrBlank()) {
@@ -96,15 +96,15 @@ fun HadithCard(
     }
 }
 
-/** The hadith's number in red ink; read out as «hadith no. N» unless a title beside it already says so. */
+/** The hadith's number in red ink, read out as «hadith no. N». */
 @Composable
-private fun HadithNumber(number: Int, describe: Boolean) {
+private fun HadithNumber(number: Int) {
     val description = stringResource(R.string.hadith_number, number)
     Text(
         number.toString(),
         style = RubricHeadingStyle,
         color = MutqanTheme.colors.rubric,
-        modifier = Modifier.widthIn(min = 28.dp).clearAndSetSemantics { if (describe) contentDescription = description },
+        modifier = Modifier.widthIn(min = 28.dp).clearAndSetSemantics { contentDescription = description },
     )
 }
 

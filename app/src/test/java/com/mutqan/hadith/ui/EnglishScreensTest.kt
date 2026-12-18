@@ -233,7 +233,7 @@ class EnglishScreensTest {
         compose.setContent { MutqanHadithTheme { InsightsScreen(UiState.Success(analytics), InsightsActions({}, {}, {}), {}) } }
 
         listOf(
-            "Network & Insights", "Narrator Network", "Mastery Analytics", "Memory Clocks", "Settings",
+            "Network & Insights", "Narrator Network", "Mastery Analytics", "Memory Clocks",
             "Matn", "Sanad", "82%", "64%", "3 of 9 mastered",
             "Memorization streak: 5 days", "Matn clock: 12.3 days", "Sanad clock: 5 days",
         ).forEach { compose.onNodeWithText(it).assertExists() }
@@ -376,7 +376,6 @@ class EnglishScreensTest {
         compose.setContent { MutqanHadithTheme { HadithStudyRoute(vm, onClose = {}, onStartLearning = {}, onReview = {}) } }
 
         compose.onNodeWithText("Hadith Reader").assertExists()
-        compose.onNodeWithText("Matn").assertExists()
         compose.onNodeWithText("Chain of Transmission").assertExists()
         compose.onNodeWithText("Hadith no. 1").assertExists()
         compose.onNodeWithText("Narrating Companion").assertExists()

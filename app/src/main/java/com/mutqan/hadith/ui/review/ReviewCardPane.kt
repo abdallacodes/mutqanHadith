@@ -54,6 +54,7 @@ import com.mutqan.hadith.ui.common.companionOpener
 import com.mutqan.hadith.ui.common.narratorOpener
 import com.mutqan.hadith.ui.common.InfoChip
 import com.mutqan.hadith.ui.common.LayerBadge
+import com.mutqan.hadith.ui.common.LayerProgress
 import com.mutqan.hadith.ui.common.LockedHint
 import com.mutqan.hadith.ui.common.MukhrijCard
 import com.mutqan.hadith.ui.common.SahabiCard
@@ -101,8 +102,10 @@ internal fun CardPane(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        // Redesign: the card's facts are one line of margin text; the layer waits until the matn is on screen (P1-2).
+        // Redesign: the card's facts are one line of margin text, the layer one red line; how near the next layer is
+        // waits under the card until the matn is on screen (P1-2).
         MarginNote(listOf(card.sourceBook, stringResource(R.string.hadith_number, card.hadithNumber), card.grade))
+        if (!frame.practice) LayerBadge(card.layer, showProgress = false)
         // At layer 1 the Companion and the takhrij are cues for the matn: given as hints while it is being recalled,
         // and in full once it is on screen.
         if (core) {
@@ -153,7 +156,7 @@ internal fun CardPane(
 
         // And the collectors last, after the matn, once it is on screen.
         if (stage != CardStage.RECALL && card.takhrij.isNotBlank()) MukhrijCard(card.takhrij)
-        if (!frame.practice && stage != CardStage.RECALL) LayerBadge(card.layer, showProgress = false)
+        if (!frame.practice && stage != CardStage.RECALL) LayerProgress(card.layer)
 
         if (core) {
             if (stage != CardStage.RECALL) TashkeelToggle(frame.hideTashkeel, onToggleTashkeel)
