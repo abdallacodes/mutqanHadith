@@ -22,8 +22,8 @@ android {
         applicationId = "com.mutqan.hadith"
         minSdk = 30
         targetSdk = 37
-        versionCode = 10900
-        versionName = "1.9.0"
+        versionCode = 20000
+        versionName = "2.0.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
