@@ -184,12 +184,13 @@ class LibraryReaderTest {
     // -- The matn ----------------------------------------------------------------------------------------------------
 
     @Test
-    fun theMatnOfBukhari1StartsAtTheCompanionAsTheHadithIsQuoted() = runBlocking {
+    fun theMatnOfBukhari1StartsAtTheWordsOfItsCompanionWhomTheNarratorHeard() = runBlocking {
         val matn = reader.hadith(LibraryFixture.BUKHARI_1)!!.hadith.matnWithTashkeel
 
-        assertTrue(matn, matn.startsWith("سَمِعْتُ عُمَرَ"))
-        assertTrue(matn.contains("إِنَّمَا الأَعْمَالُ بِالنِّيَّاتِ"))
-        assertTrue(matn.endsWith("فَهِجْرَتُهُ إِلَى مَا هَاجَرَ إِلَيْهِ \""))
+        // Not «سمعت عمر بن الخطاب ـ رضى الله عنه ـ على المنبر قال»: that is Alqama speaking (UI review P1-4).
+        assertTrue(matn, matn.startsWith("سَمِعْتُ رَسُولَ اللَّهِ صَلَّى اللَّهُ عَلَيْهِ وَسَلَّمَ يَقُولُ \"إِنَّمَا الأَعْمَالُ بِالنِّيَّاتِ"))
+        assertFalse(matn.contains("عُمَرَ"))
+        assertTrue(matn.endsWith("فَهِجْرَتُهُ إِلَى مَا هَاجَرَ إِلَيْهِ\""))
         // None of the names of the chain is in it.
         assertFalse(matn.contains("الْحُمَيْدِيُّ"))
         assertFalse(matn.contains("حَدَّثَنَا"))
@@ -201,6 +202,10 @@ class LibraryReaderTest {
 
         assertTrue(matn, matn.startsWith("عَنْ عَائِشَةَ"))
         assertTrue(matn.contains("أَحْيَانًا يَأْتِينِي مِثْلَ صَلْصَلَةِ الْجَرَسِ"))
+        // The blessing on a Companion without its dashes; the dashes of an aside stay.
+        assertTrue(matn, matn.contains(" رضى الله عنها "))
+        assertFalse(matn, matn.contains("ـ رضى") || matn.contains("عنها ـ"))
+        assertTrue(matn, matn.contains(" ـ وَهُوَ "))
         assertFalse(matn.contains("عَبْدُ اللَّهِ بْنُ يُوسُفَ"))
     }
 
@@ -217,7 +222,7 @@ class LibraryReaderTest {
     fun theCleanMatnIsTheMatnWithoutItsTashkeel() = runBlocking {
         val h = reader.hadith(LibraryFixture.BUKHARI_1)!!.hadith
 
-        assertTrue(h.matnClean, h.matnClean.startsWith("سمعت عمر"))
+        assertTrue(h.matnClean, h.matnClean.startsWith("سمعت رسول الله"))
         assertFalse(h.matnClean.any { it in '\u064B'..'\u0652' })
     }
 
@@ -233,6 +238,53 @@ class LibraryReaderTest {
         val matn = reader.hadith(LibraryFixture.BUKHARI_4_NO_CHAIN)!!.hadith.matnClean
 
         assertTrue(matn, matn.startsWith("قال ابن شهاب"))
+    }
+
+    @Test
+    fun aQuotationMarkStandsAgainstTheWordsItQuotes() {
+        assertEquals("قال \"إنما الأعمال بالنيات\". ثم", MatnText.tidy("قال \" إنما الأعمال بالنيات \". ثم"))
+        assertEquals("فقال \"نعم\" و\"لا\"", MatnText.tidy("فقال \" نعم \" و\" لا \""))
+    }
+
+    @Test
+    fun theBlessingOnTheProphetIsVowelledOnlyInAVowelledMatn() {
+        val vowelled = "قَالَ رَسُولُ اللَّهِ صلى الله عليه وسلم إِنَّمَا الأَعْمَالُ بِالنِّيَّاتِ"
+        assertEquals("قَالَ رَسُولُ اللَّهِ صَلَّى اللَّهُ عَلَيْهِ وَسَلَّمَ إِنَّمَا الأَعْمَالُ بِالنِّيَّاتِ", MatnText.tidy(vowelled))
+        val bare = "قال رسول الله صلى الله عليه وسلم إنما الأعمال بالنيات"
+        assertEquals(bare, MatnText.tidy(bare))
+    }
+
+    @Test
+    fun theDashesAroundABlessingOnACompanionGoAndADashLeftAtTheStartToo() {
+        assertEquals("عن أنس رضى الله عنه قال", MatnText.tidy("عن أنس ـ رضى الله عنه ـ قال"))
+        assertEquals("عن عمر رضي الله عنه يخطب", MatnText.tidy("عن عمر - رضي الله عنه - يخطب"))
+        assertEquals("يُقْسِمُ لَنَزَلَتْ", MatnText.tidy("ـ يُقْسِمُ لَنَزَلَتْ"))
+    }
+
+    @Test
+    fun aMatnThatOnlyPointsBackToTheHadithBeforeItIsKnown() {
+        assertTrue(MatnText.pointsBack("يُقْسِمُ لَنَزَلَتْ هَؤُلاَءِ الآيَاتُ يَوْمَ بَدْرٍ. نَحْوَهُ"))
+        assertTrue(MatnText.pointsBack("وَإِذَا قَالَ حِينَ يُصْبِحُ فَمَاتَ مِنْ يَوْمِهِ \". مِثْلَهُ."))
+        assertTrue(MatnText.pointsBack("ثم ساق الحديث بمثله"))
+        assertTrue(MatnText.pointsBack("حدثنا شعبة، عن منصور، بهذا الإسناد مثله"))
+        // Whole hadiths that use the words.
+        assertFalse(MatnText.pointsBack("وكانوا سبعين أو نحوه."))
+        assertFalse(MatnText.pointsBack("قال \" تصدق بهذا \""))
+        assertFalse(MatnText.pointsBack("من بنى مسجدا لله بنى الله له في الجنة مثله \""))
+    }
+
+    // -- Next to learn (UI review P1-4) ------------------------------------------------------------------------------
+
+    @Test
+    fun aBookOffersToLearnOnlyHadithsSplitIntoChainAndMatnWhenItsCollectionGivesChains() = runBlocking {
+        // Bukhari 4 is a note on the one before it («قال ابن شهاب وأخبرني أبو سلمة…»).
+        assertEquals(
+            listOf(LibraryFixture.BUKHARI_1, LibraryFixture.BUKHARI_2, LibraryFixture.BUKHARI_3),
+            reader.hadithIdsToLearnInBook(1),
+        )
+        // A collection without chains splits none, and all of its hadiths are offered.
+        assertEquals(reader.hadithIdsInBook(RIYAD_BOOK), reader.hadithIdsToLearnInBook(RIYAD_BOOK))
+        assertTrue(reader.hadithIdsInBook(RIYAD_BOOK).isNotEmpty())
     }
 
     // -- Finding -----------------------------------------------------------------------------------------------------
@@ -335,5 +387,9 @@ class LibraryReaderTest {
         assertEquals(1, reader.hadithIdsThroughNarrator(5594, 1).size)
         assertEquals(setOf(5913L), reader.knownNarratorIds(listOf(5913L, 1L)))
         assertNotNull(reader.narrator(5913))
+    }
+
+    private companion object {
+        const val RIYAD_BOOK = 6L
     }
 }

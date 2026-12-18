@@ -51,6 +51,22 @@ class LibraryReader(private val dao: LibraryDao) {
     /** The hadiths of a book, in its order. A book holds hundreds at most. */
     suspend fun hadithIdsInBook(bookId: Long): List<Long> = dao.hadithsInBook(bookId).map { it.id }
 
+    /**
+     * The hadiths of a book worth memorizing, in its order (UI review P1-4): without, in a collection that gives chains,
+     * one sunnah.com does not split into chain and matn (a note, a chain quoted without its isnad, a repeat narration
+     * «… بهذا»), or one whose matn only points back to the hadith before it ([MatnText.pointsBack]).
+     */
+    suspend fun hadithIdsToLearnInBook(bookId: Long): List<Long> {
+        val rows = dao.hadithsInBook(bookId)
+        val shelf = collections()
+        val sections = rows.map { it.id }.chunked(CHUNK).flatMap { dao.sections(it) }.groupBy { it.hadithId }
+        return rows.filter { h ->
+            if (shelf[h.collectionId]?.hasChains == false) return@filter true
+            val matn = sections[h.id].orEmpty().filter { it.kind == "matn" }
+            matn.isNotEmpty() && !MatnText.pointsBack(matn.joinToString(" ") { it.text })
+        }.map { it.id }
+    }
+
     suspend fun hadithsInBook(bookId: Long): List<HadithEntity> =
         hadiths(hadithIdsInBook(bookId)).map { it.hadith }
 
@@ -140,11 +156,11 @@ class LibraryReader(private val dao: LibraryDao) {
             // Unmarked text, or failing that the notes: a hadith sunnah.com gives only as a note on the one before it
             // («قال ابن شهاب وأخبرني أبو سلمة…») is all note.
             val whole = sections.filter { it.kind == "text" }.ifEmpty { sections.filter { it.kind == "note" } }
-            return balanced(whole.joinToString(" ") { it.text.trim() })
+            return MatnText.tidy(balanced(whole.joinToString(" ") { it.text.trim() }))
         }
         val lead = sections.getOrNull(first - 1)?.takeIf { it.kind == "isnad" }?.let { narrativeAfterChain(it.text, links) }.orEmpty()
         val matn = sections.filter { it.kind == "matn" }.joinToString(" ") { it.text.trim() }
-        return balanced(listOf(lead, matn).filter { it.isNotBlank() }.joinToString(" "))
+        return MatnText.tidy(balanced(listOf(lead, matn).filter { it.isNotBlank() }.joinToString(" ")))
     }
 
     /**
@@ -183,6 +199,9 @@ class LibraryReader(private val dao: LibraryDao) {
                 if (gapAt >= 0) return isnad.substring(gapAt).trim(*LEADING_JUNK)
             }
             val before = isnad.substring(0, at).trimEnd(*LEADING_JUNK)
+            if (link.role == "sahabi" && ArabicNormalizer.stripDiacritics(before.substringAfterLast(' ')) in HEARING_WORDS) {
+                return companionsWords(isnad, nameAt + link.shownName.length)
+            }
             return isnad.substring(before.lastIndexOf(' ') + 1).trim(*LEADING_JUNK)
         }
         if (last != null && isStory(last.gapText)) {
@@ -197,6 +216,30 @@ class LibraryReader(private val dao: LibraryDao) {
             words = words.drop(3)
         }
         return words.joinToString(" ").trim(*LEADING_JUNK)
+    }
+
+    /**
+     * What the Companion says, when the narrator below him heard it («سمعت عمر بن الخطاب ـ رضى الله عنه ـ على المنبر قال
+     * سمعت رسول الله ﷺ…» -> «سمعت رسول الله ﷺ…»): the words of [isnad] after his name ([nameEnd]), his blessing and,
+     * when it comes within a few words, the verb that gives his words. Otherwise everything after his name and blessing
+     * («سمعت أنسا عن النبي ﷺ قال» -> «عن النبي ﷺ قال»). UI review P1-4.
+     */
+    private fun companionsWords(isnad: String, nameEnd: Int): String {
+        var end = nameEnd
+        // A name found inside a longer word («أنسا») ends at the end of that word.
+        while (end < isnad.length && !isnad[end].isWhitespace() && isnad[end] !in LEADING_JUNK) end++
+        val words = isnad.substring(end).split(' ').filter { it.isNotBlank() }
+        val bare = words.map { ArabicNormalizer.stripDiacritics(it).trim(*LEADING_JUNK) }
+        val start = bare.indexOfFirst { it.isNotEmpty() && it !in BLESSING_WORDS }.takeIf { it >= 0 } ?: return ""
+        var verb = -1
+        for (i in start until minOf(bare.size, start + VERB_REACH)) {
+            if (bare[i] in SPEECH_WORDS) {
+                verb = i
+                break
+            }
+            if (bare[i] == "عن") break
+        }
+        return words.drop(if (verb >= 0) verb + 1 else start).joinToString(" ").trim(*LEADING_JUNK)
     }
 
     /**
@@ -263,6 +306,18 @@ class LibraryReader(private val dao: LibraryDao) {
             "أخبرنا", "أخبرني", "أخبره", "أخبرهم", "أخبرتني", "أنبأنا", "أنبأني", "يحدث", "يقول", "يخبر", "يذكر", "ذكر",
             "قال", "قالت", "كلاهما", "كلهم", "جميعا", "رفعه", "يرفعه", "يبلغ", "به", "عنه", "جده", "أباه", "أبيه", "أمه",
         )
+
+        /** The narrator below the Companion heard him: «سمعت عمر», «أنه سمع أبا هريرة». */
+        private val HEARING_WORDS = setOf("سمعت", "سمع", "سمعنا", "سمعا")
+
+        /** The verb that gives the Companion's words after his name («على المنبر قال»). */
+        private val SPEECH_WORDS = setOf("قال", "قالت", "يقول", "تقول", "فقال", "فقالت")
+
+        /** How far after the Companion's name his verb may come: «على المنبر قال» is three words. */
+        private const val VERB_REACH = 4
+
+        /** The blessing on a Companion as sunnah.com writes it after his name, without its dashes. */
+        private val BLESSING_WORDS = setOf("رضى", "رضي", "الله", "تعالى", "عنه", "عنها", "عنهما", "عنهم")
 
         /** A relative's word without its «ه»/«ها», hamza dropped from the alif: «أبيه» -> «ابي». */
         private val RELATIVES = setOf("ابي", "ابا", "ابو", "جد", "ام", "عم", "عمت", "خال", "خالت", "اخي", "اخا", "اخو", "اخت", "جدت")

@@ -26,7 +26,8 @@ import kotlinx.coroutines.flow.map
 
 /**
  * The library's hadiths ([reader]) seen through the learner's progress ([db]) where a query needs it. New hadiths are
- * taken from [newHadithsBook] on, the first book of the shelf when it gives none.
+ * taken from [newHadithsBook] on, the first book of the shelf when it gives none, skipping the ones not worth memorizing
+ * ([LibraryReader.hadithIdsToLearnInBook]).
  */
 class LibraryHadithRepository(
     private val reader: LibraryReader,
@@ -45,7 +46,7 @@ class LibraryHadithRepository(
         val books = reader.groups().filter { it.parentId != null }.sortedWith(compareBy({ -it.parentId!! }, { it.position }))
         val from = books.indexOfFirst { it.id == newHadithsBook() }.coerceAtLeast(0)
         for (book in books.drop(from) + books.take(from)) {
-            reader.hadithIdsInBook(book.id).filterTo(unseen) { it !in started }
+            reader.hadithIdsToLearnInBook(book.id).filterTo(unseen) { it !in started }
             if (unseen.size >= limit) break
         }
         return reader.hadiths(unseen.take(limit))
