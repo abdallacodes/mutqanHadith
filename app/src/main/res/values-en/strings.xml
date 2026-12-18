@@ -7,6 +7,8 @@
     <string name="action_retry">Try again</string>
     <string name="action_back_home">Back to Home</string>
     <string name="loading">Loading…</string>
+    <string name="library_preparing">Preparing the library…</string>
+    <string name="library_preparing_note">This happens once, after the app is installed or its library updated.</string>
     <string name="error_generic">Couldn\'t load the data</string>
     <string name="hadith_number">Hadith no. %1$s</string>
     <string name="sahabi_label">Companion: %1$s</string>

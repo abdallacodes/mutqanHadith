@@ -8,6 +8,7 @@ import com.mutqan.hadith.data.repository.RoomBackupRepository
 import com.mutqan.hadith.data.repository.RoomCollectionRepository
 import com.mutqan.hadith.data.library.LibraryDatabase
 import com.mutqan.hadith.data.library.LibraryReader
+import com.mutqan.hadith.data.library.LibraryUnpacking
 import com.mutqan.hadith.data.repository.LibraryHadithRepository
 import com.mutqan.hadith.data.repository.LibraryNarratorRepository
 import com.mutqan.hadith.data.repository.RoomReviewRepository
@@ -29,6 +30,8 @@ import com.mutqan.hadith.domain.sync.SyncStateStore
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.StateFlow
 import com.mutqan.hadith.domain.repository.CollectionRepository
 import com.mutqan.hadith.domain.repository.HadithRepository
 import com.mutqan.hadith.domain.repository.NarratorRepository
@@ -66,12 +69,15 @@ class AppContainer(
     /** Where the learner's data lives; a test hands in an in-memory database. */
     openDatabase: (Context) -> MutqanDatabase = MutqanDatabase::getInstance,
     /** The library; a test hands in the fixture the import tool builds. */
-    openLibrary: (Context) -> LibraryDatabase = LibraryDatabase::getInstance,
+    private val openLibrary: (Context) -> LibraryDatabase = LibraryDatabase::getInstance,
 ) {
     private val appContext = context.applicationContext
 
     private val database: MutqanDatabase by lazy { openDatabase(appContext) }
     private val library: LibraryReader by lazy { LibraryReader(openLibrary(appContext).libraryDao()) }
+
+    /** How far the bundled library has been unpacked (0..1), while it is; null the rest of the time. */
+    val libraryUnpacking: StateFlow<Float?> = LibraryUnpacking.progress
 
     val hadithRepository: HadithRepository by lazy { LibraryHadithRepository(library, database) { studyPreferences.newHadithsBook.value } }
     val reviewRepository: ReviewRepository by lazy { RoomReviewRepository(database) }
@@ -83,6 +89,14 @@ class AppContainer(
     val studyPreferences: StudyPreferences by lazy { SharedPreferencesStudyPreferences(appContext) }
     /** Lives as long as the process: the syncs keep running when a screen is left. */
     private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+
+    /**
+     * Opens the library now, off the main thread, rather than at the first screen that reads it: on the first launch
+     * the unpacking, and the screen that shows it, start at once.
+     */
+    fun prepareLibrary() {
+        appScope.launch(Dispatchers.IO) { openLibrary(appContext).openHelper.readableDatabase }
+    }
 
     private val syncState: SyncStateStore by lazy { SharedPreferencesSyncState(appContext) }
     private val syncProgress by lazy {

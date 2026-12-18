@@ -7,9 +7,12 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import com.mutqan.hadith.data.sync.BackgroundSyncWorker
 import com.mutqan.hadith.ui.Features
+import com.mutqan.hadith.ui.common.LibraryPreparing
 import com.mutqan.hadith.ui.navigation.MutqanNavHost
 import com.mutqan.hadith.ui.settings.AppLanguageController
 import com.mutqan.hadith.ui.theme.MutqanHadithTheme
@@ -30,6 +33,9 @@ class MainActivity : AppCompatActivity() {
             MutqanHadithTheme {
                 Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
                     MutqanNavHost(container, askStartingPoint = askStartingPoint)
+                    // Over everything while the library is unpacked: the screens below wait for it anyway.
+                    val unpacking by container.libraryUnpacking.collectAsState()
+                    unpacking?.let { LibraryPreparing(it) }
                 }
             }
         }
