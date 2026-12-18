@@ -110,14 +110,14 @@ class RetentionSuiteEnglishScreensTest {
         showHome(due = 3)
 
         compose.onNodeWithText("3 hadiths are due for review").assertExists()
-        compose.onNodeWithText("3 hadiths · ~4 mins").assertExists()
+        compose.onNodeWithText("~4 mins").assertExists()
     }
 
     @Test
     fun home_aSingleHadithIsAboutTwoMinutes() {
         showHome(due = 1)
 
-        compose.onNodeWithText("1 hadith · ~2 mins").assertExists()
+        compose.onNodeWithText("~2 mins").assertExists()
     }
 
     @Test
@@ -126,7 +126,7 @@ class RetentionSuiteEnglishScreensTest {
 
         compose.onNodeWithText("Today's review (5 hadiths out of 12 overdue)").assertExists()
         compose.onNodeWithText("We will catch up on what you missed step by step, without strain").assertExists()
-        compose.onNodeWithText("5 hadiths · ~8 mins").assertExists()
+        compose.onNodeWithText("~8 mins").assertExists()
     }
 
     @Test

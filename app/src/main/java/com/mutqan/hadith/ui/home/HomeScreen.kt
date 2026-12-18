@@ -273,17 +273,15 @@ private fun ReviewAheadOption(onStart: () -> Unit) {
     }
 }
 
-/** How long the next sitting takes, so that five free minutes can be matched to it: "3 hadiths · ~4 mins". */
+/**
+ * How long the next sitting takes, so that five free minutes can be matched to it: "~4 mins". How many hadiths it
+ * holds is said once, in the line above the button (UI review P2-5).
+ */
 @Composable
 private fun SessionEstimate(dueCount: Int) {
-    val hadiths = ReviewBatching.nextBatchSize(dueCount)
     val minutes = ReviewBatching.estimatedMinutes(dueCount)
     Text(
-        stringResource(
-            R.string.home_review_estimate,
-            pluralStringResource(R.plurals.hadith_count, hadiths, hadiths),
-            pluralStringResource(R.plurals.home_review_minutes, minutes, minutes),
-        ),
+        pluralStringResource(R.plurals.home_review_minutes, minutes, minutes),
         style = MarginNoteStyle,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = Modifier.fillMaxWidth(),

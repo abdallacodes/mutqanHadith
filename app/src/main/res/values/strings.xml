@@ -422,7 +422,6 @@
         <item quantity="other">مراجعة اليوم (%1$d حديث من أصل %2$d متأخرة)</item>
     </plurals>
     <string name="home_review_backlog_note">سنثبت ما فاتك خطوة بخطوة دون إجهاد</string>
-    <string name="home_review_estimate">%1$s · %2$s</string>
     <plurals name="home_review_minutes">
         <item quantity="zero">أقل من دقيقة</item>
         <item quantity="one">~دقيقة واحدة</item>

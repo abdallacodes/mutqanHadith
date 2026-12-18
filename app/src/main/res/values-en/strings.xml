@@ -391,7 +391,6 @@
         <item quantity="other">Today\'s review (%1$d hadiths out of %2$d overdue)</item>
     </plurals>
     <string name="home_review_backlog_note">We will catch up on what you missed step by step, without strain</string>
-    <string name="home_review_estimate">%1$s · %2$s</string>
     <plurals name="home_review_minutes">
         <item quantity="one">~%1$d min</item>
         <item quantity="other">~%1$d mins</item>

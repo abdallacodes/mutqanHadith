@@ -207,7 +207,7 @@ class RetentionSuiteScreensTest {
 
         compose.onNodeWithText("مراجعة اليوم (5 أحاديث من أصل 12 متأخرة)").assertExists()
         compose.onNodeWithText("سنثبت ما فاتك خطوة بخطوة دون إجهاد").assertExists()
-        compose.onNodeWithText("5 أحاديث · ~8 دقائق").assertExists()
+        compose.onNodeWithText("~8 دقائق").assertExists()
         compose.onNodeWithText("لديك 12 حديثًا مستحقًا للمراجعة").assertDoesNotExist()
     }
 
@@ -216,7 +216,7 @@ class RetentionSuiteScreensTest {
         showHome(due = 3)
 
         compose.onNodeWithText("لديك 3 أحاديث مستحقة للمراجعة").assertExists()
-        compose.onNodeWithText("3 أحاديث · ~4 دقائق").assertExists()
+        compose.onNodeWithText("~4 دقائق").assertExists()
         compose.onNodeWithText("سنثبت ما فاتك خطوة بخطوة دون إجهاد").assertDoesNotExist()
     }
 
@@ -224,7 +224,9 @@ class RetentionSuiteScreensTest {
     fun home_oneHadithIsAboutTwoMinutes() {
         showHome(due = 1)
 
-        compose.onNodeWithText("حديث واحد · ~دقيقتان").assertExists()
+        compose.onNodeWithText("~دقيقتان").assertExists()
+        // The count is said once, above the button (UI review P2-5).
+        compose.onNodeWithText("حديث واحد · ~دقيقتان").assertDoesNotExist()
     }
 
     @Test
@@ -232,7 +234,7 @@ class RetentionSuiteScreensTest {
         showHome(due = 5)
 
         compose.onNodeWithText("لديك 5 أحاديث مستحقة للمراجعة").assertExists()
-        compose.onNodeWithText("5 أحاديث · ~8 دقائق").assertExists()
+        compose.onNodeWithText("~8 دقائق").assertExists()
         compose.onNodeWithText("سنثبت ما فاتك خطوة بخطوة دون إجهاد").assertDoesNotExist()
     }
 
