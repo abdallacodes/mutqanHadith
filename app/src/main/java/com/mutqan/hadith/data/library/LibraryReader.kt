@@ -209,11 +209,18 @@ class LibraryReader(private val dao: LibraryDao) {
         return listOf("ها", "ه").any { word.endsWith(it) && word.dropLast(it.length) in RELATIVES }
     }
 
-    /** [text] without the quotation mark left alone at an edge, when its marks do not pair up. */
+    /**
+     * [text] without the quotation mark left alone, when its marks do not pair up: the one at an edge, else the last
+     * (a quote sunnah.com opens and never closes: «وقال يونس ومعمر " بوادره»).
+     */
     private fun balanced(text: String): String {
-        var out = text.trim()
-        if (out.count { it == '"' } % 2 == 1) out = if (out.endsWith('"')) out.dropLast(1).trim() else out.trimStart('"').trim()
-        return out
+        val out = text.trim()
+        if (out.count { it == '"' } % 2 == 0) return out
+        return when {
+            out.endsWith('"') -> out.dropLast(1).trim()
+            out.startsWith('"') -> out.drop(1).trim()
+            else -> out.lastIndexOf('"').let { at -> (out.substring(0, at).trimEnd() + " " + out.substring(at + 1).trimStart()).trim() }
+        }
     }
 
     /**

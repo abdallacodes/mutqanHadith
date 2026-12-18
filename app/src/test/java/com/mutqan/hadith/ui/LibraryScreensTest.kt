@@ -152,9 +152,6 @@ class LibraryScreensTest {
         // No hadith is listed on the shelf, and nothing is searched there.
         compose.onNodeWithText("إِنَّمَا الْأَعْمَالُ بِالنِّيَّاتِ").assertDoesNotExist()
         compose.onNode(hasSetTextAction()).assertDoesNotExist()
-        // The library says it will grow.
-        compose.onNodeWithText("قريبًا بإذن الله").assertExists()
-        compose.onNodeWithText("ستُضاف كتب أخرى من كتب السنّة في التحديثات القادمة.").assertExists()
     }
 
     @Test

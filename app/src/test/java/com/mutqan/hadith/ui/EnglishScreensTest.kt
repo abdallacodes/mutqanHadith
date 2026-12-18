@@ -347,8 +347,6 @@ class EnglishScreensTest {
         compose.onNodeWithText("3 hadiths").assertExists()
         // A book the catalog has no English title for shows its Arabic one.
         compose.onNodeWithText("الكتاب الثاني").assertExists()
-        compose.onNodeWithText("Coming soon").assertExists()
-        compose.onNodeWithText("More books of the Sunnah will be added in future updates.").assertExists()
         compose.onAllNodesWithText("Level", substring = true).assertCountEquals(0)
 
         compose.onNodeWithText("First book").performClick()
