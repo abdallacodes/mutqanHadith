@@ -173,7 +173,9 @@ class LibraryScreensTest {
         compose.onNodeWithText("الدِّينُ النَّصِيحَةُ").assertExists()
         compose.onNodeWithText("بُنِيَ الْإِسْلَامُ عَلَى خَمْسٍ").assertDoesNotExist() // that is in the second book
         compose.onNodeWithText("جديد: 2").assertExists()
-        compose.onNodeWithText("قيد الحفظ: 0").assertExists()
+        // A count of nothing is left out (UI review P2-4).
+        compose.onNodeWithText("قيد الحفظ: 0").assertDoesNotExist()
+        compose.onNodeWithText("متقن: 0").assertDoesNotExist()
         compose.onAllNodesWithText("جديد").assertCountEquals(2)
         compose.onAllNodesWithText("الصحابي: عمر بن الخطاب").assertCountEquals(2)
         // Inside a book its name is the screen's title, not a line on every card.

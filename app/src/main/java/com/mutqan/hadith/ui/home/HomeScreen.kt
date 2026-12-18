@@ -163,7 +163,8 @@ fun HomeContent(dashboard: StudyDashboard, actions: HomeActions, modifier: Modif
         if (dashboard.streak.current > 0) item { StreakHeader(dashboard.streak) }
         item { DailyReviewSection(dashboard, actions.onStartDueReview, actions.onStartAheadReview) }
         item { NextStepSection(dashboard.nextToLearn, primary = dashboard.dueCount == 0, onStudy = actions.onStudyHadith, onChooseBook = actions.onChooseBook) }
-        item { QuickStatsRow(dashboard) }
+        // Three zeros and a dash say nothing yet: the stats wait for the first hadith in study (UI review P2-4).
+        if (dashboard.learningCount + dashboard.masteredCount > 0) item { QuickStatsRow(dashboard) }
         if (Features.PLACEMENT && dashboard.newCount + dashboard.studiedCount > 0) item { BookTestSection(actions.onStartBookTest) }
         item { DrillActions(dashboard, actions) }
         item { Box(Modifier.size(8.dp)) }

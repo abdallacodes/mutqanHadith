@@ -381,11 +381,14 @@ private fun LibraryPage.hasHeader() = open != null && (trail.size > 1 || showsMa
 @Composable
 private fun StatusChips(status: LibraryStatus, dueCount: Int) {
     val rubric = MutqanTheme.colors.rubric
+    // A count of nothing says nothing: «قيد الحفظ: 0» on every row of an untouched shelf is noise (UI review P2-4).
     val parts = listOf(
-        stringResource(R.string.library_status_count, stringResource(HadithProgress.NEW.labelRes()), status.unseen),
-        stringResource(R.string.library_status_count, stringResource(HadithProgress.LEARNING.labelRes()), status.learning),
-        stringResource(R.string.library_status_count, stringResource(HadithProgress.MASTERED.labelRes()), status.mastered),
-    )
+        HadithProgress.NEW to status.unseen,
+        HadithProgress.LEARNING to status.learning,
+        HadithProgress.MASTERED to status.mastered,
+    ).filter { (_, count) -> count > 0 }.map { (progress, count) ->
+        stringResource(R.string.library_status_count, stringResource(progress.labelRes()), count)
+    }
     val soft = MaterialTheme.colorScheme.onSurfaceVariant
     val due = if (dueCount > 0) stringResource(R.string.library_status_count, stringResource(R.string.badge_due), dueCount) else null
     MarginLine(parts.map { MarginItem(it, soft) } + listOfNotNull(due?.let { MarginItem(it, rubric, emphasis = true) }))

@@ -354,7 +354,7 @@ class EnglishScreensTest {
 
         compose.onNodeWithText("Search the hadith text…").assertExists()
         compose.onNodeWithText("New: 3").assertExists()
-        compose.onNodeWithText("Learning: 0").assertExists()
+        compose.onNodeWithText("Learning: 0").assertDoesNotExist() // a count of nothing is left out
         compose.onAllNodesWithText("New").assertCountEquals(3)
         compose.onAllNodesWithText("Companion: أبو هريرة").assertCountEquals(3)
     }
