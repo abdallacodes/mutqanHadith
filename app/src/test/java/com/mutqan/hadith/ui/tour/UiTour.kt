@@ -195,6 +195,20 @@ abstract class UiTour(private val mode: TourMode) {
 
     @Test fun s08_reviewNew() { openApp(); go(Routes.review(ReviewMode.NEW)); shot("08_review_new") }
 
+    /** A new hadith is read whole, then its words are hidden a stage at a time (the first card has a long matn: three stages). */
+    @Test fun s08b_reviewNewLearning() {
+        openApp(); go(Routes.review(ReviewMode.NEW))
+        tap(R.string.review_learn_hide_some)
+        shot("08b_review_new_hidden_third")
+    }
+
+    @Test fun s08c_reviewNewOpenings() {
+        openApp(); go(Routes.review(ReviewMode.NEW))
+        tap(R.string.review_learn_hide_some)
+        tap(R.string.review_learn_hide_more); tap(R.string.review_learn_hide_more)
+        shot("08c_review_new_openings")
+    }
+
     @Test fun s09_settings() { openApp(); go(Routes.SETTINGS); shot("09_settings") }
 
     @Test fun s10_narratorGraph() { openApp(); go(Routes.NARRATOR_GRAPH); shot("10_narrator_graph") }

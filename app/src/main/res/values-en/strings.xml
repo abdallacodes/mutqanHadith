@@ -96,6 +96,13 @@
     <string name="review_recall_rest">Recall the rest of the matn, then tap to reveal it</string>
     <string name="review_learn_hint">Read it until you know it; then it is hidden for you to recall</string>
     <string name="review_learn_done">I Know It, Test Me</string>
+    <string name="review_learn_read">Read it until it is familiar; then some of its words are hidden</string>
+    <string name="review_learn_fill">Fill in the hidden words from memory</string>
+    <string name="review_learn_openings">Recite it from the first word of each phrase</string>
+    <string name="review_learn_step">%1$d of %2$d</string>
+    <string name="review_learn_hide_some">Hide Some Words</string>
+    <string name="review_learn_hide_more">Hide More</string>
+    <string name="review_learn_skip">I Know It, Test Me Now</string>
     <string name="review_reveal_sanad">Tap to reveal the sanad</string>
     <string name="review_sanad_title">Sanad</string>
     <string name="review_sanad_hint">Tap the narrator you forgot or misplaced</string>

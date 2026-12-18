@@ -75,6 +75,9 @@ data class ReviewCard(
 
     /** The last stage this card reaches: the Matn at layer 1, the chain from layer 2. */
     val finalStage: CardStage get() = if (activeLayer.opensSanad) CardStage.SANAD else CardStage.MATN
+
+    /** The stages its matn is hidden in while it is learned as a new hadith, after it is read whole; see [LearnFading]. */
+    val learnSteps: List<LearnStep> by lazy { LearnFading.steps(matn) }
 }
 
 fun HadithWithFullSanad.toReviewCard(layer: LayerStatus = LayerStatus.Fresh) = ReviewCard(
@@ -121,6 +124,8 @@ data class ReviewSession(
     val lockedSkipped: Int = 0,
     /** How many hints of the current layer 1 card were asked for; see [hintKinds]. */
     val hintsUsed: Int = 0,
+    /** How many of the current new card's [ReviewCard.learnSteps] were taken; 0 while it is read whole. */
+    val learnStepsTaken: Int = 0,
     /**
      * The due reviews are worked through in batches: [queue] is the current one and [laterBatches] those waiting
      * behind it, so a long backlog never shows as one long list. Every other mode is a single batch.
@@ -157,6 +162,14 @@ data class ReviewSession(
             return !card.activeLayer.opensSanad && stage == CardStage.RECALL && hintsUsed < card.hintKinds.size
         }
 
+    /** How much of the new card's matn is hidden while it is learned; null while it is read whole, or once it is recalled. */
+    val learnStep: LearnStep?
+        get() = if (stage == CardStage.LEARN && learnStepsTaken > 0) current?.learnSteps?.getOrNull(learnStepsTaken - 1) else null
+
+    /** The learning stages the current card has not been through yet. */
+    val learnStepsLeft: Int
+        get() = if (stage == CardStage.LEARN) (current?.learnSteps?.size ?: 0) - learnStepsTaken else 0
+
     /** The Sanad is only rated once its layer is open; before that a card is graded on its Matn alone. */
     val canSubmit: Boolean
         get() {
@@ -167,7 +180,7 @@ data class ReviewSession(
 }
 
 sealed interface ReviewEvent {
-    /** Turns the card over one step: learned Matn -> recall prompt -> Matn -> Sanad. */
+    /** Turns the card over one step: learned Matn (hidden a stage at a time) -> recall prompt -> Matn -> Sanad. */
     data object Reveal : ReviewEvent
     data class RateMatn(val rating: ReviewRating) : ReviewEvent
     data class RateSanad(val rating: ReviewRating) : ReviewEvent
@@ -189,6 +202,9 @@ sealed interface ReviewEvent {
 
     /** Starts the next batch of due reviews, after the break between two. */
     data object NextBatch : ReviewEvent
+
+    /** Leaves the learning of a new hadith for the recall prompt, whatever stage of hiding it is at. */
+    data object SkipLearning : ReviewEvent
 }
 
 class ReviewViewModel(
@@ -248,6 +264,8 @@ class ReviewViewModel(
         when (event) {
             ReviewEvent.Reveal -> {
                 update { s ->
+                    // A new hadith is hidden a stage at a time before it is recalled.
+                    if (s.learnStepsLeft > 0) return@update s.copy(learnStepsTaken = s.learnStepsTaken + 1)
                     val last = s.current?.finalStage ?: CardStage.SANAD
                     s.copy(stage = CardStage.entries[(s.stage.ordinal + 1).coerceAtMost(last.ordinal)])
                 }
@@ -258,6 +276,7 @@ class ReviewViewModel(
             ReviewEvent.DismissUnlock -> update { it.copy(unlock = null) }
             ReviewEvent.Hint -> update { if (it.canHint) it.copy(hintsUsed = it.hintsUsed + 1) else it }
             ReviewEvent.NextBatch -> update { it.startNextBatch() }
+            ReviewEvent.SkipLearning -> update { if (it.stage == CardStage.LEARN) it.copy(stage = CardStage.RECALL) else it }
             is ReviewEvent.RateMatn -> update { it.copy(matnRating = event.rating) }
             is ReviewEvent.RateSanad -> update { it.copy(sanadRating = event.rating) }
             is ReviewEvent.ToggleMissed -> update { s ->
@@ -319,6 +338,7 @@ class ReviewViewModel(
         missedNarratorIds = emptySet(),
         termsRevealed = false,
         hintsUsed = 0,
+        learnStepsTaken = 0,
         unlock = unlock,
         unlocks = if (unlock != null) unlocks + unlock else unlocks,
         isSubmitting = false,
@@ -353,6 +373,7 @@ class ReviewViewModel(
             missedNarratorIds = emptySet(),
             termsRevealed = false,
             hintsUsed = 0,
+            learnStepsTaken = 0,
             unlock = null,
             isSubmitting = false,
             submitError = null,

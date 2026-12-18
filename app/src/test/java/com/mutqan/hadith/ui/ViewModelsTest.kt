@@ -56,6 +56,8 @@ import org.junit.Before
 import org.junit.Test
 import kotlin.random.Random
 
+private const val LEARNABLE_MATN = "كتاب مسجد بيت طريق ماء جبل بحر نهر شجر حجر سماء ارض"
+
 @OptIn(ExperimentalCoroutinesApi::class)
 class ViewModelsTest {
 
@@ -71,7 +73,10 @@ class ViewModelsTest {
         narrator(30, "أنس", tier = "صحابي"), narrator(31, "أبو هريرة", tier = "صحابي"), narrator(32, "ابن عباس", tier = "صحابي"),
     )
 
-    private fun library(count: Int = 3) = (1L..count).map { hadith(it, chain) }
+    /** Every hadith has twelve content words, long enough to be learned in all three stages of hiding. */
+    private fun library(count: Int = 3) = (1L..count).map { id ->
+        hadith(id, chain).let { it.copy(hadith = it.hadith.copy(matnWithTashkeel = LEARNABLE_MATN, matnClean = LEARNABLE_MATN)) }
+    }
 
     private val hadiths = FakeHadithRepository(library(7))
     private val reviews = FakeReviewRepository().also { r -> hadiths.seenIds = { r.mastery.keys } }
@@ -213,12 +218,88 @@ class ViewModelsTest {
         val s = vm.session()
         assertEquals(ReviewViewModel.NEW_BATCH_SIZE, s.queue.size)
         assertEquals(listOf<Long>(1, 2, 3, 4, 5), s.queue.map { it.hadithId })
-        // Learned first, then hidden and recalled, then shown to grade.
+        // Learned first (hidden a stage at a time), then hidden and recalled, then shown to grade.
         assertEquals(CardStage.LEARN, s.stage)
+        val steps = s.current!!.learnSteps
+        assertEquals(3, steps.size)
+        assertNull(s.learnStep)
+        steps.forEachIndexed { i, step ->
+            vm.onEvent(ReviewEvent.Reveal)
+            assertEquals(CardStage.LEARN, vm.session().stage)
+            assertEquals(i + 1, vm.session().learnStepsTaken)
+            assertEquals(step, vm.session().learnStep)
+        }
+        assertEquals(0, vm.session().learnStepsLeft)
         vm.onEvent(ReviewEvent.Reveal)
         assertEquals(CardStage.RECALL, vm.session().stage)
         vm.onEvent(ReviewEvent.Reveal)
         assertEquals(CardStage.MATN, vm.session().stage)
+    }
+
+    @Test
+    fun review_newCardSkipLearningGoesStraightToRecall() = runTest {
+        val vm = reviewVm(ReviewMode.NEW)
+        assertEquals(CardStage.LEARN, vm.session().stage)
+        vm.onEvent(ReviewEvent.SkipLearning)
+        assertEquals(CardStage.RECALL, vm.session().stage)
+        assertNull(vm.session().learnStep)
+        vm.onEvent(ReviewEvent.Reveal)
+        assertEquals(CardStage.MATN, vm.session().stage)
+
+        val later = reviewVm(ReviewMode.NEW)
+        later.onEvent(ReviewEvent.Reveal)
+        assertEquals(1, later.session().learnStepsTaken)
+        later.onEvent(ReviewEvent.SkipLearning)
+        assertEquals(CardStage.RECALL, later.session().stage)
+        assertNull(later.session().learnStep)
+        assertEquals(0, later.session().learnStepsLeft)
+
+        due(1)
+        val due = reviewVm(ReviewMode.DUE)
+        assertEquals(CardStage.RECALL, due.session().stage)
+        due.onEvent(ReviewEvent.SkipLearning)
+        assertEquals(CardStage.RECALL, due.session().stage)
+        due.onEvent(ReviewEvent.Reveal)
+        assertEquals(CardStage.MATN, due.session().stage)
+    }
+
+    @Test
+    fun review_learnStepsResetOnTheNextCard() = runTest {
+        val vm = reviewVm(ReviewMode.NEW)
+        val first = vm.session().current!!.hadithId
+        vm.onEvent(ReviewEvent.Reveal)
+        vm.onEvent(ReviewEvent.Reveal)
+        assertEquals(2, vm.session().learnStepsTaken)
+        vm.onEvent(ReviewEvent.SkipLearning)
+        vm.onEvent(ReviewEvent.Reveal)
+        assertEquals(CardStage.MATN, vm.session().stage)
+        vm.onEvent(ReviewEvent.RateMatn(GOOD))
+        vm.onEvent(ReviewEvent.Submit)
+
+        val s = vm.session()
+        assertEquals(1, s.index)
+        assertNotEquals(first, s.current!!.hadithId)
+        assertEquals(CardStage.LEARN, s.stage)
+        assertEquals(0, s.learnStepsTaken)
+        assertNull(s.learnStep)
+        assertEquals(s.current!!.learnSteps.size, s.learnStepsLeft)
+    }
+
+    @Test
+    fun review_learnStepsRecordNothing() = runTest {
+        val vm = reviewVm(ReviewMode.NEW)
+        val first = vm.session().current!!.hadithId
+
+        repeat(vm.session().current!!.learnSteps.size) { vm.onEvent(ReviewEvent.Reveal) }
+        vm.onEvent(ReviewEvent.Reveal) // the recall prompt
+        vm.onEvent(ReviewEvent.Reveal) // the matn
+        assertTrue(reviews.mastery.isEmpty())
+        assertTrue(reviews.events.isEmpty())
+
+        vm.onEvent(ReviewEvent.RateMatn(GOOD))
+        assertTrue(reviews.mastery.isEmpty())
+        vm.onEvent(ReviewEvent.Submit)
+        assertEquals(setOf(first), reviews.mastery.keys)
     }
 
     @Test
