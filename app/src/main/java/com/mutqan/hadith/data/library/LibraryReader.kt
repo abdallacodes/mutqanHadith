@@ -110,16 +110,17 @@ class LibraryReader(private val dao: LibraryDao) {
         collection: LibraryCollectionEntity?,
     ): HadithEntity {
         val title = collection?.title ?: h.collectionId
+        val number = HadithNumbers.display(h.hadithNumber)
         return HadithEntity(
             id = h.id,
             matnWithTashkeel = matn,
             matnClean = ArabicNormalizer.normalize(matn),
             sourceBook = title,
-            hadithNumber = h.hadithNumber,
+            hadithNumber = number,
             chapter = chapter?.title?.let(::chapterName).orEmpty(),
             grade = grades.joinToString("، ") { g -> g.gradedBy?.let { "${g.grade} ($it)" } ?: g.grade },
             collector = title,
-            takhrij = "$title ${h.hadithNumber}",
+            takhrij = "$title $number",
             sahabi = chain.lastOrNull()?.takeIf { it.narrator.tier == COMPANION_TIER }?.narrator?.fullName.orEmpty(),
             groupId = h.bookId,
             position = (collection?.position ?: 0) * SHELF_STRIDE + h.position,

@@ -81,7 +81,8 @@ class LibraryReaderTest {
     @Test
     fun theHadithNumberIsTheBooksOwnText() = runBlocking {
         assertEquals("1", reader.hadith(LibraryFixture.BUKHARI_1)!!.hadith.hadithNumber)
-        assertEquals("8 a", reader.hadith(LibraryFixture.MUSLIM_8A)!!.hadith.hadithNumber)
+        // sunnah.com's «8 a», written for the Arabic page (UI review P2-1).
+        assertEquals("8 أ", reader.hadith(LibraryFixture.MUSLIM_8A)!!.hadith.hadithNumber)
         assertEquals("2516", reader.hadith(LibraryFixture.TIRMIDHI)!!.hadith.hadithNumber)
     }
 
@@ -151,7 +152,7 @@ class LibraryReaderTest {
     @Test
     fun theTakhrijIsTheCollectionsTitleAndTheHadithsNumber() = runBlocking {
         assertEquals("صحيح البخاري 1", reader.hadith(LibraryFixture.BUKHARI_1)!!.hadith.takhrij)
-        assertEquals("صحيح مسلم 8 a", reader.hadith(LibraryFixture.MUSLIM_8A)!!.hadith.takhrij)
+        assertEquals("صحيح مسلم 8 أ", reader.hadith(LibraryFixture.MUSLIM_8A)!!.hadith.takhrij)
         assertEquals("سنن أبي داود 4607", reader.hadith(LibraryFixture.ABU_DAWUD)!!.hadith.takhrij)
         assertEquals("رياض الصالحين 1", reader.hadith(LibraryFixture.RIYAD_1_NO_CHAIN)!!.hadith.takhrij)
         reader.hadith(LibraryFixture.BUKHARI_1)!!.hadith.let {
