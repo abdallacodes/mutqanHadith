@@ -188,7 +188,7 @@ class BottomNavigationTest {
         val container = AppContainer(
             context,
             openDatabase = { MutqanDatabase.builder(it, name = null).allowMainThreadQueries().setQueryExecutor { command -> command.run() }.build() },
-            openLibrary = { LibraryFixture.open(it) },
+            openLibrary = { LibraryFixture.open(it, onCallingThread = true) },
         )
         compose.setContent { MutqanHadithTheme { MutqanNavHost(container) } }
         compose.waitUntil(timeoutMillis = 10_000) {
