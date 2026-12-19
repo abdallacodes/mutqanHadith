@@ -1,6 +1,6 @@
 {
   "why": "The packed library the app bundles (tools/import_sunnah.py pack), gzipped and published on a GitHub release of this repository; app/build.gradle.kts downloads it and checks the sha256 (of the .gz). version must equal LibraryDatabase.VERSION.",
-  "version": 1,
-  "url": "https://github.com/abdallacodes/mutqanHadith/releases/download/library-1/library.db.gz",
-  "sha256": "e27e4299097f0d675d63819e1e21f951352c5a5f7b0a0cd605b1e0f32c62b444"
+  "version": 2,
+  "url": "https://github.com/abdallacodes/mutqanHadith/releases/download/library-2/library.db.gz",
+  "sha256": "eb3575d11071c3035b24f48c2c255b7af479c8834952f674e568a01928785109"
 }
